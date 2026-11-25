@@ -35,6 +35,10 @@ output block is added.
   unresolved governance event. The catalyst case carries measurable event checkpoints and a
   red-team objection; the v0.10 valuation-band case now ends at 16.7x, below its 32.5x lower
   band, with the EPS/PE decomposition restated as price +213%, EPS +1,125%, PE -74.4%.
+- The example builders move from the gitignored `reports/` into `tools/examples/`, so the
+  seven typeset cases are reproducible from the repository. `tools/examples/README.md`, the
+  READMEs, and `CLAUDE.md` document the rebuild and render commands and the Folio
+  dependency.
 - The product is renamed to `lens` and adopts the taoque family identity: a family mark in
   `assets/lens-mark.svg`, a one-line README lede in place of the repository description,
   and example files renamed from `marketlens-*` to `lens-*`. `docs/brand.md` records the

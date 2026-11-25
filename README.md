@@ -241,6 +241,16 @@ Every case carries the six mandatory blocks: `Red Flags`, `Decision Impact`, `Wh
 
 v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 adds adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record. The v0.10 band case still shows the EPS/PE decomposition, and the existing cases remain current.
 
+### Rebuilding The Examples
+
+The cases are generated, not hand-edited. `tools/examples/` holds the builders; `examples/` holds the exports and their rendered PDF and PNG. Rebuilding the HTML needs the Folio templates and CLI under `~/.claude/skills/folio`, plus the render toolchain listed in [tools/examples/README.md](tools/examples/README.md).
+
+```bash
+python3 tools/examples/build_examples_v09.py
+python3 tools/examples/build_valuation_band_case.py
+bash scripts/render-examples.sh examples/lens-*.html
+```
+
 ### Valuation Band Guide
 
 The method, data format, command-line utility, and interpretation are documented in the [Valuation Band Guide](docs/valuation-band.md). The case is a Folio `line-chart` drawing; the local chart utility remains the dependency-free standalone fallback:

@@ -29,6 +29,10 @@ bash scripts/build-skills.sh
 # CI order: validate, build, then require dist/*.skill to match the tree byte for byte
 REQUIRE_DIST=1 bash scripts/validate-skills.sh
 
+# Rebuild the example HTML from the tracked builders in tools/examples/
+python3 tools/examples/build_examples_v09.py
+python3 tools/examples/build_valuation_band_case.py
+
 # Re-render one example (writes .pdf and .png beside the .html)
 bash scripts/render-examples.sh examples/lens-v09-equity-research-nvda.html
 
@@ -176,10 +180,15 @@ Editing content without these breaks CI:
   wording before finishing.
 - **Docs parity.** `README.md` and `README.zh-CN.md` are maintained in parallel; the English
   README is the source of truth for skill tables and example coverage.
-- **Examples are typeset deliverables**, not templates: hand-written inline-CSS HTML in
-  English using the Folio visual language (parchment ground, cinnabar accent, Charter).
-  Each case should still exercise the current release's gates and carry the six mandatory
-  blocks (in typeset form, `Evidence Sources` and `Disclaimer` may live in the footer).
+- **Examples are generated deliverables.** The source of record is `tools/examples/`
+  (`build_examples_v09.py`, `build_valuation_band_case.py`, `build_folio_band.py`); the
+  HTML, PDF, and PNG in `examples/` are exports. Do not hand-edit `examples/*.html` —
+  change the builder, regenerate, then re-render with `scripts/render-examples.sh`. Output
+  is inline-CSS English HTML in the Folio visual language (parchment ground, cinnabar
+  accent, Charter), and each case must still exercise the current release's gates and carry
+  the six mandatory blocks (in typeset form, `Evidence Sources` and `Disclaimer` may live in
+  the footer). Rebuilding the HTML needs the Folio templates and CLI under
+  `~/.claude/skills/folio`; `tools/examples/README.md` lists the full toolchain.
 
 ## Adding or renaming a skill
 

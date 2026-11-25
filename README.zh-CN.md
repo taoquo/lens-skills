@@ -243,6 +243,16 @@ NVIDIA 计划维持 monitor closely，但理由与 5 月相反：估值障碍已
 
 v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录。v0.10 估值带案例仍展示 EPS/PE 分解，现有案例继续有效。
 
+### 重新生成案例
+
+案例是产物，不是手写稿。`tools/examples/` 是生成器，`examples/` 是导出的 HTML 以及渲染出的 PDF 与 PNG。重建 HTML 需要 `~/.claude/skills/folio` 下的模板与 CLI，以及 [tools/examples/README.md](tools/examples/README.md) 列出的渲染工具链。
+
+```bash
+python3 tools/examples/build_examples_v09.py
+python3 tools/examples/build_valuation_band_case.py
+bash scripts/render-examples.sh examples/lens-*.html
+```
+
 ### 估值带教程
 
 方法、数据格式、命令行工具和读图方式见[历史估值带教程](docs/valuation-band.zh-CN.md)。案例本身是 Folio `line-chart` 图；本地绘图脚本仍是无依赖的独立回退：
