@@ -8,7 +8,7 @@
 方法定义在
 [`equity-research/references/valuation-framework.md`](../equity-research/references/valuation-framework.md)。
 本教程覆盖数据口径、仓库内的零依赖绘图脚本，以及如何读图。NVIDIA 完整案例见
-[`examples/lens-v010-valuation-band-nvda.html`](../examples/lens-v010-valuation-band-nvda.html)。
+[`examples/lens-v013-valuation-read-nvda.html`](../examples/lens-v013-valuation-read-nvda.html)。
 
 ## 1. 什么时候用
 
@@ -105,6 +105,9 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 | `--output` | `pe-band.svg` | SVG 输出路径 |
 | `--table-output` | 无 | 可选的逐日带值 CSV |
 | `--summary-json` | 无 | 可选的最新观测 JSON 摘要 |
+| `--real-yield-input` | 无 | 可选的 `date,real_yield` CSV，用于利率调整后的盈利收益率价差 |
+| `--yield-col` | `real_yield` | 实际收益率列名 |
+| `--spread-table-output` | 无 | 可选的 `date,earnings_yield,real_yield,spread` CSV |
 | `--date-col` | `date` | 日期列名 |
 | `--pe-col` | `pe` | PE 列名 |
 | `--market-cap-col` | `market_cap` | 没有 `pe` 时使用的市值列 |
@@ -125,7 +128,7 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 右偏；必须说明 `k` 和经验覆盖率，原始 μ ± kσ 只能作为视觉交叉校验，优先用 log-PE 复核。
 
 这些参数只适用于 `scripts/pe_band_chart.py`。Folio `line-chart` fixture 的画布宽度固定 960，
-高度 400–720（步长 4），类别上限 12、序列上限 3。案例如何在预算内装下带，见第 8 节。
+高度 400–720（步长 4），类别上限 12、序列上限 3。案例如何在预算内装下带，见第 9 节。
 
 ## 5. 带的计算方式
 
@@ -174,7 +177,45 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 
 还要把估值带与盈利趋势、10 年期收益率或股权风险溢价配对。PE 带不是利率调整后的估值。
 
-## 7. 在 skill 里怎么用
+## 7. 估值带只是四项检验之一
+
+估值带回答的是四项估值检验中的 T1：倍数处在公司自身历史的什么位置。它单独回答不了
+「估值高不高」，因为它把利率环境和盈利周期都固定住了。其余三项检验定义在
+[`equity-research/references/valuation-framework.md`](../equity-research/references/valuation-framework.md)：
+
+| 检验 | 问题 | 本仓库的支持 |
+|---|---|---|
+| T1 自身历史 | 倍数在自身历史分布中的位置？ | 上文估值带，以及 `scripts/pe_band_chart.py` |
+| T2 利率调整 | 盈利收益率是否高于实际无风险利率？ | `--real-yield-input`；脚本给出水平值，匹配日期足够时还给出价差百分位 |
+| T3 隐含要求 | 当前价格要求多少增长？ | `references/implied-expectations.md` 的反向 DCF |
+| T4 横截面 | 相对一组明确的同业和全市场是否偏低？ | 没有工具；同业表是分析师输入 |
+
+利率调整后的价差：
+
+```text
+盈利收益率(%) = 100 / PE(TTM)
+价差(pp)      = 盈利收益率 - 10 年期实际国债收益率
+```
+
+```bash
+python3 scripts/pe_band_chart.py \
+  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --output nvda-pe-band.svg \
+  --real-yield-input real10y.csv \
+  --spread-table-output spread.csv \
+  --summary-json summary.json
+```
+
+收益率 CSV 格式为 `date,real_yield`，单位为百分比，可以为负。每个 PE 日期取七个自然日之内
+最近的一个收益率；超过这个间隔该日期记为缺失。摘要 JSON 里的 `spread` 对象带 `status`：
+
+- `Full`：窗口内匹配日期不少于 `--min-obs`，报告水平值、P20/P80 和百分位。
+- `Partial`：匹配日期不足，只报告水平值，估值读数只能表述为「相对自身历史」。
+
+聚合规则见方法文件：四项全满才是完整读数；三项时置信度封顶 Medium；两项时估值不能作为行动
+标签的理由；一项或零项为 `not solvable`。在盈利质量闸门通过之前，任何检验结果都不能称为便宜。
+
+## 8. 在 skill 里怎么用
 
 可以直接问 equity-research skill：
 
@@ -193,10 +234,13 @@ skill 会进入 `valuation-band` 模式，输出：
 - 失败检查，以及哪些检查不可用。
 - 估值读数和置信度封顶。
 
+如果问的是「估值高不高」，skill 会进入 `valuation-read`，报告四项检验并逐项标注状态，而不是
+只凭估值带作答。
+
 如果继续问“那该怎么做”，skill 会进入 `decision-framework`；估值带本身不产生行动标签。
 如果宿主无法渲染图表，skill 应输出紧凑表格回退，而不是描述一张没有生成的图。
 
-## 8. Figure Contract
+## 9. Figure Contract
 
 `Valuation Band` 图必须包含：
 
@@ -225,7 +269,7 @@ skill 会进入 `valuation-band` 模式，输出：
 `scripts/pe_band_chart.py` 仍是独立图表的回退方案，并输出逐日的
 `date,pe,lower,middle,upper,percentile` 表。
 
-## 9. NVIDIA 示例
+## 10. NVIDIA 示例
 
 案例数据是示例数据，不是实时行情。使用 750 个观测的滚动窗口和 P20/P80：
 
@@ -242,12 +286,13 @@ python3 scripts/pe_band_chart.py \
 ```
 
 结果：当前 PE 16.7x，下轨 32.5x，中轨 49.1x，上轨 64.9x，百分位 0.5，斜率 falling。
-读数在带下方，作为交叉校验是 `undemanding`；但分母处在周期高点：TTM EPS $9.31 同比增长
-143%，Q3 CFO/NI 只有 0.74。2023-Q4 至 2026-Q4 的变动由 EPS 主导：价格 +213%，EPS(TTM)
-+1,125%，倍数 -74.4%。倍数在压缩，盈利基础在扩张，所以价格上升不是重估。EPS 路径锚定在
-季末财报数字上，日线在锚点之间插值，因此仍是示例数据。隐含预期读数现在只要求 6.2% 的十年
-NOPAT CAGR，估值层因此不苛刻；标签仍是 hold/watch，因为约束在现金流转化与治理，不在价格。
-估值带支持估值层，但不决定标签。
+这只是 T1，读数为 `below`，处在自身带下方。T2 只有水平值、没有分布：6.0% 的盈利收益率比
+2.88% 的 10 年期实际收益率高 3.1pp，但没有实际收益率历史，价差无法落进百分位。T3 只要求
+6.2% 的十年 NOPAT CAGR。T4 为 `Missing`，因为没有统一会计口径的同业组。两项完整检验不足以
+支撑行动标签，剩下的由盈利质量闸门决定：TTM EPS $9.31 同比增长 143%，Q3 CFO/NI 只有 0.74，
+所以低倍数建立在峰值、且现金转化偏弱的盈利上。「便宜」被收回，读数封顶在 `reasonable`。
+2023-Q4 至 2026-Q4 的变动由 EPS 主导：价格 +213%，EPS(TTM) +1,125%，倍数 -74.4%，因此价格
+上升不是重估。标签仍是 hold/watch，因为约束在现金流转化与治理，不在价格。
 
 案例本身走 Folio 路径。`examples/data/nvda-pe-band-folio.json` 是仓库跟踪的 `line-chart`
 fixture：从逐日序列抽 10 个季度样本，三条序列（PE、P20 下轨、P80 上轨），当前中轨的参考线，
@@ -270,7 +315,7 @@ python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
 `python3.12 .../folio.py verify-drawing-host path/to/filled.html`。仓库里的案例已经填好；
 重建案例或把 fixture 换到别的宿主时，再走这条命令。
 
-## 10. 表格回退
+## 11. 表格回退
 
 无法渲染图表时，使用 `--table-output` 的 CSV，或下面这张紧凑表：
 
@@ -285,7 +330,7 @@ Folio `embed-drawing` 路径会根据 fixture 的序列自动生成可见表格�
 不一致。脚本的 `--table-output` CSV 则给出每个日期的中轨和百分位；宿主需要完整逐日序列而不是
 图中季度样本时，用它。
 
-## 11. 发布前检查
+## 12. 发布前检查
 
 - [ ] 整个窗口的 TTM 利润为正且可比。
 - [ ] 至少 750 个交易日；优先 1,250 个或一个完整周期。

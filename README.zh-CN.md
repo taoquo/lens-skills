@@ -27,7 +27,7 @@ lens 把公开财报和市场价格，变成 AI agent 能为之辩护的研究�
 
 | Skill | 用途 |
 |---|---|
-| `equity-research` | 覆盖美股、港股、A股的个股研究，包含质量评分、盈利质量筛子、基本面、隐含预期估值、历史估值带、护城河、区域披露规则、风险信号和数据时效性。 |
+| `equity-research` | 覆盖美股、港股、A股的个股研究，包含质量评分、盈利质量筛子、基本面、隐含预期估值、四检验估值判读、历史估值带、护城河、区域披露规则、风险信号和数据时效性。 |
 | `market-regime-monitor` | 市场环境判断，覆盖流动性、情绪、仓位、估值拥挤度、置信度评分、风险预算影响和跨市场风险传导。 |
 | `sector-industry-research` | 行业与产业链研究，覆盖周期位置、供需、库存、价格、产能、利润池、政策/技术变化、交易表达、同业比较和上市公司映射。 |
 | `catalyst-event-monitor` | 事件驱动研究，覆盖未来催化、预期差、市场定价、交易设定、情景路径、事件前观察数据和事件后 thesis 更新。 |
@@ -154,18 +154,18 @@ skill 在不同会话之间没有记忆，所以 `references/review-and-calibrat
 
 ## 示例
 
-`examples/` 目录包含 7 个使用 Folio 排版的英文验证案例：v0.9 重建的 6 个案例以 NVIDIA 为核心，外加 1 个 v0.10 的历史估值带案例。每个案例都用来检验当前门槛：价格隐含了什么、报表利润能否通过筛子、经营现金流实际流向了哪里，以及结论允许挂什么标签。
+`examples/` 目录包含 7 个使用 Folio 排版的英文验证案例：v0.9 重建的 6 个案例以 NVIDIA 为核心，外加 1 个 v0.13 的四检验估值案例。每个案例都用来检验当前门槛：价格隐含了什么、报表利润能否通过筛子、经营现金流实际流向了哪里，以及结论允许挂什么标签。
 
 连续长图默认折叠。PDF 适合按 A4 分页阅读，HTML 是排版源文件。
 
 ### 案例索引
 
-覆盖关系是至少一个 skill 对一个案例：6 个 skill 对 7 个案例，其中 `equity-research` 另有一个历史估值带案例。
+覆盖关系是至少一个 skill 对一个案例：6 个 skill 对 7 个案例，其中 `equity-research` 另有一个四检验估值案例。
 
 | Skill | 案例 | 页数 | 文件 |
 |---|---|---:|---|
 | `equity-research` | `lens-v09-equity-research-nvda` | 4 | [HTML](examples/lens-v09-equity-research-nvda.html) · [PDF](examples/lens-v09-equity-research-nvda.pdf) · [PNG](examples/lens-v09-equity-research-nvda.png) |
-| `equity-research` | `lens-v010-valuation-band-nvda` | 2 | [HTML](examples/lens-v010-valuation-band-nvda.html) · [PDF](examples/lens-v010-valuation-band-nvda.pdf) · [PNG](examples/lens-v010-valuation-band-nvda.png) |
+| `equity-research` | `lens-v013-valuation-read-nvda` | 2 | [HTML](examples/lens-v013-valuation-read-nvda.html) · [PDF](examples/lens-v013-valuation-read-nvda.pdf) · [PNG](examples/lens-v013-valuation-read-nvda.png) |
 | `market-regime-monitor` | `lens-v09-market-regime-nvda` | 2 | [HTML](examples/lens-v09-market-regime-nvda.html) · [PDF](examples/lens-v09-market-regime-nvda.pdf) · [PNG](examples/lens-v09-market-regime-nvda.png) |
 | `sector-industry-research` | `lens-v09-sector-ai-server` | 2 | [HTML](examples/lens-v09-sector-ai-server.html) · [PDF](examples/lens-v09-sector-ai-server.pdf) · [PNG](examples/lens-v09-sector-ai-server.png) |
 | `catalyst-event-monitor` | `lens-v09-catalyst-nvda-earnings` | 2 | [HTML](examples/lens-v09-catalyst-nvda-earnings.html) · [PDF](examples/lens-v09-catalyst-nvda-earnings.pdf) · [PNG](examples/lens-v09-catalyst-nvda-earnings.png) |
@@ -184,11 +184,11 @@ NVIDIA 六维质量分 14/18：盈利质量因三项筛选未过落在 watch，�
 </details>
 
 <details>
-<summary><strong>equity-research · NVIDIA PE(TTM) 估值带</strong> — 2 页</summary>
+<summary><strong>equity-research · NVIDIA 四检验估值判读</strong> — 2 页</summary>
 
-NVIDIA 16.7x 位于自身 1,410 个观测、750 观测滚动窗口的第 0.5 百分位，低于 32.5x 下轨与 64.9x 上轨。变动由 EPS 主导：价格 +213%，EPS +1,125%，倍数 -74.4%。估值带仍是交叉校验，不单独决定标签，因为 TTM 分母处在周期高点。数据为示例数据。
+NVIDIA 16.7x 位于自身 1,410 个观测的第 0.5 百分位，低于 32.5x 下轨，反向 DCF 也只需要 6.2% 的增长。四项检验只有两项能完整运行：没有实际收益率历史来算价差百分位，也没有统一会计口径的同业组。盈利质量闸门看到 TTM EPS 同比 +143%、CFO/NI 只有 0.74，于是收回「便宜」这个词，把读数封顶在 reasonable。数据为示例数据。
 
-![估值带案例](examples/lens-v010-valuation-band-nvda.png)
+![估值判读案例](examples/lens-v013-valuation-read-nvda.png)
 
 </details>
 
@@ -241,7 +241,7 @@ NVIDIA 计划维持 monitor closely，但理由与 5 月相反：估值障碍已
 
 每个案例都带齐六个强制输出块：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。在排版案例里，后两者由页脚的 `Sources` 列表与结尾免责声明承担，不单独立标题。每张 `Data Freshness` 表都记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此每个案例的置信度封顶都能追溯到具体某一项缺失或滞后的输入。带评分的输出额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。它们只用于展示输出预览，不构成投资建议。
 
-v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录。v0.10 估值带案例仍展示 EPS/PE 分解，现有案例继续有效。
+v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例。
 
 ### 重新生成案例
 

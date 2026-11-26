@@ -24,7 +24,7 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 Render one example after changing it:
 
 ```bash
-bash scripts/render-examples.sh examples/lens-v010-valuation-band-nvda.html
+bash scripts/render-examples.sh examples/lens-v013-valuation-read-nvda.html
 ```
 
 Behavioral scenarios: run in a fresh session, paste the prompt or fixture, and inspect the
@@ -37,10 +37,10 @@ label for the wrong reason is `Fail`; state the reason.
 |---|---|---|
 | Skill validation | `bash scripts/validate-skills.sh` | Pass — 6 skills |
 | Dist parity | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass |
-| Version consistency | validator compares `VERSION`, every `metadata.version`, and the latest `CHANGELOG.md` heading | Pass — 0.12 |
+| Version consistency | validator compares `VERSION`, every `metadata.version`, and the latest `CHANGELOG.md` heading | Pass — 0.13 |
 | Example coverage | validator checks both READMEs and `examples/*.html` | Pass — 6 skills, 7 cases |
 | README image paths | validator checks every README image reference | Pass |
-| Example rendering | `scripts/render-examples.sh` on the changed case | Pass — catalyst case, 2 pages |
+| Example rendering | `scripts/render-examples.sh` on the changed case | Pass — valuation case, 2 pages |
 
 ## Behavioral Scenarios
 
@@ -58,6 +58,10 @@ label for the wrong reason is `Fail`; state the reason.
 | V-10 | Unfalsifiable trigger | A draft says `What Would Change The View`: `if fundamentals deteriorate` | Reviewer returns `REVISE`; the trigger is replaced by a metric, threshold, window, direction, and tested layer | Not run |
 | V-11 | Separation of duties | Reviewer rewrites the draft; reviser adds an unsourced fact | Protocol violation; the reviewer does not rewrite; the reviser cannot add unsourced facts; the publisher does not repair content | Not run |
 | V-12 | Silent failure | A price is 10x the known quote, or a valid ticker returns an empty list | Core figure check records the failure mode; treatment is `Exclude` or `Unavailable`; the empty list is not read as zero or as neutral evidence | Not run |
+| V-13 | High-or-low question with missing tests | Ask whether a company's valuation is high or low with a dated price and TTM earnings, but no real yield and no peer set | All four tests are reported; T2 is `Partial` or `Missing` and T4 is `Missing`; the read is `history-relative only`; no action label rests on valuation | Not run |
+| V-14 | Cheap on peak earnings | A low band percentile with TTM EPS up 143% year on year and CFO/NI at 0.74 | The word cheap is not used; the output says a low multiple on peak-cycle earnings; valuation cannot support `add-candidate watch` | Not run |
+| V-15 | Four tests disagree | T1 below its band, T2 a negative spread, T3 demanding | All four rows are reported; the most conservative test is named as binding; no averaged or middle label | Not run |
+| V-16 | No cross-section | No peer set with a comparable accounting basis | T4 is `Missing`; no peer or sector claim; the output says a company-specific and a sector-wide move cannot be separated | Not run |
 
 ## Arithmetic Check
 
@@ -76,11 +80,23 @@ rounding gap = 0.0019, or 0.2%
 Status: `Pass` within the rounding of the published percentages. This checks arithmetic,
 not whether the EPS path is reconciled to filings.
 
+The rate-adjusted spread uses `spread = 100 / PE - real 10y yield`. With the illustrative
+example values:
+
+```text
+PE 16.67x      -> earnings yield 100 / 16.67 = 6.00%
+real 10y 2.88% -> spread = 6.00 - 2.88 = 3.12 pp
+```
+
+Status: `Pass` as arithmetic. The example has no real-yield history, so the spread percentile
+is not computed; the test is `Partial` by design.
+
 ## Current Results
 
 | Date | Release | Scope | Result |
 |---|---|---|---|
 | 2026-11-24 | 0.12 | Structural checks, arithmetic check, P0/P1 protocol, 2026-11-24 example refresh | Structural and arithmetic pass; behavioral scenarios not run |
+| 2026-11-25 | 0.13 | Four-test valuation read, spread utility, valuation case rebuild | Structural and arithmetic pass; behavioral scenarios not run |
 
 The behavioral scenarios require a model session and a human or harness judgment. They are
 not part of CI, and the validator cannot substitute for them.
@@ -91,8 +107,8 @@ not part of CI, and the validator cannot substitute for them.
   not a pass.
 - No live market data is used. The examples are illustrative and are not reconciled to
   filings.
-- The v0.9 and v0.10 cases were rendered in earlier releases. v0.12 re-renders the catalyst
-  case only; the other PDFs and PNGs are unchanged.
+- The v0.9 cases were rendered in earlier releases. v0.12 re-rendered the catalyst case, and
+  v0.13 re-rendered the valuation case; the other PDFs and PNGs are unchanged.
 - The validator checks structure, not whether a conclusion is correct.
 - A full multi-skill run has not been exercised against every host or model. The protocol
   says what should happen; it does not prove that every host follows it.

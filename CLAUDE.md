@@ -133,12 +133,13 @@ Editing content without these breaks CI:
 
 - **Version is repo-wide and single-sourced.** Bump `VERSION`, every `SKILL.md`
   `metadata.version`, and the top `CHANGELOG.md` heading together. The current release is
-  0.12; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
-  v0.10 valuation-band case in `examples/lens-v010-*`, with NVIDIA as the core case.
-  v0.11 added the research quality layer; v0.12 adds adversarial review, falsifiable
-  triggers, silent-failure checks, and a behavioral verification record. The v0.10
-  valuation-band case still carries the EPS/PE decomposition, the catalyst case carries
-  measurable event checkpoints, and no new example is added.
+  0.13; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
+  four-test valuation case in `examples/lens-v013-*`, with NVIDIA as the core case.
+  v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable
+  triggers, silent-failure checks, and a behavioral verification record; v0.13 adds the
+  four-test valuation read. The valuation case carries the EPS/PE decomposition and the
+  four-test table, the catalyst case carries measurable event checkpoints, and no new
+  example is added.
 - **Shared rules live in `skill-contract.md`.** Do not re-add the core-rule, evidence-tier,
   gate, freshness, routing, or output-block boilerplate to individual `SKILL.md` files.
   Keep only the domain-specific Core Rule, evidence sources, gates, degradation table,
@@ -163,14 +164,19 @@ Editing content without these breaks CI:
   vendor copy does not prove the figure is valid. Run the silent-failure checks in
   `data-discipline.md` for every decisive figure, and record the result in the core figure
   check `Cross-check` column.
-- **Historical valuation bands are a valuation-layer cross-check.** The method lives in
+- **Valuation level is a four-test read, and a band is only its first test.** A high-or-low
+  question runs T1 own history, T2 rate-adjusted earnings yield, T3 implied requirement, and
+  T4 cross-section; each test is `Full`, `Partial`, or `Missing`, and the aggregate takes the
+  most conservative available test rather than an average. The method lives in
   `equity-research/references/valuation-framework.md`, not in a new skill or a top-level shared
-  file. It uses rolling, point-in-time windows; a full-sample band is descriptive only and
-  cannot support a standalone action label. The repo utility is `scripts/pe_band_chart.py`
-  (dependency-free, not packaged into `dist/`); the user guide is `docs/valuation-band.md`
-  with a Chinese mirror at `docs/valuation-band.zh-CN.md`. The typeset case uses a Folio
-  `line-chart` fixture (`examples/data/nvda-pe-band-folio.json`) filled through
-  `embed-drawing`; the utility remains the standalone fallback.
+  file. A partial or missing T2 makes the read history-relative only, and the earnings-quality
+  gate withholds the word cheap on unverified or peak-cycle earnings. The band itself uses
+  rolling, point-in-time windows; a full-sample band is descriptive only and cannot support a
+  standalone action label. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
+  packaged into `dist/`), including the `--real-yield-input` spread; the user guide is
+  `docs/valuation-band.md` with a Chinese mirror at `docs/valuation-band.zh-CN.md`. The typeset
+  case uses a Folio `line-chart` fixture (`examples/data/nvda-pe-band-folio.json`) filled
+  through `embed-drawing`; the utility remains the standalone fallback.
 - **No duplicated screening.** A screen computed in one file is carried into another, not
   recomputed or counted twice (e.g. share count, SBC intensity, goodwill share are counted
   once between earnings quality and capital allocation). Breach counts feed aggregate reads

@@ -9,6 +9,10 @@ statements, and the restated margin of safety are in
 carries a conclusion. Forward valuation below is a cross-check on that reverse
 read, not a substitute for it.
 
+When the question is whether the valuation is high or low, run the
+`Four-Test Valuation Read` below. A historical band is one of its four tests,
+not the answer to the question.
+
 Valuation also assumes the earnings base is real. Before applying any multiple to
 reported profit, run the cash-conversion and accrual screens in
 `../../references/earnings-quality-screens.md`. A multiple on overstated earnings
@@ -149,6 +153,162 @@ Rules:
 - Do not truncate the y-axis to make the current value look extreme; show zero or state the truncation in the caption.
 - If the host cannot render a chart, output a compact table with the same fields (date, PE, lower, middle, upper, percentile) and a text summary. Do not describe a chart that was not produced.
 - The figure is a valuation context exhibit. It must not be presented as a buy/sell signal, a target price, or a probability of reversion.
+
+## Four-Test Valuation Read
+
+A single multiple, or a single percentile, cannot answer "is the valuation high or low". A
+band sits inside one rate and earnings regime, and a multiple that is low against its own
+history can still be high against the return available on a real bond. When the user asks
+whether a company is expensive or cheap, run four independent tests, report them as four
+rows, and only then state one read. The tests are never averaged.
+
+| Test | Question | Inputs | If the input is missing |
+|---|---|---|---|
+| T1 Own history | Where does the multiple sit in the company own trailing distribution? | Dated PE or EV/EBITDA series, 750+ observations, prefer 1,250 or a full cycle | Run `Historical Valuation Band`; if the band is not usable, mark T1 `Missing` |
+| T2 Rate-adjusted | Does the earnings yield clear the real risk-free alternative? | Earnings yield series and a real 10-year government yield in the same currency | Compute the level if possible and mark T2 `Partial`; the read becomes history-relative only |
+| T3 Implied requirement | How much growth or return does the price require, against the company own record? | Reverse DCF or the business-type implied variable, a WACC range, a terminal assumption | No `undemanding` or `priced for perfection`; the test is `Missing` |
+| T4 Cross-sectional | Is the multiple low against comparable companies and the market? | Peer set of five or more names on the same accounting basis and calendar; market median | No cross-sectional claim; never substitute a sector ETF or index multiple |
+
+Status words are fixed: `Full` when the test runs on a complete series, `Partial` when only
+the level is computable and the distribution is not, and `Missing` when the test cannot run.
+A verdict is `below`, `in line`, or `above` that test's own reference. Do not use cheap or
+expensive as a test verdict; those are aggregate reads, and they come last.
+
+### T1 Own History
+
+Use the `Historical Valuation Band` above. Report position, percentile, slope, and the
+EPS/multiple decomposition. Two additions apply to a read:
+
+- State which rate and earnings regimes the window covers. A 750-observation window covers
+  roughly one regime; a 1,250-observation window is the minimum for a read that claims to
+  span more than the current one.
+- A percentile is a rank in one window, not a probability of reversion. Do not translate it
+  into an expected return.
+
+### T2 Rate-Adjusted Earnings Yield
+
+The band compares the multiple with itself. This test compares the equity's earnings yield
+with the real alternative an investor can hold instead.
+
+```text
+earnings yield (%) = 100 * TTM net profit attributable to parent / total market capitalisation
+                   = 100 / PE(TTM)
+spread (pp)        = earnings yield - 10-year real government bond yield
+```
+
+Rules:
+
+- Use a real yield from the same currency: TIPS, index-linked gilt, real Bund/OAT, or JGBi.
+  If only a nominal yield is available, subtract a breakeven inflation rate of the same
+  maturity and state both inputs. A nominal yield minus a spot CPI print is not a real yield;
+  mark T2 `Missing` rather than compute it.
+- Compute the spread percentile over the same trailing window as T1, joining the rate series
+  to the price dates. Forward-fill a rate for at most five business days; a longer gap makes
+  that date missing, and the missing dates are excluded and counted.
+- Report the level and the percentile as separate lines. The level alone is `Partial`: it
+  says how much the equity yields over the real bond now, not where that spread sits.
+- A negative spread means the earnings yield is below the real risk-free yield. That is an
+  expensive cash-flow read regardless of the PE percentile, and the output says so plainly.
+- The spread inherits the earnings-quality gate below. On peak-cycle or unverified earnings
+  it is as misleading as the PE.
+- Do not compare spreads across currencies, and do not compare a spread computed on one
+  earnings basis with a spread computed on another.
+
+### T3 Implied Requirement
+
+Solve the implied variable with `../../references/implied-expectations.md` and compare it
+with three references, in this order: the company own historical rate, the industry
+distribution, and the base rate for that class of outcome in `../../references/base-rates.md`.
+
+Report the solved variable as an absolute quantity, its WACC range, and its terminal
+assumption. The five reads are the only vocabulary: `undemanding`, `reasonable`, `demanding`,
+`priced for perfection`, `not solvable`. The solved value is what the price requires, not
+what the company is expected to deliver. If the business model does not fit a reverse DCF,
+solve the business-type variable in the implied-expectations table; if neither fits, T3 is
+`Missing`.
+
+### T4 Cross-Sectional
+
+A company can cheapen without becoming cheap, because the whole peer group cheapened first.
+
+- Use five or more peers with the same business-model exposure, accounting basis, fiscal
+  calendar, and trailing convention. Name the set and why each name is in it. A peer set
+  chosen after seeing the answer is a red flag, not evidence.
+- Report the peer percentile and the market percentile separately. If the company and its
+  peers moved together, the move is sector-wide; if the company is an outlier inside a stable
+  peer set, it is company-specific. State which one the data supports.
+- For A/H, ADR, and B-share structures, compare on the same share-class basis and state the
+  structural discount instead of reading it as a valuation gap.
+- Fewer than five comparable names, a mixed accounting basis, or a mixed calendar means T4
+  is `Missing`. Do not substitute a sector ETF, an index multiple, or a basket of names the
+  user did not name.
+
+### Earnings-Quality Gate
+
+No test result may be described as cheap until the reported earnings have passed the screens
+in `../../references/earnings-quality-screens.md`: cash conversion, accrual ratio, working
+capital versus revenue growth, cost capitalisation, and recurring one-offs, with the breach
+count stated.
+
+- If the aggregate quality read is `questionable` or `poor`, or the TTM denominator is at a
+  cycle peak, the only permitted description is "a low multiple on unverified or peak-cycle
+  earnings". The word cheap, and any action label resting on valuation, are withdrawn until
+  the denominator is normalised or verified, and the aggregate read is capped at `reasonable`.
+  The implied-requirement read may still be stated, but it must name the peak-cycle
+  denominator in the same sentence.
+- For cyclicals, recompute T1 through T3 on mid-cycle earnings before the gate can pass.
+- The gate applies to T2 as well: a wide spread on earnings that do not convert to cash is
+  not a margin of safety.
+
+### Aggregate Read
+
+Count the tests marked `Full`. `Partial` and `Missing` both reduce what the output may claim.
+
+| Full tests | What the output may state | Confidence cap |
+|---:|---|---|
+| 4 | One of the five reads, with the binding test named | None beyond the input tiers |
+| 3 | One of the five reads, with the missing test named | Medium |
+| 2 | A partial read: name the tests that ran and the tests that did not | Medium; the valuation may not justify an action label |
+| 1 or 0 | `not solvable` for the valuation layer; directional language only | Valuation layer is `evidence-gap` |
+
+- When the tests disagree, report all four rows and take the most conservative available
+  test as the binding one. Do not average them and do not pick the middle.
+- When T2 is `Partial` or `Missing`, the read is `history-relative only`. The output may say
+  the multiple is below its own history; it may not say the valuation is cheap without that
+  qualification.
+- When the earnings-quality gate fails, the aggregate read is capped at `reasonable`, the word
+  cheap is withdrawn, and the gate is named as the binding constraint.
+
+### Failure Boundaries
+
+| Test or gate | Breaks when | Required handling |
+|---|---|---|
+| T1 | Structural break, peak or collapsed denominator, or history shorter than 750 observations | Use the post-break window, or mark T1 `Missing` and state why |
+| T2 | Negative earnings; nominal-only yield; currency mismatch; a rate regime shift inside the window | `Partial` level only, or `Missing`; state the regime shift so the distribution is not read across it |
+| T3 | WACC is a guess; two variables are solved at once; the business model does not fit the method | Switch to the business-type variable; otherwise `not solvable` |
+| T4 | Fewer than five comparable names; mixed accounting or calendar; peer set chosen after the answer | `Missing`; no cross-sectional claim |
+| Gate | Peak-cycle or unverified earnings | No cheap read; the low multiple is a warning |
+
+### Output
+
+When a user asks whether the valuation is high or low, state:
+
+- The four-row table: test, reference, current value, verdict (`below` / `in line` / `above`),
+  and status (`Full` / `Partial` / `Missing`).
+- The aggregate read from the five, the binding test, the number of full tests, and the
+  confidence cap.
+- The earnings-quality gate result with the breach count.
+- The named inputs that would move a `Partial` or `Missing` test to `Full`: the exact series
+  and window, not "more data".
+
+A worked arithmetic check for T2:
+
+```text
+PE 25.0x        -> earnings yield 100 / 25.0 = 4.00%
+real 10y 2.00%  -> spread = 4.00 - 2.00 = 2.00 pp
+```
+
+The numbers above are an arithmetic illustration, not a live data point.
 
 ## Margin Of Safety
 

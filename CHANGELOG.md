@@ -3,6 +3,50 @@
 Release history for MarketLens Skills. Versions match `metadata.version` in each
 `SKILL.md` and the top-level `VERSION` file.
 
+## v0.13 Four-Test Valuation Read: Answering High Or Low Without One Percentile
+
+This release makes the valuation-layer question answerable. The v0.10 band answered where a
+multiple sits in the company own history; it could not answer whether the valuation is high or
+low, because it holds the rate regime and the earnings cycle fixed. A four-test read replaces
+the single number, and a missing test now caps what the output may claim. No new skill,
+runtime, or mandatory output block is added.
+
+- `equity-research/references/valuation-framework.md`: new `Four-Test Valuation Read`. T1 own
+  history is the existing band; T2 rate-adjusted earnings yield against the 10-year real
+  government yield; T3 implied requirement from the reverse DCF; T4 cross-section against a
+  named peer set of five or more on one accounting basis. Each test is `Full`, `Partial`, or
+  `Missing`, with a verdict of `below`, `in line`, or `above`. The aggregate is never an
+  average: the most conservative available test binds, four full tests give a full read, three
+  cap confidence at Medium, two remove the valuation as a reason for an action label, and one
+  or none is `not solvable`. A partial or missing T2 makes the read `history-relative only`. An
+  `Earnings-Quality Gate` withholds the word cheap on unverified or peak-cycle earnings and
+  caps the read at `reasonable`.
+- `equity-research/SKILL.md`: new `valuation-read` mode for any high-or-low question, with the
+  four tests as its method; `valuation-band` is recast as its T1. Three conclusion gates and
+  two degradation rows carry the caps, and the output template asks for the four-test table.
+- `references/implied-expectations.md`: new `One Test Of Four`. An implied read holds the
+  discount rate fixed, so it states what growth the price requires, not whether the level is
+  high.
+- `references/scoring-standard.md`: three binding chain constraints. Two or fewer full tests
+  cannot justify an action label; a partial or missing rate test makes every low-multiple
+  statement history-relative; a low multiple on unverified or peak-cycle earnings cannot be
+  called cheap.
+- `references/skill-routing.md`: the implied-expectations trigger now covers the high-or-low
+  question and points at the four-test read.
+- `scripts/pe_band_chart.py`: `--real-yield-input`, `--yield-col`, and `--spread-table-output`
+  compute the earnings-yield spread, its P20/P80 band, and its percentile, and mark the test
+  `Full` or `Partial` in the summary JSON. A rate is borrowed for at most seven calendar days.
+- `docs/valuation-band.md` and `docs/valuation-band.zh-CN.md`: new section on the four tests,
+  the spread command line, and the Full/Partial status. The worked NVIDIA result is restated as
+  a two-full-test read capped at `reasonable`.
+- The seventh case is rebuilt and renamed to `examples/lens-v013-valuation-read-nvda` (from
+  `lens-v010-valuation-band-nvda`): a four-row test table, a 3.1pp spread level, a missing peer
+  set, and an earnings-quality gate that withdraws cheap. Both READMEs, the examples guide, and
+  the case preview text follow the new name.
+- `docs/verification.md`: four new behavioral scenarios (V-13 to V-16), a spread arithmetic
+  check, and a 0.13 result row.
+- `VERSION` and all `metadata.version` fields move to 0.13.
+
 ## v0.12 Adversarial Review, Falsifiable Triggers, And A Verification Record
 
 This release closes the independence and behavior gaps left by v0.11. The quality layer

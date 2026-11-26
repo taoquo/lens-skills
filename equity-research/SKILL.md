@@ -1,9 +1,9 @@
 ---
 name: equity-research
-description: Use when analyzing listed companies or stocks across US, Hong Kong, or A-share markets, including earnings reports, long-term holding quality, fundamentals, valuation, historical valuation bands, moat, cash flow, management, valuation-derived trigger levels, position review triggers, market-specific disclosure rules, or user questions phrased as whether a stock is worth buying, holding, adding, trimming, or exiting.
+description: Use when analyzing listed companies or stocks across US, Hong Kong, or A-share markets, including earnings reports, long-term holding quality, fundamentals, valuation, whether a valuation is high or low, four-test valuation reads, historical valuation bands, moat, cash flow, management, valuation-derived trigger levels, position review triggers, market-specific disclosure rules, or user questions phrased as whether a stock is worth buying, holding, adding, trimming, or exiting.
 license: MIT
 metadata:
-  version: 0.12
+  version: 0.13
 ---
 
 # Equity Research
@@ -26,7 +26,8 @@ Choose the lightest mode that answers the user:
 |---|---|---|---|
 | Long-term quality, Buffett-style, "worth holding" | `quick-value-score` | Ticker or company name, plus the latest annual or interim report | Six-dimension score plus key risks |
 | Latest earnings, quarterly/annual report, guidance | `earnings-deepdive` | Ticker, reporting period, and the filing or release for that period | Key forces plus focused module analysis |
-| "Is it cheap versus its own history?" / PE or PB band | `valuation-band` | Ticker, dated price, TTM earnings, and at least 3 years of trading history | Band position, percentile, slope, failure checks, and a valuation-band figure or table fallback; a cross-check, not a label |
+| "Is the valuation high or low?" / "Is it expensive now?" | `valuation-read` | Ticker, dated price, TTM earnings, a real 10-year yield in the same currency, and a named peer set | Four-test read: own history, rate-adjusted earnings yield, implied requirement, cross-section; each test marked Full, Partial, or Missing, with the binding test and caps |
+| "Is it cheap versus its own history?" / PE or PB band | `valuation-band` | Ticker, dated price, TTM earnings, and at least 3 years of trading history | Band position, percentile, slope, failure checks, and a valuation-band figure or table fallback; test T1 of `valuation-read`, not a label |
 | "Can I buy/sell/add/trim now?" | `decision-framework` | Ticker, dated current price, share count, net debt, and the latest cash flow statement | Research label, implied expectations, margin of safety, triggers |
 | Broad or ambiguous stock analysis | Hybrid | Ticker or company name | Start with conclusion, then combine the needed modes |
 
@@ -58,7 +59,7 @@ Read only the references needed:
 - For long-term holding quality, management assessment, M&A or issuance history, or any conclusion that credits future reinvestment, read `../references/capital-allocation-record.md` and build the sources-and-uses ledger before judging the record.
 - For regional details, read `references/regional-market-guide.md`.
 - For source priority, freshness TTL, and query patterns, read `references/data-sources.md`.
-- For valuation methods, including a historical PE or PB band or percentile read, read `references/valuation-framework.md`; for a band, follow the Historical Valuation Band section.
+- For valuation methods, including a high-or-low question, a four-test read, a historical PE or PB band, or a percentile read, read `references/valuation-framework.md`; for a band, follow the Historical Valuation Band section, and for a high-or-low question, follow the Four-Test Valuation Read.
 - For sector-specific scoring, read `references/sector-adjustments.md`.
 - For accounting, governance, dilution, and disclosure risks, read `references/red-flags.md`.
 
@@ -83,6 +84,8 @@ Domain-specific gates. Do not give a strong action-style research label or preci
 - At least one primary source supports the core financial claim.
 - Valuation uses at least two relevant methods or explains why only one method is defensible.
 - A historical valuation band is a cross-check, not a standalone valuation method. It does not satisfy the two-method gate and cannot support a strong action label by itself.
+- A valuation read with two or fewer full tests cannot be the reason for an action label. When the rate-adjusted test is partial or missing, any low-multiple statement is qualified as history-relative only.
+- The word cheap is allowed only after the earnings-quality gate passes. On unverified or peak-cycle earnings, the permitted description is a low multiple on unverified or peak-cycle earnings, and the aggregate read is capped at `reasonable`.
 - The implied assumption behind the current price is stated with its discount-rate range, converted to an absolute quantity, and compared with the company own record.
 - The cash-conversion screens have been computed for any conclusion that rests on reported earnings, with the breach count stated.
 - For a long-term holding or reinvestment-driven conclusion, the capital-allocation ledger reconciles, ROIIC is reported on both bases over two windows, and the aggregate allocation read is stated.
@@ -108,6 +111,9 @@ Degrade conclusions as follows:
 | Latest filing/report cannot be verified | Do not call the analysis a latest-earnings review |
 | Only secondary financial data is available | Cap confidence at Medium |
 | Only one valuation input is available | Give directional valuation only |
+| The 10-year real yield is unavailable, nominal, or in another currency | No rate-adjusted test; state the valuation read as history-relative only and cap confidence at Medium |
+| No peer set shares the company accounting basis or calendar | No cross-sectional claim; state that a company-specific and a sector-wide move cannot be separated |
+| The TTM denominator is at a cycle peak or is unverified | Do not use the word cheap; describe a low multiple as a warning and name the normalisation needed |
 | The implied assumption cannot be solved, or WACC is a pure guess | Use the `not solvable` read, give directional language, and do not state a fair value range |
 | Cash flow statement for the period is unavailable | Do not state an earnings quality read; treat reported profit as unverified and cap confidence at Medium |
 | Fewer than three years of cash flow and invested capital data | Do not state an ROIIC or allocation read; mark the capital-allocation dimension unavailable |
@@ -122,7 +128,7 @@ Degrade conclusions as follows:
 2. Collect the latest price, market cap, recent filing/report, and 3-5 years of key financials when available, with freshness timestamps.
 3. Identify 1-3 Key Forces that determine future value over the next 3-5 years.
 4. Run only the needed mode(s), loading the relevant reference files for valuation, sector adjustments, and red flags.
-5. Cross-check valuation against current price before offering any decision framework. If the user asks for a historical valuation band, use the rolling point-in-time method in `references/valuation-framework.md`; a full-sample band is descriptive only.
+5. Cross-check valuation against current price before offering any decision framework. If the user asks whether the valuation is high or low, run the four-test read in `references/valuation-framework.md` and report each test status. If the user asks for a historical valuation band, use the rolling point-in-time method; a full-sample band is descriptive only.
 6. Keep company quality, valuation, catalyst/timing, market regime, and portfolio role separate before assigning the final research label.
 7. Output score summary, red flags, decision impact, review triggers, kill conditions, monitoring variables, and confidence limits.
 
@@ -158,9 +164,21 @@ Lead with the conclusion. Cover these modules only to the depth needed by the Ke
 
 For tech or growth companies, explicitly test whether the market narrative is backed by revenue, users, contracts, or verifiable product adoption. For any company, check `references/red-flags.md` before forming the final view.
 
+## `valuation-read`
+
+Use when the user asks whether the current valuation is high or low, expensive or cheap, or whether this is a good price, without naming a method. This is the default valuation read; `valuation-band` supplies its own-history test and `decision-framework` consumes the result.
+
+- Load `references/valuation-framework.md` and follow `Four-Test Valuation Read`.
+- Run the tests in order: own history (T1), rate-adjusted earnings yield (T2), implied requirement (T3), and cross-section against a named peer set (T4).
+- Mark each test `Full`, `Partial`, or `Missing`, and report a level and a percentile separately. A level alone cannot answer high or low.
+- Apply the earnings-quality gate before the word cheap appears. On peak-cycle or unverified earnings, the permitted description is a low multiple on unverified or peak-cycle earnings.
+- Aggregate without averaging: name the binding test, the number of full tests, and the confidence cap. Two or fewer full tests means the valuation may not justify an action label.
+- When T2 is partial or missing, the read is history-relative only, and the output says so in the same sentence as the low-multiple claim.
+- Continue into `decision-framework` only if the user asks what to do; the read is a valuation-layer input, not a label.
+
 ## `valuation-band`
 
-Use when the user asks whether the current multiple is cheap or expensive against the company's own history, or asks for a PE/PB percentile or historical band. This is a valuation-layer cross-check, not a standalone research mode.
+Use when the user asks where the current multiple sits against the company's own history, or asks for a PE/PB percentile or historical band. This is test T1 of `valuation-read`: a valuation-layer cross-check, not a standalone research mode.
 
 - Load `references/valuation-framework.md` and follow `Historical Valuation Band`.
 - Require positive, comparable TTM earnings and at least 750 trading days of history; prefer 1,250 days or one full cycle.
@@ -207,7 +225,7 @@ Do not provide personalized allocation across the user's total assets unless the
 [Growth value share of EV, the solved implied variable with its WACC range and terminal assumption, the absolute quantity it requires, the company own historical rate, and the resulting read: undemanding, reasonable, demanding, priced for perfection, or not solvable.]
 
 ## Valuation And Decision Framework
-[Fair value range as a cross-check on the implied read, current price/date, trigger levels if conclusion gates pass, review triggers, kill conditions. If a historical band is used, state the multiple and denominator convention, window and observations, band method and coverage, current position/percentile/slope, the EPS/PE decomposition of the price move, failure checks, and that it is a cross-check rather than a standalone label. If the user wants a visual, include the Valuation Band figure; otherwise include the same fields as a table.]
+[Fair value range as a cross-check on the implied read, current price/date, trigger levels if conclusion gates pass, review triggers, kill conditions. For a high-or-low question, include the four-test table (own history, rate-adjusted spread, implied requirement, cross-section) with each test status and the aggregate read. If a historical band is used, state the multiple and denominator convention, window and observations, band method and coverage, current position/percentile/slope, the EPS/PE decomposition of the price move, failure checks, and that it is a cross-check rather than a standalone label. If the user wants a visual, include the Valuation Band figure; otherwise include the same fields as a table.]
 
 ## Score Summary
 | Dimension | Score | Evidence | Confidence | Comment |

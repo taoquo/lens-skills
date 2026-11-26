@@ -107,6 +107,16 @@ assumption and the historical record instead.
 | Priced for perfection | The implied assumption exceeds any comparable precedent, or implies share above the industry ceiling | Red flag under `scoring-standard.md`, and `trim-review` on valuation |
 | Not solvable | Inputs are missing, cash flow is structurally negative, or the model does not fit the business | Directional language only. Do not present a range as a valuation |
 
+## One Test Of Four
+
+The implied read is one test, not the answer to whether a valuation is high or low. It holds
+the discount rate fixed, so it cannot see that the whole market re-rated or that the real
+yield moved. When the question is high or low, pair it with the own-history band, the
+rate-adjusted earnings yield, and the cross-sectional test in the equity-research valuation
+framework, report the four rows separately, and let the most conservative test bind. A single
+implied read with no rate or peer test is a statement about required growth, not about the
+valuation level.
+
 ## Boundaries
 
 - Never present the solved variable as a forecast. It is what the price requires, not what is expected.

@@ -7,7 +7,7 @@ renders of that HTML.
 ## Pipeline
 
 ```bash
-# 1. Rebuild the six v0.9 cases and the v0.10 valuation-band case (writes HTML)
+# 1. Rebuild the six v0.9 cases and the v0.13 valuation-read case (writes HTML)
 python3 tools/examples/build_examples_v09.py
 python3 tools/examples/build_valuation_band_case.py
 

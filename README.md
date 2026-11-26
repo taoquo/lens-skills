@@ -27,7 +27,7 @@ Repository: https://github.com/taoquo/marketlens-skills
 
 | Skill | Purpose |
 |---|---|
-| `equity-research` | Equity research for US, Hong Kong, and A-share listed companies, covering quality scoring, earnings-quality screens, fundamentals, implied-expectation valuation, historical valuation bands, moat, regional disclosures, red flags, and data freshness. |
+| `equity-research` | Equity research for US, Hong Kong, and A-share listed companies, covering quality scoring, earnings-quality screens, fundamentals, implied-expectation valuation, four-test valuation reads, historical valuation bands, moat, regional disclosures, red flags, and data freshness. |
 | `market-regime-monitor` | Market regime monitoring across liquidity, sentiment, positioning, valuation crowding, scoring confidence, risk-budget impact, and cross-market risk transmission. |
 | `sector-industry-research` | Sector and industry research across cycle stage, supply-demand, value chains, policy/technology shifts, peer structure, trade expression, and listed-company read-through. |
 | `catalyst-event-monitor` | Event-driven research for upcoming catalysts, expectation gaps, market pricing, trade setup, scenario paths, pre-event watch data, and post-event thesis updates. |
@@ -152,18 +152,18 @@ Release-by-release changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
 ## Examples
 
-The `examples/` folder contains seven English Folio-typeset validation cases: the six v0.9 cases, rebuilt with NVIDIA as the core case, plus a v0.10 historical valuation-band case. Each case exercises the current gates: what the price implies, whether the reported earnings survive the screens, where the cash actually went, and which label the answer is allowed to carry.
+The `examples/` folder contains seven English Folio-typeset validation cases: the six v0.9 cases, rebuilt with NVIDIA as the core case, plus a v0.13 four-test valuation case. Each case exercises the current gates: what the price implies, whether the reported earnings survive the screens, where the cash actually went, and which label the answer is allowed to carry.
 
 Previews are collapsed because the continuous PNGs are tall. Open the PDF for A4 pagination or the HTML for the source.
 
 ### Case Index
 
-Coverage is at least one case per skill: six skills and seven cases, with a second `equity-research` case for the historical valuation band.
+Coverage is at least one case per skill: six skills and seven cases, with a second `equity-research` case for the four-test valuation read.
 
 | Skill | Case | Pages | Files |
 |---|---|---:|---|
 | `equity-research` | `lens-v09-equity-research-nvda` | 4 | [HTML](examples/lens-v09-equity-research-nvda.html) · [PDF](examples/lens-v09-equity-research-nvda.pdf) · [PNG](examples/lens-v09-equity-research-nvda.png) |
-| `equity-research` | `lens-v010-valuation-band-nvda` | 2 | [HTML](examples/lens-v010-valuation-band-nvda.html) · [PDF](examples/lens-v010-valuation-band-nvda.pdf) · [PNG](examples/lens-v010-valuation-band-nvda.png) |
+| `equity-research` | `lens-v013-valuation-read-nvda` | 2 | [HTML](examples/lens-v013-valuation-read-nvda.html) · [PDF](examples/lens-v013-valuation-read-nvda.pdf) · [PNG](examples/lens-v013-valuation-read-nvda.png) |
 | `market-regime-monitor` | `lens-v09-market-regime-nvda` | 2 | [HTML](examples/lens-v09-market-regime-nvda.html) · [PDF](examples/lens-v09-market-regime-nvda.pdf) · [PNG](examples/lens-v09-market-regime-nvda.png) |
 | `sector-industry-research` | `lens-v09-sector-ai-server` | 2 | [HTML](examples/lens-v09-sector-ai-server.html) · [PDF](examples/lens-v09-sector-ai-server.pdf) · [PNG](examples/lens-v09-sector-ai-server.png) |
 | `catalyst-event-monitor` | `lens-v09-catalyst-nvda-earnings` | 2 | [HTML](examples/lens-v09-catalyst-nvda-earnings.html) · [PDF](examples/lens-v09-catalyst-nvda-earnings.pdf) · [PNG](examples/lens-v09-catalyst-nvda-earnings.png) |
@@ -182,11 +182,11 @@ NVIDIA at 14/18 quality across six dimensions: earnings quality at watch on thre
 </details>
 
 <details>
-<summary><strong>equity-research · NVIDIA PE(TTM) band</strong> — 2 pages</summary>
+<summary><strong>equity-research · NVIDIA four-test valuation read</strong> — 2 pages</summary>
 
-NVIDIA at 16.7x sits at the 0.5th percentile of its own 1,410-observation history, measured on a rolling 750-observation window, below a 32.5x lower band and a 64.9x upper band. The move is EPS-led: price +213%, EPS +1,125%, multiple -74.4%. The band remains a cross-check rather than a label, because the TTM denominator is peak-cycle earnings. Illustrative data.
+NVIDIA at 16.7x is at the 0.5th percentile of its own 1,410-observation history, below a 32.5x lower band, and the reverse DCF needs only 6.2 percent growth. Only two of the four tests run in full: there is no real-yield history for a spread percentile and no peer set on a common accounting basis. The earnings-quality gate, with TTM EPS up 143 percent and CFO/NI at 0.74, withdraws the word cheap and caps the read at reasonable. Illustrative data.
 
-![Valuation band case](examples/lens-v010-valuation-band-nvda.png)
+![Valuation read case](examples/lens-v013-valuation-read-nvda.png)
 
 </details>
 
@@ -239,7 +239,7 @@ The NVIDIA plan stays at monitor closely for the opposite reason than in May: th
 
 Every case carries the six mandatory blocks: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. In the typeset cases the last two are carried by the footer `Sources` list and the closing disclaimer line rather than by their own headings. Each `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the confidence cap in each case is traceable to a named missing or lagged input. Scored outputs add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. They are output-format previews and do not constitute investment advice.
 
-v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 adds adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record. The v0.10 band case still shows the EPS/PE decomposition, and the existing cases remain current.
+v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 adds the four-test valuation read and rebuilds the valuation case around it.
 
 ### Rebuilding The Examples
 

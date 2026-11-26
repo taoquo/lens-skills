@@ -10,7 +10,7 @@ The method is defined in
 [`equity-research/references/valuation-framework.md`](../equity-research/references/valuation-framework.md).
 This guide covers the data contract, the dependency-free chart utility in this repository, and
 how to read the result. The NVIDIA worked case is
-[`examples/lens-v010-valuation-band-nvda.html`](../examples/lens-v010-valuation-band-nvda.html).
+[`examples/lens-v013-valuation-read-nvda.html`](../examples/lens-v013-valuation-read-nvda.html).
 
 ## 1. When to use it
 
@@ -116,6 +116,9 @@ utility remains the standalone fallback and the source of the daily band table.
 | `--output` | `pe-band.svg` | SVG output path |
 | `--table-output` | none | Optional CSV with the band at every date |
 | `--summary-json` | none | Optional JSON summary of the latest observation |
+| `--real-yield-input` | none | Optional `date,real_yield` CSV for the rate-adjusted earnings-yield spread |
+| `--yield-col` | `real_yield` | Real-yield column name |
+| `--spread-table-output` | none | Optional `date,earnings_yield,real_yield,spread` CSV |
 | `--date-col` | `date` | Date column name |
 | `--pe-col` | `pe` | PE column name |
 | `--market-cap-col` | `market_cap` | Market-cap column, used when `pe` is absent |
@@ -139,7 +142,7 @@ preferred cross-check.
 
 These flags apply to `scripts/pe_band_chart.py`. A Folio `line-chart` fixture fixes the canvas
 width at 960 and accepts a height of 400–720 in steps of 4; it also caps categories at 12 and
-series at 3. Section 8 explains how the case fits the band into that budget.
+series at 3. Section 9 explains how the case fits the band into that budget.
 
 ## 5. How the band is computed
 
@@ -197,7 +200,50 @@ Before calling a low band position cheap, run the denominator checks:
 Pair the band with the earnings trend and the 10-year yield or equity risk premium. A PE band
 is not rate-adjusted.
 
-## 7. Using it through the skill
+## 7. A Band Is One Test Of Four
+
+The band answers test T1 of the four-test valuation read: where the multiple sits in the
+company's own history. It cannot answer "is the valuation high or low" on its own, because it
+holds the rate regime and the earnings cycle fixed. The other three tests are defined in
+[`equity-research/references/valuation-framework.md`](../equity-research/references/valuation-framework.md):
+
+| Test | Question | Support in this repository |
+|---|---|---|
+| T1 Own history | Where does the multiple sit in its own trailing distribution? | The band above, and `scripts/pe_band_chart.py` |
+| T2 Rate-adjusted | Does the earnings yield clear the real 10-year yield? | `--real-yield-input`; the script computes the level and, with enough matched dates, the spread percentile |
+| T3 Implied requirement | How much growth does the price require? | The reverse DCF in `references/implied-expectations.md` |
+| T4 Cross-section | Is it low against a named peer set and the market? | No utility; the peer table is analyst input |
+
+The rate-adjusted spread is:
+
+```text
+earnings yield (%) = 100 / PE(TTM)
+spread (pp)        = earnings yield - 10-year real government yield
+```
+
+```bash
+python3 scripts/pe_band_chart.py \
+  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --output nvda-pe-band.svg \
+  --real-yield-input real10y.csv \
+  --spread-table-output spread.csv \
+  --summary-json summary.json
+```
+
+The yield CSV is `date,real_yield` in percent, positive or negative. A PE date borrows the most
+recent yield within seven calendar days; a longer gap makes that date missing. The summary JSON
+carries a `spread` object with a `status`:
+
+- `Full`: at least `--min-obs` matched dates in the window, so the level, the P20/P80 band, and
+  the percentile are reported.
+- `Partial`: too few matched dates. Only the level is reported, and the valuation read is
+  `history-relative only`.
+
+The aggregate rule is in the framework: four full tests for a full read; three cap confidence
+at Medium; two mean the valuation cannot justify an action label; one or none is
+`not solvable`. No test result is called cheap until the earnings-quality gate passes.
+
+## 8. Using it through the skill
 
 Ask the equity-research skill a question such as:
 
@@ -216,11 +262,14 @@ The skill enters `valuation-band` mode and returns:
 - The failure checks and any that are unavailable.
 - The valuation read and the confidence cap.
 
+If the question is whether the valuation is high or low, the skill enters `valuation-read` and
+reports all four tests with a status for each, rather than answering from the band alone.
+
 If you ask what to do next, the skill continues into `decision-framework`; the band on its own
 does not produce an action label. If the host cannot render a chart, the skill outputs the
 compact table fallback instead of describing a chart that was not produced.
 
-## 8. Figure Contract
+## 9. Figure Contract
 
 A `Valuation Band` figure must include:
 
@@ -255,7 +304,7 @@ ten-row data table and the host-fit trace;
 `scripts/pe_band_chart.py` remains the dependency-free fallback and writes the daily
 `date,pe,lower,middle,upper,percentile` table.
 
-## 9. Worked NVIDIA example
+## 10. Worked NVIDIA example
 
 The case is illustrative, not live market data. It uses a 750-observation rolling window and a
 P20/P80 band:
@@ -273,15 +322,16 @@ python3 scripts/pe_band_chart.py \
 ```
 
 Result: current PE 16.7x, lower 32.5x, middle 49.1x, upper 64.9x, percentile 0.5, slope
-falling. The read is below the band and `undemanding` as a cross-check, but the denominator is
-peak-cycle earnings: TTM EPS of $9.31 is up 143% year on year and Q3 CFO/NI is 0.74. The move
-from 2023-Q4 to 2026-Q4 is EPS-led: price +213%, EPS(TTM) +1,125%, multiple -74.4%. The multiple
-compressed while the earnings base expanded, so the price gain is not a re-rating. The EPS path
-is anchored to quarter-end filings and interpolated between them, so the daily line is
-illustrative. The implied-expectations read now requires only a 6.2% ten-year NOPAT CAGR, so the
-valuation layer is undemanding; the label remains hold/watch because cash conversion and
-governance, not price, are the constraint. The band supports the valuation layer; it does not
-set the label.
+falling. That is test T1, and it is `below` its own band. Test T2 has a level and no
+distribution: the 6.0% earnings yield sits 3.1pp above the 2.88% real 10-year, and there is no
+real-yield history to place the spread in a percentile. Test T3 requires only a 6.2% ten-year
+NOPAT CAGR. Test T4 is `Missing` because there is no peer set on a common accounting basis. Two
+full tests cannot justify an action label, and the earnings-quality gate decides the rest: TTM
+EPS of $9.31 is up 143% year on year and Q3 CFO/NI is 0.74, so the low multiple sits on peak,
+weakly converting earnings. Cheap is withdrawn and the read is capped at `reasonable`. The move
+from 2023-Q4 to 2026-Q4 is EPS-led: price +213%, EPS(TTM) +1,125%, multiple -74.4%, so the price
+gain is not a re-rating. The label remains hold/watch because cash conversion and governance, not
+price, are the constraint.
 
 The case itself takes the Folio path. `examples/data/nvda-pe-band-folio.json` is the tracked
 `line-chart` fixture: ten quarterly samples from the daily series, three series (PE, P20 lower,
@@ -306,7 +356,7 @@ The command writes the artifact, the visible accessible table, and the host-fit 
 `python3.12 .../folio.py verify-drawing-host path/to/filled.html` before rendering. The case is
 already filled; use this sequence when rebuilding it or adapting the fixture to another host.
 
-## 10. Table fallback
+## 11. Table fallback
 
 If a chart cannot be rendered, use the `--table-output` CSV or this compact table:
 
@@ -323,7 +373,7 @@ so the chart and the fallback cannot disagree on the plotted values. The utility
 `--table-output` CSV adds the rolling middle and percentile at every date; use it when the host
 needs the full daily series rather than the chart's quarterly samples.
 
-## 11. Checklist before publishing
+## 12. Checklist before publishing
 
 - [ ] Positive, comparable TTM earnings for the whole window.
 - [ ] At least 750 trading days; prefer 1,250 or a full cycle.

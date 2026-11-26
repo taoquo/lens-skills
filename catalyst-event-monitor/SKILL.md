@@ -3,7 +3,7 @@ name: catalyst-event-monitor
 description: Use when a user asks which upcoming public-market events matter, how to rank catalysts, what expectations are priced in, how an event could move a stock/sector, what data to watch before/after earnings, guidance, approvals, policy decisions, buybacks, unlocks, litigation, M&A, investor days, or whether a completed event strengthened, delayed, impaired, broke, or left neutral an investment thesis.
 license: MIT
 metadata:
-  version: 0.12
+  version: 0.13
 ---
 
 # Catalyst Event Monitor

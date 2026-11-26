@@ -166,6 +166,9 @@ label.
 | Credit is weakening while equity is holding | Treat as a red flag, cap confidence at Medium, and name the divergence explicitly |
 | A probability is stated without a reference class | Replace the number with directional language and cap confidence at Medium |
 | Implied expectations are demanding or priced for perfection | No `add-candidate watch` on valuation. State the specific assumption the price requires. See `implied-expectations.md` |
+| A valuation read has two or fewer full tests among own history, rate-adjusted spread, implied requirement, and cross-section | The valuation cannot be the reason for an action label. Name the tests that did not run and state the read as partial |
+| The rate-adjusted test is `Partial` or `Missing` | Every low-multiple statement is qualified as `history-relative only`. No `add-candidate watch` or `trim-review` may cite the valuation level as its reason |
+| A low multiple sits on unverified or peak-cycle earnings | It cannot be described as cheap. No `add-candidate watch` on valuation until the denominator is verified or normalised |
 | Earnings quality shows four or more screen breaches | No label above `hold/watch` on fundamentals until the quality question is resolved. See `earnings-quality-screens.md` |
 | Earnings quality is suspect and implied expectations are demanding | Cap at `avoid`. A low multiple is not support when the earnings base is in question |
 | Capital allocation reads `value-leaking` | No `add-candidate watch`. Apply a stated quality discount in valuation and name the screens that produced the read. See `capital-allocation-record.md` |

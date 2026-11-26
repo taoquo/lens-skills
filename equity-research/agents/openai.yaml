@@ -1,4 +1,4 @@
 interface:
   display_name: "Equity Research"
-  short_description: "Analyze equities with quality, valuation bands, red flags, and data discipline"
-  default_prompt: "Use $equity-research to analyze a listed company across fundamentals, earnings, valuation, historical valuation bands, sector adjustments, red flags, and market-specific risks."
+  short_description: "Analyze equities with four-test valuation reads, quality, red flags, and data discipline"
+  default_prompt: "Use $equity-research to analyze a listed company across fundamentals, earnings, four-test valuation reads, historical valuation bands, sector adjustments, red flags, and market-specific risks."
