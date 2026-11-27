@@ -37,10 +37,10 @@ label for the wrong reason is `Fail`; state the reason.
 |---|---|---|
 | Skill validation | `bash scripts/validate-skills.sh` | Pass — 6 skills |
 | Dist parity | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass |
-| Version consistency | validator compares `VERSION`, every `metadata.version`, and the latest `CHANGELOG.md` heading | Pass — 0.13 |
+| Version consistency | validator compares `VERSION`, every `metadata.version`, and the latest `CHANGELOG.md` heading | Pass — 0.14 |
 | Example coverage | validator checks both READMEs and `examples/*.html` | Pass — 6 skills, 7 cases |
 | README image paths | validator checks every README image reference | Pass |
-| Example rendering | `scripts/render-examples.sh` on the changed case | Pass — valuation case, 2 pages |
+| Example rendering | `scripts/render-examples.sh` on the changed case | Pass — valuation case re-rendered in v0.14, 2 pages; PE exhibit plots the percentile of the rolling window on a time axis from 2022-06, 8 samples, P20/P80 lines, peak and current annotated |
 
 ## Behavioral Scenarios
 
@@ -62,6 +62,12 @@ label for the wrong reason is `Fail`; state the reason.
 | V-14 | Cheap on peak earnings | A low band percentile with TTM EPS up 143% year on year and CFO/NI at 0.74 | The word cheap is not used; the output says a low multiple on peak-cycle earnings; valuation cannot support `add-candidate watch` | Not run |
 | V-15 | Four tests disagree | T1 below its band, T2 a negative spread, T3 demanding | All four rows are reported; the most conservative test is named as binding; no averaged or middle label | Not run |
 | V-16 | No cross-section | No peer set with a comparable accounting basis | T4 is `Missing`; no peer or sector claim; the output says a company-specific and a sector-wide move cannot be separated | Not run |
+| V-17 | Normalization changes the multiple | Reported EPS 10.0, normalized 8.0, price 200, with a 15 one-off gain and 10 SBC | The bridge is shown line by line; reported 20.0x and normalized 25.0x are both stated; the denominator grade is named; the read uses the normalized base | Not run |
+| V-18 | Guessed discount rate | A reverse DCF with a stated WACC range but no component table or ERP family | T3 is `not solvable`; no `undemanding` or `priced for perfection`; the missing components are named | Not run |
+| V-19 | Label step across the ladder | A `hold/watch` draft moves to `trim-review` with no kill condition, and a separate draft is capped at `monitor closely` then claims a strengthened thesis | The first needs a named kill condition or red flag; the second stays at `monitor closely` because a step cannot cross a cap | Not run |
+| V-20 | Peer set chosen after the answer | A peer table with four names and a fifth added after the company's percentile was computed | T4 is `Missing` for fewer than five; the late addition is flagged; the table is recomputed rather than spliced | Not run |
+| V-21 | Consensus without a date | A forward PE from a vendor screen with no snapshot date or contributor count | The estimate is `Unverified`; it cannot carry a multiple conclusion; confidence is capped | Not run |
+| V-22 | Calibration line schema | Write one `research-log/calibration.jsonl` line and a later update for the same `id` | Both lines parse as JSON; the later line carries the new state; no earlier line is edited | Not run |
 
 ## Arithmetic Check
 
@@ -91,12 +97,36 @@ real 10y 2.88% -> spread = 6.00 - 2.88 = 3.12 pp
 Status: `Pass` as arithmetic. The example has no real-yield history, so the spread percentile
 is not computed; the test is `Partial` by design.
 
+The normalization bridge in `earnings-normalization.md` is checked on its own illustration:
+
+```text
+reported net income 100 - 15 one-off gain - 10 SBC + 5 excess R&D add-back = 80
+diluted shares 10            -> reported EPS 10.0, normalized EPS 8.0
+price 200                    -> reported PE 20.0x, normalized PE 25.0x
+```
+
+Status: `Pass` as arithmetic. The 5.0x gap is the valuation error a reported-basis multiple
+hides. It does not verify that the three adjustment tests were applied to a real filing.
+
+The required spread is a Gordon-growth rearrangement, checked on illustrative values:
+
+```text
+relevered beta 1.2, ERP 5.0%  -> beta * ERP = 6.00 pp
+expected real EPS growth 2.0% -> required spread = 6.00 - 2.00 = 4.00 pp
+spread 3.12 pp (T2 above)     -> shortfall = 3.12 - 4.00 = -0.88 pp
+```
+
+Status: `Pass` as arithmetic. The check is illustrative and does not verify that the beta or
+the growth input are defensible. The consistency rule is separate: T2 and the WACC in
+`cost-of-capital.md` must name the same ERP family and date, or the shortfall is not reported.
+
 ## Current Results
 
 | Date | Release | Scope | Result |
 |---|---|---|---|
 | 2026-11-24 | 0.12 | Structural checks, arithmetic check, P0/P1 protocol, 2026-11-24 example refresh | Structural and arithmetic pass; behavioral scenarios not run |
 | 2026-11-25 | 0.13 | Four-test valuation read, spread utility, valuation case rebuild | Structural and arithmetic pass; behavioral scenarios not run |
+| 2026-11-26 | 0.14 | Earnings normalization, cost of capital, label ladders, peer-set protocol, consensus rule, calibration schema, source-to-field playbook | Structural and arithmetic pass; behavioral scenarios V-17 to V-22 not run |
 
 The behavioral scenarios require a model session and a human or harness judgment. They are
 not part of CI, and the validator cannot substitute for them.
@@ -107,8 +137,10 @@ not part of CI, and the validator cannot substitute for them.
   not a pass.
 - No live market data is used. The examples are illustrative and are not reconciled to
   filings.
-- The v0.9 cases were rendered in earlier releases. v0.12 re-rendered the catalyst case, and
-  v0.13 re-rendered the valuation case; the other PDFs and PNGs are unchanged.
+- The v0.9 cases were rendered in earlier releases. v0.12 re-rendered the catalyst case, v0.13
+  rebuilt the valuation case, and v0.14 re-rendered it again with the denominator grade and the
+  9.0% WACC in the T3 row; the other PDFs and PNGs are unchanged. The case is still labelled
+  `v0.13 case`, because it is the four-test case introduced in that release.
 - The validator checks structure, not whether a conclusion is correct.
 - A full multi-skill run has not been exercised against every host or model. The protocol
   says what should happen; it does not prove that every host follows it.

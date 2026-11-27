@@ -94,7 +94,8 @@ runs the symmetric bull case.
    ID or locator that supports it.
 2. Rank them. Name the single strongest objection and state whether it defeats the binding
    constraint named in the label.
-3. If it does, downgrade one step or use `evidence-gap`; do not keep the label because the
+3. If it does, downgrade one step on the `Label Ladder` in `scoring-standard.md`, or use
+   `evidence-gap`; do not keep the label because the
    rest of the evidence is supportive. If it does not, state why it fails, is already priced,
    or is covered by a named trigger.
 4. Promote the strongest surviving objection into `## What Would Change The View` or
@@ -185,6 +186,73 @@ from this date.
 If the user does not want files written, ask them to paste the earlier output and
 label the review as unverified history.
 
+### Calibration Log
+
+The Markdown entries are the narrative. Calibration needs counts, and counts need one record
+per line. When a review closes or updates an entry, append one JSON object per line to
+`research-log/calibration.jsonl` (same create-once permission as the rest of
+`research-log/`). JSONL because it appends without rewriting and can be counted with
+`jq` or a few lines of Python.
+
+```json
+{"schema":1,"id":"2026-08-16-NVDA","logged_at":"2026-08-16","scope":"company","ticker":"NVDA","skill":"equity-research","label":"high-priority watch","score":14,"score_max":18,"confidence":"Medium","binding_constraint":"earnings quality","key_assumption":"data-center growth above 30% through FY27","invalidation":"two quarters of declining data-center revenue","red_flags":["governance"],"review_due":"2026-11-16","status":"open","outcome":null,"error_source":null,"horizon_days":90,"realized_return_pct":null,"benchmark_return_pct":null,"decay_action":null,"rule_change":null}
+```
+
+| Field | Type | Rule |
+|---|---|---|
+| `schema` | int | Version of this record. Bump only when a field is removed or its meaning changes |
+| `id` | string | `<logged_at>-<TICKER or slug>`; unique per log entry |
+| `ticker`, `skill` | string or null | `ticker` is null for regime and portfolio entries; `skill` is the producing skill's name |
+| `scope` | enum | `company`, `sector`, `regime`, `portfolio`, `event`, `trade` |
+| `label` | enum | One of the nine research labels, exactly as spelled in `scoring-standard.md` |
+| `score`, `score_max` | number or null | Axis or total score and its maximum. Null when the mode did not score |
+| `confidence` | enum | `High`, `Medium`, `Low` |
+| `binding_constraint` | string | The chain constraint or test that set the cap, or null |
+| `key_assumption` | string | The one assumption the label depended on |
+| `invalidation` | string | The falsifiable trigger that would change the label |
+| `red_flags` | string array | Flag names known at the original date |
+| `review_due` | date | The next review date from the cadence table |
+| `status` | enum | `open`, `reviewed`, `expired` |
+| `outcome` | enum or null | `right`, `wrong`, `mixed`, `no_move`, `not_observable` |
+| `error_source` | enum or null | One of the `Error Attribution` types, kebab-case |
+| `horizon_days` | int | Days from the original date to the outcome measurement |
+| `realized_return_pct`, `benchmark_return_pct` | number or null | Absolute return and the named benchmark over the same window. Both or neither |
+| `decay_action` | string or null | The `Thesis Decay` row applied, if any |
+| `rule_change` | string or null | The rule, threshold, or red flag changed as a result; null if none |
+
+Rules:
+
+- One line per state change, not per review session. The latest line for an `id` is the
+  current state; earlier lines are the history.
+- Append only. Never edit or delete a line; a correction is a new line with the same `id`.
+- `outcome` and `error_source` are set only when the horizon has elapsed and the reference
+  class is measurable. `not_observable` is a legitimate outcome, not a gap to fill in later.
+- A label change is recorded by the `label` field on the new line, with `rule_change` or
+  `decay_action` naming why.
+- If the file does not exist and the user has not approved `research-log/`, do not create it;
+  output the JSON lines in the response instead and say they were not persisted.
+
+### Quarterly Calibration Report
+
+Once a quarter, aggregate the log instead of re-reading it. The report has four sections and
+no more:
+
+1. **Hit rate by label.** For each of the nine labels, the count, the share `right`, and the
+   share `wrong`, over outcomes with an elapsed horizon. Small counts are reported as counts,
+   not percentages.
+2. **Error attribution.** Counts by `error_source`, split by scope and by mode. A single error
+   type dominating one skill is a rule problem in that skill, not bad luck.
+3. **Gate performance.** Two error types matter most: a label capped by a gate that turned out
+   right is a gate working; an uncapped label that turned out wrong is a gate that should have
+   fired. List both, with the binding constraint named. Track false negatives (missed
+   opportunities from an over-strict gate) beside false positives.
+4. **Rule changes proposed.** Each proposal names the rule file, the evidence count that
+   supports it, and what would falsify the change. A proposal backed by fewer than three
+   comparable cases is recorded as a watch item, not a change.
+
+Then apply the `Calibration Rules` below to the proposals. The report itself is a research
+artifact: it is not persisted outside `research-log/` unless the user asks.
+
 ## Thesis Decay
 
 A thesis has a shelf life. Confidence recorded at the original date is not
@@ -197,7 +265,7 @@ Apply this at every review, and whenever an open log entry is reused as an input
 
 | Condition at review | Effect on the earlier label |
 |---|---|
-| Expected catalyst window passed with no confirming evidence | Downgrade one step and record a timing error candidate |
+| Expected catalyst window passed with no confirming evidence | Downgrade one step on the `Label Ladder` and record a timing error candidate |
 | Two consecutive review windows with no new primary evidence | Cap at `monitor closely` regardless of the original label |
 | The key assumption is still unverified after the period in which it should have been observable | Move the assumption into `evidence-gap` and cap the label |
 | Price moved materially toward the thesis while fundamental evidence did not follow | Reduce, do not raise, confidence. Price is not confirmation |

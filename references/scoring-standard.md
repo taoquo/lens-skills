@@ -57,7 +57,7 @@ The market-regime `+1 / 0 / -1 / -2` model is an environment-pressure score. It 
 | Medium | Evidence is usable but partly stale, proxy-based, secondary, or incomplete |
 | Low | Evidence is stale, unavailable, mostly secondary, internally conflicting, or missing a key gate |
 
-Low confidence caps the conclusion at watchlist, event watch, evidence-gap, or monitor closely. It cannot support strong action-style language.
+Low confidence caps the conclusion at `monitor closely`, `event watch`, or `hold/watch` on the constructive ladder; it cannot support `add-candidate watch` or `high-priority watch`. It also cannot support strong action-style language.
 
 ## Data Quality
 
@@ -109,6 +109,41 @@ Use these labels consistently:
 
 Do not use labels to prescribe exact buying, selling, or allocation.
 
+### Label Ladder
+
+The nine labels are not a flat list. They sit on two ladders, and "one step" only means
+something once the ladder is stated.
+
+```text
+Constructive (weakest to strongest)
+  evidence-gap  <  monitor closely  <  event watch  <  hold/watch
+                <  add-candidate watch  <  high-priority watch
+
+Negative (mildest to most severe)
+  trim-review  <  exit-review  <  avoid
+```
+
+Rules:
+
+- Each output carries one label. A multi-skill run still ends with one label.
+- **A cap is a ceiling.** When a chain constraint caps the label, the output takes the binding
+  one: the weaker position on the constructive ladder, and the more severe position on the
+  negative ladder. Caps never average and never cancel each other. Taking a plain minimum is
+  right on the constructive ladder and wrong on the negative one, where the minimum would
+  release a name from `exit-review` back to `trim-review`.
+- **"Up one step" or "down one step"** means one adjacent position on the named ladder. State
+  the ladder. A step up cannot cross a cap: if the cap is `monitor closely`, a strengthened
+  thesis still lands at `monitor closely`.
+- **Steps are not comparable across the ladders.** A move from `hold/watch` to `trim-review`
+  is a reclassification, not a one-step downgrade, and it needs a named kill condition or a
+  named red flag as its reason. Treating the two ladders as one continuous scale is how a
+  mild deterioration gets written up as an exit.
+- `hold/watch` is the neutral position, not a weak one. A name with an intact thesis and no
+  action signal belongs there; using `monitor closely` for the same facts understates the
+  evidence already collected.
+- `evidence-gap` and `avoid` are outputs, not refusals. Both still name what is missing or
+  what is broken, and what evidence would change the label.
+
 ## Label Layering
 
 The nine labels above are the shared vocabulary. Skills also use domain reads
@@ -124,7 +159,7 @@ label on its own; it must map to one before the output states a stance.
 | Earnings quality | Clean, watch, suspected, failed | Defined in `earnings-quality-screens.md`. `watch` caps confidence at Medium; `suspected` caps the label at `hold/watch`; `failed` maps to `avoid` or `evidence-gap` |
 | Capital allocation | Disciplined, adequate, value-leaking, destructive | Defined in `capital-allocation-record.md`. `disciplined` allows reinvestment to be credited at historical ROIIC; `adequate` caps that credit at WACC; `value-leaking` blocks `add-candidate watch`; `destructive` caps the label at `hold/watch` and forces a no-growth valuation anchor |
 | Catalyst | Hard catalyst, soft catalyst, narrative catalyst, noise, priority catalyst | `high-priority watch` for a priority hard catalyst; `event watch` when timing, pricing, or gap is weak; `monitor closely` in between |
-| Post-event | Thesis strengthened, neutral, delayed, impaired, broken, crowded unwind | Strengthened raises the prior label by one step; delayed holds it; impaired or crowded unwind moves to `trim-review`; broken moves to `exit-review` |
+| Post-event | Thesis strengthened, neutral, delayed, impaired, broken, crowded unwind | Strengthened raises the prior label by one step on the constructive ladder and cannot cross a binding cap; delayed holds it; impaired or crowded unwind moves to `trim-review`; broken moves to `exit-review` |
 | Portfolio | Risk-concentrated, balanced watchlist | Not a name-level label. `risk-concentrated` forces at least one name into `trim-review` or `exit-review` |
 | Trade plan | Tradable setup, conditional setup, risk too high, plan violated, thesis intact, thesis impaired, thesis broken | `tradable setup` requires the upstream label to be `high-priority watch` or `add-candidate watch`; otherwise use `conditional setup` or `monitor closely`. `risk too high` maps to `avoid` |
 | Short / relative value | Short candidate, short watch, crowded short, not shortable, avoid only | Defined in `short-and-relative-value.md`. All five map to `avoid` at the name level. `short candidate` additionally requires verified borrow, float, and crowding data plus a dated catalyst; without them the read is `avoid only` |

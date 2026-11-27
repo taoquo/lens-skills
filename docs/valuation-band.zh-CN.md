@@ -186,16 +186,22 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 | 检验 | 问题 | 本仓库的支持 |
 |---|---|---|
 | T1 自身历史 | 倍数在自身历史分布中的位置？ | 上文估值带，以及 `scripts/pe_band_chart.py` |
-| T2 利率调整 | 盈利收益率是否高于实际无风险利率？ | `--real-yield-input`；脚本给出水平值，匹配日期足够时还给出价差百分位 |
-| T3 隐含要求 | 当前价格要求多少增长？ | `references/implied-expectations.md` 的反向 DCF |
-| T4 横截面 | 相对一组明确的同业和全市场是否偏低？ | 没有工具；同业表是分析师输入 |
+| T2 利率调整 | 盈利收益率是否高于实际无风险利率，价差是否覆盖风险溢价？ | `--real-yield-input`；脚本给出水平值，匹配日期足够时还给出价差百分位。要求利差为再杠杆 beta 乘以 `references/cost-of-capital.md` 中的 ERP，再减去预期实际增长 |
+| T3 隐含要求 | 当前价格要求多少增长？ | `references/implied-expectations.md` 的反向 DCF，WACC 按 `references/cost-of-capital.md` 构造 |
+| T4 横截面 | 相对一组明确的同业和全市场是否偏低？ | 没有工具；同业表遵循 `sector-industry-research/references/peer-comparison.md` 的 `Peer-Set Protocol` |
 
 利率调整后的价差：
 
 ```text
-盈利收益率(%) = 100 / PE(TTM)
+盈利收益率(%) = 100 / PE(TTM)，基于正常化盈利
 价差(pp)      = 盈利收益率 - 10 年期实际国债收益率
+缺口(pp)      = 价差 - (再杠杆 beta × ERP - 预期实际增长)
 ```
+
+价差为正还不构成安全边际，问题在于它是否覆盖盈利基数本身尚未覆盖的风险溢价。成熟企业增长项为零；
+成长企业必须给出增长假设，否则不计算缺口，T2 只保留水平值。盈利一侧在分母等级为 `Watch` 或更差时，
+使用 [`equity-research/references/earnings-normalization.md`](../equity-research/references/earnings-normalization.md)
+给出的正常化口径，而不是原始 TTM。
 
 ```bash
 python3 scripts/pe_band_chart.py \
@@ -213,7 +219,8 @@ python3 scripts/pe_band_chart.py \
 - `Partial`：匹配日期不足，只报告水平值，估值读数只能表述为「相对自身历史」。
 
 聚合规则见方法文件：四项全满才是完整读数；三项时置信度封顶 Medium；两项时估值不能作为行动
-标签的理由；一项或零项为 `not solvable`。在盈利质量闸门通过之前，任何检验结果都不能称为便宜。
+标签的理由；一项或零项为 `not solvable`。在盈利质量闸门通过、且分母等级至少为 `Watch` 之前，
+任何检验结果都不能称为便宜；分母为 `Unverified` 时撤销「便宜」的表述，并禁止任何以估值为依据的行动标签。
 
 ## 8. 在 skill 里怎么用
 

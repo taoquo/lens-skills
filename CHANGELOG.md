@@ -3,6 +3,65 @@
 Release history for MarketLens Skills. Versions match `metadata.version` in each
 `SKILL.md` and the top-level `VERSION` file.
 
+## v0.14 Financial Construction: The Denominator, The Discount Rate, And The Ladder
+
+v0.13 said which tests to run. This release supplies the construction those tests silently
+assumed: what earnings the multiple is computed on, what discount rate the implied read uses,
+what "one step" means between labels, how a peer set is built, how consensus is dated, and how
+the framework learns from its own record. No new skill, runtime, or mandatory output block.
+
+- `references/cost-of-capital.md` (new shared file): the discount rate is built, not chosen.
+  Components table (`Rf`, ERP family, bottom-up relevered beta, country risk, size, cost of
+  debt, tax, market-value weights, leases and minorities), the low/base/high range, the ERP
+  families and the rule that T2's required spread uses the same one, business-model
+  substitutions (cost of equity for banks and insurers, cap rates for REITs, allowed return
+  for utilities, no beta-based WACC for pre-profit), sanity checks (terminal growth, `g/ROIC`
+  reinvestment, forward-reverse reconciliation, ±100bp sensitivity), and failure boundaries.
+- `equity-research/references/earnings-normalization.md` (new): the three tests for any
+  adjustment, the reported-to-normalized bridge line by line, mid-cycle earnings for cyclicals,
+  business models that do not normalize EPS, the `Clean` / `Watch` / `Unverified` denominator
+  grades and their caps, and a worked arithmetic illustration.
+- `equity-research/references/valuation-framework.md`: T1 runs a second band on normalized
+  earnings when the denominator grade is `Watch`; T2 gains a `Required Spread` subsection
+  (the Gordon-growth shortfall `spread - (beta * ERP - g)`, the required growth input, the
+  FCF-yield variant, the Fed-model caveat as a cross-check only, and the market-level series
+  it shares with the regime layer); T3 builds the WACC from
+  `cost-of-capital.md` and solves on normalized NOPAT; the gate carries the denominator grade;
+  T4 points at the peer-set protocol; the output asks for the earnings base and the rate.
+- `references/scoring-standard.md`: new `Label Ladder`. The nine labels sit on a constructive
+  ladder (`evidence-gap` < `monitor closely` < `event watch` < `hold/watch` <
+  `add-candidate watch` < `high-priority watch`) and a negative ladder (`trim-review` <
+  `exit-review` < `avoid`). A cap is a ceiling taken by minimum; "one step" means one adjacent
+  position on a named ladder and cannot cross a cap; a cross-ladder move is a
+  reclassification that needs a named kill condition or red flag. The Confidence table no
+  longer caps at the undefined term `watchlist`, and the post-event row states the ladder.
+- `sector-industry-research/references/peer-comparison.md`: new `Peer-Set Protocol` —
+  selection frozen before the multiples are read, stated exclusions, aggregation (median,
+  trimmed mean, when not to use each), dispersion (interquartile range, the "not a comparable
+  group" threshold), SOTP weighting, provenance per name, and a change log that forbids silent
+  set drift.
+- `market-regime-monitor/references/indicator-definitions.md`: new `Market Valuation And The
+  Price Of Risk` — index earnings yield, market spread, implied and growth-adjusted ERP, the
+  spread's own percentile, the negative-spread read, and the requirement that the regime layer
+  and the valuation layer use one ERP series.
+- `references/data-discipline.md`: new `Consensus Estimates`. Every consensus value records
+  its `consensus_date`, contributor count, 30/90-day revision, and dispersion. Revision
+  direction is evidence; dispersion is the confidence limit; fewer than three contributors is
+  a single broker estimate; point-in-time use takes the snapshot of that date.
+- `references/review-and-calibration.md`: new `Calibration Log` (`research-log/calibration.jsonl`,
+  one JSON object per state change, field-by-field schema, append-only) and a four-section
+  `Quarterly Calibration Report` (hit rate by label, error attribution, gate performance
+  including false negatives, rule changes proposed). A proposal backed by fewer than three
+  comparable cases is a watch item, not a change.
+- `equity-research/references/data-sources.md`: new `Source-To-Field Playbook`. Every decisive
+  field mapped to an SEC XBRL tag and the `companyfacts` / `companyconcept` / `frames`
+  endpoints, with the point-in-time rule (take the fact whose `filed` date is at or before
+  `as_of`), the attributable-profit trap in `NetIncomeLoss`, and the HKEX/CNINFO and real-yield
+  sources.
+- `equity-research/SKILL.md`, `references/skill-routing.md`, `references/skill-contract.md`,
+  `README.md`, `README.zh-CN.md`, `CLAUDE.md`: route the two new files, add the
+  `cost-of-capital` trigger, and move the cross-cutting count from six to seven.
+
 ## v0.13 Four-Test Valuation Read: Answering High Or Low Without One Percentile
 
 This release makes the valuation-layer question answerable. The v0.10 band answered where a

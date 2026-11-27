@@ -16,7 +16,13 @@ not the answer to the question.
 Valuation also assumes the earnings base is real. Before applying any multiple to
 reported profit, run the cash-conversion and accrual screens in
 `../../references/earnings-quality-screens.md`. A multiple on overstated earnings
-is precise and wrong.
+is precise and wrong. Then rebuild a sustainable base with `references/earnings-normalization.md`;
+the screens say whether the figures can be relied on, and the normalization says what the
+multiple should be computed on.
+
+Every test that carries a conclusion also carries a discount rate. Build it with
+`../../references/cost-of-capital.md` rather than choosing a range. A guessed WACC makes T3
+`not solvable`, and the four-test read inherits that cap.
 
 ## Method Selection
 
@@ -34,6 +40,8 @@ is precise and wrong.
 ## DCF Discipline
 
 - Use explicit assumptions for revenue growth, margin, reinvestment, tax, WACC, terminal growth, and share count.
+- Build the WACC per `../../references/cost-of-capital.md`: a low/base/high range with every component, its source, and its date. Do not state a range without the component table.
+- Run the DCF on normalized earnings or normalized NOPAT, per `references/earnings-normalization.md`. A DCF on peak-cycle cash flow discounts a number that will not recur.
 - Sensitize at least one growth input and one discount-rate or terminal-value input.
 - Do not use DCF for precision if free cash flow is structurally negative, cyclically distorted, or dependent on a binary catalyst; use scenarios instead.
 - If WACC or terminal growth is guessed, label the range as illustrative.
@@ -170,20 +178,24 @@ rows, and only then state one read. The tests are never averaged.
 | T4 Cross-sectional | Is the multiple low against comparable companies and the market? | Peer set of five or more names on the same accounting basis and calendar; market median | No cross-sectional claim; never substitute a sector ETF or index multiple |
 
 Status words are fixed: `Full` when the test runs on a complete series, `Partial` when only
-the level is computable and the distribution is not, and `Missing` when the test cannot run.
+the level is computable and the distribution is not (or, for T2, when the growth input for the
+required spread is missing), and `Missing` when the test cannot run.
 A verdict is `below`, `in line`, or `above` that test's own reference. Do not use cheap or
 expensive as a test verdict; those are aggregate reads, and they come last.
 
 ### T1 Own History
 
 Use the `Historical Valuation Band` above. Report position, percentile, slope, and the
-EPS/multiple decomposition. Two additions apply to a read:
+EPS/multiple decomposition. Three additions apply to a read:
 
 - State which rate and earnings regimes the window covers. A 750-observation window covers
   roughly one regime; a 1,250-observation window is the minimum for a read that claims to
   span more than the current one.
 - A percentile is a rank in one window, not a probability of reversion. Do not translate it
   into an expected return.
+- Run the band twice when the denominator grade is `Watch`: once on the reported series and
+  once on normalized earnings, and show the gap. A reported series compared with a normalized
+  current multiple is two different measurements on one axis.
 
 ### T2 Rate-Adjusted Earnings Yield
 
@@ -202,9 +214,11 @@ Rules:
   If only a nominal yield is available, subtract a breakeven inflation rate of the same
   maturity and state both inputs. A nominal yield minus a spot CPI print is not a real yield;
   mark T2 `Missing` rather than compute it.
+- Use normalized earnings for the earnings yield, per `references/earnings-normalization.md`.
+  State which base was used; a spread on peak earnings is as misleading as the PE.
 - Compute the spread percentile over the same trailing window as T1, joining the rate series
-  to the price dates. Forward-fill a rate for at most five business days; a longer gap makes
-  that date missing, and the missing dates are excluded and counted.
+  to the price dates. Forward-fill a rate for at most seven calendar days, about five business
+  days; a longer gap makes that date missing, and the missing dates are excluded and counted.
 - Report the level and the percentile as separate lines. The level alone is `Partial`: it
   says how much the equity yields over the real bond now, not where that spread sits.
 - A negative spread means the earnings yield is below the real risk-free yield. That is an
@@ -213,6 +227,43 @@ Rules:
   it is as misleading as the PE.
 - Do not compare spreads across currencies, and do not compare a spread computed on one
   earnings basis with a spread computed on another.
+
+#### The Required Spread
+
+A positive spread is not by itself a margin. The relevant comparison is the risk premium the
+equity must pay for its risk, which is the equity risk premium (ERP) used in
+`../../references/cost-of-capital.md`:
+
+```text
+required spread (pp) = relevered beta * ERP - expected real growth in earnings per share
+shortfall (pp)       = spread - required spread
+```
+
+- The beta is the bottom-up, relevered beta used in `../../references/cost-of-capital.md`. This
+  is the Gordon-growth identity `earnings yield = risk-free + beta * ERP - g`, rearranged: the
+  spread over the real bond has to cover the risk premium the equity carries, less the growth
+  the earnings base already provides.
+- **`g` is required.** For a mature, no-growth business it is zero and the required spread is
+  `beta * ERP`. For a growth company it must be stated with its basis (own five-year rate,
+  industry distribution, or `../../references/base-rates.md`). Without a defensible `g`, the
+  shortfall is not computed and T2 stays `Partial` at the level.
+- Name the ERP family (implied, historical, or survey) and its date. An implied ERP from the
+  same market is the natural anchor because it moves with T2's own inputs.
+- Comparing a growth company's earnings yield with `beta * ERP` and no `g` is the Fed-model
+  error in reverse: it penalises growth for being growth. That is why `g` cannot be omitted
+  when the shortfall is reported.
+- A spread below the required spread means the equity is being paid less than the price of its
+  risk plus its own growth, even though the spread is positive. Report the shortfall; do not
+  call a positive spread a margin of safety without it.
+- A **free-cash-flow yield** variant (`FCF yield - real 10y`) tests the same question on cash.
+  It is required when cash conversion is weak or the earnings base is `Unverified`; report
+  both spreads when they disagree and take the lower one as binding.
+- The Fed-model shortcut (earnings yield versus nominal 10-year) is a directional cross-check,
+  not a test. It ignores inflation and risk; label it as such if shown.
+- The market-level version of this test — index earnings yield minus the real 10-year, or the
+  implied ERP — is defined in
+  `../../market-regime-monitor/references/indicator-definitions.md`. Use the same series for
+  T2 and for the regime layer, or the two layers will disagree about the price of risk.
 
 ### T3 Implied Requirement
 
@@ -227,13 +278,25 @@ what the company is expected to deliver. If the business model does not fit a re
 solve the business-type variable in the implied-expectations table; if neither fits, T3 is
 `Missing`.
 
+- Build the WACC per `../../references/cost-of-capital.md` and solve on normalized NOPAT or
+  normalized earnings, per `references/earnings-normalization.md`. A reverse DCF on peak
+  earnings understates the growth the price requires, which is the error that matters most.
+- Report the solved value across the low/base/high WACC range. If the read changes across the
+  range, the read is about the discount rate; state that instead of picking a point.
+- Business-type substitution is not optional decoration. A bank, insurer, REIT, utility, or
+  pre-profit company uses its own required return and its own variable; a WACC-plus-growth
+  reverse DCF is `Missing` for those models, not an approximate answer.
+
 ### T4 Cross-Sectional
 
 A company can cheapen without becoming cheap, because the whole peer group cheapened first.
 
 - Use five or more peers with the same business-model exposure, accounting basis, fiscal
   calendar, and trailing convention. Name the set and why each name is in it. A peer set
-  chosen after seeing the answer is a red flag, not evidence.
+  chosen after seeing the answer is a red flag, not evidence. Build and record the set with
+  the `Peer-Set Protocol` in
+  `../../sector-industry-research/references/peer-comparison.md`: selection, exclusions,
+  aggregation, dispersion, and the change log.
 - Report the peer percentile and the market percentile separately. If the company and its
   peers moved together, the move is sector-wide; if the company is an outlier inside a stable
   peer set, it is company-specific. State which one the data supports.
@@ -259,6 +322,9 @@ count stated.
 - For cyclicals, recompute T1 through T3 on mid-cycle earnings before the gate can pass.
 - The gate applies to T2 as well: a wide spread on earnings that do not convert to cash is
   not a margin of safety.
+- Carry the denominator grade from `references/earnings-normalization.md` into every row:
+  `Clean` imposes nothing beyond the input tiers, `Watch` caps confidence at Medium, and
+  `Unverified` withdraws the cheap read and blocks any action label resting on valuation.
 
 ### Aggregate Read
 
@@ -285,7 +351,9 @@ Count the tests marked `Full`. `Partial` and `Missing` both reduce what the outp
 |---|---|---|
 | T1 | Structural break, peak or collapsed denominator, or history shorter than 750 observations | Use the post-break window, or mark T1 `Missing` and state why |
 | T2 | Negative earnings; nominal-only yield; currency mismatch; a rate regime shift inside the window | `Partial` level only, or `Missing`; state the regime shift so the distribution is not read across it |
-| T3 | WACC is a guess; two variables are solved at once; the business model does not fit the method | Switch to the business-type variable; otherwise `not solvable` |
+| T2 | ERP unstated, or T2 and WACC use different ERP families | Name one ERP family and use it in both; otherwise the test is a level only and the shortfall is not reported |
+| T3 | WACC is a guess; two variables are solved at once; the business model does not fit the method | Build the rate per `../../references/cost-of-capital.md`; switch to the business-type variable; otherwise `not solvable` |
+| Denominator | Bridge cannot be built, or the base is at a cycle peak with no mid-cycle estimate | Grade `Unverified`; no cheap read; valuation cannot drive an action label |
 | T4 | Fewer than five comparable names; mixed accounting or calendar; peer set chosen after the answer | `Missing`; no cross-sectional claim |
 | Gate | Peak-cycle or unverified earnings | No cheap read; the low multiple is a warning |
 
@@ -297,6 +365,10 @@ When a user asks whether the valuation is high or low, state:
   and status (`Full` / `Partial` / `Missing`).
 - The aggregate read from the five, the binding test, the number of full tests, and the
   confidence cap.
+- The earnings base: the reported-to-normalized bridge in summary, the denominator grade, and
+  which tests used which base.
+- The discount rate: the low/base/high WACC, the ERP family and date, and the solved value
+  across the range. If the rate was guessed, the read is `not solvable`.
 - The earnings-quality gate result with the breach count.
 - The named inputs that would move a `Partial` or `Missing` test to `Full`: the exact series
   and window, not "more data".

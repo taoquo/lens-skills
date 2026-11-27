@@ -99,6 +99,44 @@ Rules:
 - A source's tier and its `as_of` date travel with the claim. A precise number from an
   undated page is still undated.
 
+## Consensus Estimates
+
+A consensus number is a statistic about analysts, not a fact about the company. It enters the
+pool as a Tier 3 dataset with its own date, its own contributor count, and its own revision
+history, and it never replaces a filed figure.
+
+Record for every consensus value used:
+
+| Field | Meaning |
+|---|---|
+| `as_of` | The forecast period the estimate describes |
+| `consensus_date` | The date the vendor snapshot was taken. A forward multiple without this date is undated |
+| `contributors` | Number of analysts in the snapshot |
+| `revision_30d` / `revision_90d` | Direction and size of the change in the estimate over the last 30 and 90 days |
+| `dispersion` | Standard deviation or high-low spread of the estimates, as a share of the mean |
+
+Rules:
+
+- A forward multiple, an implied growth rate, or a beat/miss comparison must state the
+  `consensus_date` and the contributor count. Two vendors' forward PE for the same company on
+  the same day can differ by a full turn because their snapshots and contributor sets differ.
+- Use one vendor's series for a revision read. Mixing vendors turns a snapshot difference into
+  an apparent revision.
+- **Revision direction is evidence; the level is not.** A consensus that has been cut for two
+  quarters carries different information from one that has been raised, even at the same
+  level. Report the 90-day revision with the level.
+- **Dispersion is the confidence limit.** A wide dispersion (roughly, high-low spread above
+  half the mean) means there is no meaningful consensus; the estimate is one cluster's view.
+  Cap confidence at Medium and say so.
+- An estimate with fewer than three contributors is not a consensus. Report it as a named
+  broker estimate, or a two-name estimate when there are two, not as market expectation.
+- When the company has guided and the consensus ignores the guidance, state both and use the
+  guidance for the base case unless the filing is stale.
+- Never present a consensus as a forecast the team endorses. It is the starting point that a
+  thesis must beat or refute, per `implied-expectations.md`.
+- In a point-in-time rebuild, use the snapshot as of that date, not the current restated
+  series. A consensus history reconstructed after the fact is a contaminated sample.
+
 ## Core Figure Check
 
 Run every figure that carries a conclusion through this table before making a

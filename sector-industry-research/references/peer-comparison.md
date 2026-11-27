@@ -2,13 +2,75 @@
 
 Use peer comparison to turn industry conclusions into listed-company read-through without overclaiming stock conclusions.
 
-## Peer Set Construction
+## Peer-Set Protocol
 
-- Define geography, listing venue, business segment, customer/end-market exposure, and size threshold.
-- Separate pure plays from conglomerates and suppliers/customers.
+A peer percentile is only an argument if the set could have been chosen before the answer was
+known. Freeze the set, its criteria, and its exclusions at the start of the run; the valuation
+layer's cross-sectional test (T4) draws on this section and inherits its rules.
+
+### Selection
+
+- Define geography, listing venue, business segment, customer/end-market exposure, and size threshold **before** reading the multiples. Write the five names down, then compute.
+- Require five or more names. A set of three is a comparison; a set of five is a distribution.
+- Require the same business-model exposure, accounting basis (GAAP/adjusted/扣非), fiscal calendar, and trailing convention. A peer on a different fiscal year or a different earnings definition is not a peer for multiple work.
+- Separate pure plays from conglomerates and suppliers/customers. A conglomerate belongs in the set only if the segment you are comparing is the majority of its value, and then only through the SOTP route below.
 - Separate global leaders from local substitutes when market structure differs.
-- Exclude companies only if the exclusion reason is stated.
 - Use local-market peers for valuation when listing venue, liquidity, governance, or policy risk materially changes multiples.
+
+### Exclusions
+
+- Exclude a name only with a stated reason, recorded in the peer table: different business model, loss-making on a distorted base, an accounting change inside the window, a pending merger, or a governance event that makes the multiple incomparable.
+- State the exclusions before computing the median. Removing the highest multiple after seeing the result is the failure mode this rule exists to prevent.
+- If exclusions leave fewer than five names, T4 is `Missing` rather than a smaller peer set.
+
+### Aggregation
+
+| Statistic | Use | Do not use when |
+|---|---|---|
+| Median | Default for multiples and margins; robust to one outlier | The set is five names and the outlier is the point (state both) |
+| Trimmed mean (drop high and low) | Five to eight names with one suspected data error | The set is smaller than five |
+| Mean | Never as the primary statistic for multiples; right-skewed | — |
+| Percentile rank | Where the company sits inside the set | The set is under five names |
+
+Report the statistic used, alongside the number of names in the computation. A median with no
+`n` is not evidence.
+
+### Dispersion
+
+- Report the interquartile range or the min-max spread with the median. A tight set makes a
+  company's gap meaningful; a wide set makes every gap look significant and none of them
+  informative.
+- If the interquartile range exceeds roughly half the median, the set is not a comparable
+  group at the current level. Say so, or split it by business model before ranking.
+- A company inside its peer range is `in line`, whatever the gap to the single closest peer.
+
+### SOTP And Conglomerates
+
+- Value segments separately with the peer multiple for each segment's own business, then sum.
+- Use segment revenue, profit, or invested capital as the weight, and state which. Revenue
+  weights overstate commodity or low-margin segments.
+- Include net debt and minority interests in the bridge, and state the discount applied for
+  overhead or complexity, if any, with its reason.
+
+### Provenance
+
+Record for every peer: name, ticker, listing venue, share class, the multiple and its
+denominator convention, the date of the price, and the filing date of the denominator. A peer
+table without dates is a spreadsheet of opinions.
+
+- The price and the multiple are Tier 2; the denominator is Tier 1 when taken from filings.
+- A vendor peer-multiple screen is Tier 3 and must be reconciled to at least the top three
+  names by hand before it can carry a conclusion.
+
+### Change Log
+
+The peer set is part of the record, not a fresh choice each time:
+
+- Record the set, the date it was frozen, and every later change with the date and the reason.
+- A name added after a result was known is a red flag. Recompute the whole table when the set
+  changes; do not splice a new name into an old median.
+- Carry the same set across quarters unless a stated event (delisting, merger, model change)
+  forces a change. Silent set drift is how a peer percentile becomes a moving target.
 
 ## Comparison Dimensions
 

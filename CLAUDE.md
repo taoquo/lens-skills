@@ -70,26 +70,29 @@ The shared layer is not optional prose — it is the product's consistency mecha
   red-team pass for strong labels; the output contract requires falsifiable triggers.
   `SKILL.md` keeps only domain-specific deltas.
 - `references/skill-routing.md` — ownership table (which skill owns what), trigger table
-  for the six cross-cutting files, research desk modes (`quick`, `full`, `event`,
+  for the seven cross-cutting files, research desk modes (`quick`, `full`, `event`,
   `portfolio`), and the out-of-scope list. A new skill needs one routing entry, not edits
   across every other skill.
 - `references/scoring-standard.md` — 0–3 scorecard direction, confidence, data-quality
-  weighting, red-flag overrides, the nine research labels, label layering from each
-  skill's domain read, the binding cross-module **chain constraints**, label adjudication
-  (name the binding constraint; never average conflicting layers), and the adversarial
-  check that makes a strong label answer its best counter-case.
+  weighting, red-flag overrides, the nine research labels and their two **label ladders**
+  (constructive and negative; "one step" means one adjacent position on a named ladder),
+  label layering from each skill's domain read, the binding cross-module **chain
+  constraints**, label adjudication (name the binding constraint; never average conflicting
+  layers), and the adversarial check that makes a strong label answer its best counter-case.
 - `references/data-discipline.md` — the three timestamps, the closed freshness enum
   (`Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`), evidence tiers, source pool
-  and claim-citation rules, core-figure check, silent-failure checks,
+  and claim-citation rules, the consensus-estimate record (consensus date, contributors,
+  30/90-day revision, dispersion), core-figure check, silent-failure checks,
   unit/currency/calendar rules, and user-input classification.
 - `references/review-and-calibration.md` — review cadence, the append-only `research-log/`
-  convention (gitignored; never create it without asking), thesis decay, and the
+  convention (gitignored; never create it without asking), the `calibration.jsonl` schema
+  and the quarterly calibration report, thesis decay, and the
   pre-publication content review gate (`PASS` / `REVISE`, seven blocking conditions,
   separated author/reviewer/reviser/publisher passes, the red-team pass, and bounded
   revision rounds).
 - `implied-expectations.md`, `earnings-quality-screens.md`, `capital-allocation-record.md`,
-  `credit-and-cross-asset.md`, `base-rates.md`, `short-and-relative-value.md` — cross-cutting
-  analytical methods loaded by trigger, not by skill.
+  `credit-and-cross-asset.md`, `base-rates.md`, `short-and-relative-value.md`,
+  `cost-of-capital.md` — cross-cutting analytical methods loaded by trigger, not by skill.
 
 The decision chain is `Market Regime -> Sector/Industry -> Company Quality & Valuation ->
 Catalyst/Timing -> Portfolio Role & Risk -> Research Label`. Upstream layers only tighten
@@ -133,13 +136,15 @@ Editing content without these breaks CI:
 
 - **Version is repo-wide and single-sourced.** Bump `VERSION`, every `SKILL.md`
   `metadata.version`, and the top `CHANGELOG.md` heading together. The current release is
-  0.13; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
+  0.14; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
   four-test valuation case in `examples/lens-v013-*`, with NVIDIA as the core case.
   v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable
-  triggers, silent-failure checks, and a behavioral verification record; v0.13 adds the
-  four-test valuation read. The valuation case carries the EPS/PE decomposition and the
-  four-test table, the catalyst case carries measurable event checkpoints, and no new
-  example is added.
+  triggers, silent-failure checks, and a behavioral verification record; v0.13 added the
+  four-test valuation read; v0.14 adds the earnings-normalization and cost-of-capital
+  construction steps, the two label ladders, the peer-set protocol, the consensus record,
+  the calibration log, and the source-to-field playbook. The valuation case carries the
+  EPS/PE decomposition and the four-test table, the catalyst case carries measurable event
+  checkpoints, and no new example is added.
 - **Shared rules live in `skill-contract.md`.** Do not re-add the core-rule, evidence-tier,
   gate, freshness, routing, or output-block boilerplate to individual `SKILL.md` files.
   Keep only the domain-specific Core Rule, evidence sources, gates, degradation table,
@@ -170,7 +175,13 @@ Editing content without these breaks CI:
   most conservative available test rather than an average. The method lives in
   `equity-research/references/valuation-framework.md`, not in a new skill or a top-level shared
   file. A partial or missing T2 makes the read history-relative only, and the earnings-quality
-  gate withholds the word cheap on unverified or peak-cycle earnings. The band itself uses
+  gate withholds the word cheap on unverified or peak-cycle earnings. Two construction steps sit
+  under the tests: `equity-research/references/earnings-normalization.md` rebuilds the earnings
+  base (three tests for any adjustment, a reported-to-normalized bridge, mid-cycle earnings for
+  cyclicals, `Clean` / `Watch` / `Unverified` denominator grades), and `references/cost-of-capital.md`
+  builds the low/base/high WACC from sourced components with business-model substitutions, so
+  a guessed rate makes T3 `not solvable`. T2's required spread uses the same ERP family as the
+  WACC. The band itself uses
   rolling, point-in-time windows; a full-sample band is descriptive only and cannot support a
   standalone action label. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
   packaged into `dist/`), including the `--real-yield-input` spread; the user guide is

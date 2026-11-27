@@ -3,7 +3,7 @@ name: equity-research
 description: Use when analyzing listed companies or stocks across US, Hong Kong, or A-share markets, including earnings reports, long-term holding quality, fundamentals, valuation, whether a valuation is high or low, four-test valuation reads, historical valuation bands, moat, cash flow, management, valuation-derived trigger levels, position review triggers, market-specific disclosure rules, or user questions phrased as whether a stock is worth buying, holding, adding, trimming, or exiting.
 license: MIT
 metadata:
-  version: 0.13
+  version: 0.14
 ---
 
 # Equity Research
@@ -26,7 +26,7 @@ Choose the lightest mode that answers the user:
 |---|---|---|---|
 | Long-term quality, Buffett-style, "worth holding" | `quick-value-score` | Ticker or company name, plus the latest annual or interim report | Six-dimension score plus key risks |
 | Latest earnings, quarterly/annual report, guidance | `earnings-deepdive` | Ticker, reporting period, and the filing or release for that period | Key forces plus focused module analysis |
-| "Is the valuation high or low?" / "Is it expensive now?" | `valuation-read` | Ticker, dated price, TTM earnings, a real 10-year yield in the same currency, and a named peer set | Four-test read: own history, rate-adjusted earnings yield, implied requirement, cross-section; each test marked Full, Partial, or Missing, with the binding test and caps |
+| "Is the valuation high or low?" / "Is it expensive now?" | `valuation-read` | Ticker, dated price, earnings with a normalization bridge, a real 10-year yield in the same currency, an ERP, and a named peer set | Four-test read: own history, rate-adjusted earnings yield, implied requirement, cross-section; each test marked Full, Partial, or Missing, with the denominator grade, the WACC range, the binding test, and the caps |
 | "Is it cheap versus its own history?" / PE or PB band | `valuation-band` | Ticker, dated price, TTM earnings, and at least 3 years of trading history | Band position, percentile, slope, failure checks, and a valuation-band figure or table fallback; test T1 of `valuation-read`, not a label |
 | "Can I buy/sell/add/trim now?" | `decision-framework` | Ticker, dated current price, share count, net debt, and the latest cash flow statement | Research label, implied expectations, margin of safety, triggers |
 | Broad or ambiguous stock analysis | Hybrid | Ticker or company name | Start with conclusion, then combine the needed modes |
@@ -60,6 +60,8 @@ Read only the references needed:
 - For regional details, read `references/regional-market-guide.md`.
 - For source priority, freshness TTL, and query patterns, read `references/data-sources.md`.
 - For valuation methods, including a high-or-low question, a four-test read, a historical PE or PB band, or a percentile read, read `references/valuation-framework.md`; for a band, follow the Historical Valuation Band section, and for a high-or-low question, follow the Four-Test Valuation Read.
+- Before applying a multiple or running any test that carries a valuation conclusion, read `references/earnings-normalization.md` and build the reported-to-normalized bridge and the denominator grade.
+- For any DCF, reverse DCF, fair value range, implied-expectation solve, or rate-adjusted read, read `../references/cost-of-capital.md` and build the low/base/high discount rate from its components.
 - For sector-specific scoring, read `references/sector-adjustments.md`.
 - For accounting, governance, dilution, and disclosure risks, read `references/red-flags.md`.
 
@@ -102,6 +104,8 @@ Equity-specific additions:
 - Price data older than the latest completed trading session is `Stale` for any price-sensitive conclusion, even if it sits inside a generic TTL.
 - Run every figure that carries the valuation or rating through the core figure check in `../references/data-discipline.md` before stating a strong label.
 - A vendor PE/PB history is Tier 3. Reconcile the TTM denominator to filings and the price to a second source before using the band for a valuation-sensitive conclusion; otherwise cap confidence at Medium.
+- Build the TTM denominator from filed reports, not from a vendor series, and run the reported-to-normalized bridge in `references/earnings-normalization.md` when a one-off, SBC, or a cycle extreme is material.
+- A forward multiple, an implied growth rate, or a beat/miss comparison states its `consensus_date`, contributor count, and 90-day revision per the `Consensus Estimates` rule in `../references/data-discipline.md`. A snapshot with no date is `Unverified`.
 
 Degrade conclusions as follows:
 
@@ -115,6 +119,8 @@ Degrade conclusions as follows:
 | No peer set shares the company accounting basis or calendar | No cross-sectional claim; state that a company-specific and a sector-wide move cannot be separated |
 | The TTM denominator is at a cycle peak or is unverified | Do not use the word cheap; describe a low multiple as a warning and name the normalisation needed |
 | The implied assumption cannot be solved, or WACC is a pure guess | Use the `not solvable` read, give directional language, and do not state a fair value range |
+| The consensus snapshot has no date, or fewer than three contributors | Treat as a single broker estimate or `Unverified`; no forward-multiple conclusion |
+| The consensus dispersion is wider than half the mean | No meaningful consensus; report the range and cap confidence at Medium |
 | Cash flow statement for the period is unavailable | Do not state an earnings quality read; treat reported profit as unverified and cap confidence at Medium |
 | Fewer than three years of cash flow and invested capital data | Do not state an ROIIC or allocation read; mark the capital-allocation dimension unavailable |
 | Remuneration or insider-holding disclosure is unavailable or aggregated only | Mark the incentive-alignment screens unavailable rather than inferring alignment from the total pay figure |
@@ -169,9 +175,10 @@ For tech or growth companies, explicitly test whether the market narrative is ba
 Use when the user asks whether the current valuation is high or low, expensive or cheap, or whether this is a good price, without naming a method. This is the default valuation read; `valuation-band` supplies its own-history test and `decision-framework` consumes the result.
 
 - Load `references/valuation-framework.md` and follow `Four-Test Valuation Read`.
-- Run the tests in order: own history (T1), rate-adjusted earnings yield (T2), implied requirement (T3), and cross-section against a named peer set (T4).
+- Build the denominator first: `references/earnings-normalization.md` for the reported-to-normalized bridge and the `Clean` / `Watch` / `Unverified` grade, and `../references/cost-of-capital.md` for the low/base/high discount rate. Neither is optional; a guessed WACC makes T3 `not solvable`.
+- Run the tests in order: own history (T1), rate-adjusted earnings yield (T2), implied requirement (T3), and cross-section against a named peer set (T4). T2's required spread uses the same ERP family as the WACC.
 - Mark each test `Full`, `Partial`, or `Missing`, and report a level and a percentile separately. A level alone cannot answer high or low.
-- Apply the earnings-quality gate before the word cheap appears. On peak-cycle or unverified earnings, the permitted description is a low multiple on unverified or peak-cycle earnings.
+- Apply the earnings-quality gate and the denominator grade before the word cheap appears. On peak-cycle or unverified earnings, the permitted description is a low multiple on unverified or peak-cycle earnings.
 - Aggregate without averaging: name the binding test, the number of full tests, and the confidence cap. Two or fewer full tests means the valuation may not justify an action label.
 - When T2 is partial or missing, the read is history-relative only, and the output says so in the same sentence as the low-multiple claim.
 - Continue into `decision-framework` only if the user asks what to do; the read is a valuation-layer input, not a label.
@@ -225,7 +232,7 @@ Do not provide personalized allocation across the user's total assets unless the
 [Growth value share of EV, the solved implied variable with its WACC range and terminal assumption, the absolute quantity it requires, the company own historical rate, and the resulting read: undemanding, reasonable, demanding, priced for perfection, or not solvable.]
 
 ## Valuation And Decision Framework
-[Fair value range as a cross-check on the implied read, current price/date, trigger levels if conclusion gates pass, review triggers, kill conditions. For a high-or-low question, include the four-test table (own history, rate-adjusted spread, implied requirement, cross-section) with each test status and the aggregate read. If a historical band is used, state the multiple and denominator convention, window and observations, band method and coverage, current position/percentile/slope, the EPS/PE decomposition of the price move, failure checks, and that it is a cross-check rather than a standalone label. If the user wants a visual, include the Valuation Band figure; otherwise include the same fields as a table.]
+[Fair value range as a cross-check on the implied read, current price/date, trigger levels if conclusion gates pass, review triggers, kill conditions. For a high-or-low question, include the four-test table (own history, rate-adjusted spread, implied requirement, cross-section) with each test status, the earnings base with its denominator grade, the low/base/high WACC and ERP source, and the aggregate read. If a historical band is used, state the multiple and denominator convention, window and observations, band method and coverage, current position/percentile/slope, the EPS/PE decomposition of the price move, failure checks, and that it is a cross-check rather than a standalone label. If the user wants a visual, include the Valuation Band figure; otherwise include the same fields as a table.]
 
 ## Score Summary
 | Dimension | Score | Evidence | Confidence | Comment |

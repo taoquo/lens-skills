@@ -24,7 +24,7 @@ Every `SKILL.md` must route these four shared files:
 - `../references/skill-routing.md`
 - `../references/review-and-calibration.md`
 
-Route the six cross-cutting files by trigger, as defined in `skill-routing.md`.
+Route the seven cross-cutting files by trigger, as defined in `skill-routing.md`.
 
 ## Research State Card
 
@@ -71,8 +71,9 @@ Map every domain read to one of the nine shared research labels using `Label Lay
 in `scoring-standard.md`. Apply `Chain Constraints` as binding caps. Do not present
 personalized buy/sell advice, exact allocation instructions, or transaction orders.
 
-If any gate in the skill's own `Conclusion Gates` fails, downgrade to a watchlist-style
-conclusion, state the missing data, and name the evidence that would strengthen the view.
+If any gate in the skill's own `Conclusion Gates` fails, move to a weaker position on the
+constructive ladder in `scoring-standard.md`, to the strongest label the evidence still
+supports, state the missing data, and name the evidence that would strengthen the view.
 
 Before presenting the output as complete, run the `Pre-Publication Review` in
 `review-and-calibration.md`, including the `Red-Team Pass` when the label is stronger than

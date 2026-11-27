@@ -37,6 +37,45 @@ risk appetite prices first.
 | Market Breadth | Advance/decline, percent above moving averages, equal-weight versus cap-weight | Narrow leadership can indicate crowding under a strong index |
 | Put/Call And Volatility Curve | Options positioning and VIX term structure | Panic requires fear or forced-selling evidence, not merely low bullish signals |
 
+## Market Valuation And The Price Of Risk
+
+The regime layer needs one valuation input: what the market as a whole pays for a unit of
+earnings against the real alternative. It is the same quantity the company layer uses in its
+rate-adjusted test, computed at the index level.
+
+```text
+index earnings yield (%) = 100 / index PE(TTM), cap-weighted, trailing basis
+market spread (pp)       = index earnings yield - real 10-year yield, same currency
+implied ERP (pp)         = market spread, or the growth-adjusted version below
+growth-adjusted ERP      = earnings yield - real 10y - (payout-adjusted expected real growth)
+```
+
+| Input | Definition | Use |
+|---|---|---|
+| Index PE(TTM) | Cap-weighted trailing PE of the broad index (S&P 500, STOXX, TOPIX, MSCI China, CSI 300, Hang Seng) | The denominator for the market earnings yield |
+| Market earnings yield | `100 / index PE(TTM)` | Level comparison against the real bond |
+| Market spread | Market earnings yield minus the real 10-year yield in the same currency | The directional "equity risk premium is thin/thick" read |
+| Implied ERP | The market spread, or the growth-adjusted form | The anchor for `cost-of-capital.md`'s ERP component and for the company layer's required spread |
+| Earnings yield gap versus own history | Percentile of the market spread over 10+ years | Separates a high-multiple regime from a low-rate regime |
+
+Rules:
+
+- Use a trailing, cap-weighted series on the same date basis as the price. A forward PE from a
+  vendor with an unstated consensus date is `Unverified` and cannot carry the read.
+- Report the level and the percentile separately. A thin spread today and a thick spread today
+  are levels; where each sits in 10 years of the same series is the regime read.
+- When the spread is negative, the market earnings yield is below the real risk-free yield.
+  That is a late-cycle valuation condition, not a risk-on signal.
+- Name the series and the date once, and use the same one in the company layer's required
+  spread. If the regime layer says the market ERP is 3.5pp and the valuation layer builds a
+  WACC on a 5pp ERP, the two layers are describing different worlds.
+- A high index multiple is a margin-of-safety observation, not a timing signal. It does not
+  override the liquidity, credit, and breadth reads; it caps how much of a rally the regime can
+  call healthy.
+- Indices whose composition changed materially inside the window (heavy concentration in a few
+  names) need the equal-weight or ex-top-10 series shown beside the cap-weighted one. A market
+  multiple driven by five names is a company fact, not a market fact.
+
 ## Regional Proxies
 
 - Hong Kong: southbound flows, HK short-selling turnover, Hang Seng / Hang Seng Tech valuation, buyback activity, HIBOR, USDHKD, and HKMA aggregate balance.

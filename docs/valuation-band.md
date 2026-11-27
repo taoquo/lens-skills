@@ -210,16 +210,24 @@ holds the rate regime and the earnings cycle fixed. The other three tests are de
 | Test | Question | Support in this repository |
 |---|---|---|
 | T1 Own history | Where does the multiple sit in its own trailing distribution? | The band above, and `scripts/pe_band_chart.py` |
-| T2 Rate-adjusted | Does the earnings yield clear the real 10-year yield? | `--real-yield-input`; the script computes the level and, with enough matched dates, the spread percentile |
-| T3 Implied requirement | How much growth does the price require? | The reverse DCF in `references/implied-expectations.md` |
-| T4 Cross-section | Is it low against a named peer set and the market? | No utility; the peer table is analyst input |
+| T2 Rate-adjusted | Does the earnings yield clear the real 10-year yield, and does the spread cover the risk premium? | `--real-yield-input`; the script computes the level and, with enough matched dates, the spread percentile. The required spread is the relevered beta times the ERP in `references/cost-of-capital.md`, less expected real growth |
+| T3 Implied requirement | How much growth does the price require? | The reverse DCF in `references/implied-expectations.md`, with the WACC built in `references/cost-of-capital.md` |
+| T4 Cross-section | Is it low against a named peer set and the market? | No utility; the peer table follows the `Peer-Set Protocol` in `sector-industry-research/references/peer-comparison.md` |
 
 The rate-adjusted spread is:
 
 ```text
-earnings yield (%) = 100 / PE(TTM)
+earnings yield (%) = 100 / PE(TTM), on normalized earnings
 spread (pp)        = earnings yield - 10-year real government yield
+shortfall (pp)     = spread - (relevered beta x ERP - expected real growth)
 ```
+
+A positive spread is not yet a margin: the question is whether it covers the risk premium the
+earnings base does not already cover. For a mature business the growth term is zero; for a
+growth company it must be stated, or the shortfall is not computed and T2 stays a level only. The
+earnings side uses the normalized base from
+[`equity-research/references/earnings-normalization.md`](../equity-research/references/earnings-normalization.md),
+not raw TTM, whenever the denominator grade is `Watch` or worse.
 
 ```bash
 python3 scripts/pe_band_chart.py \
@@ -241,7 +249,9 @@ carries a `spread` object with a `status`:
 
 The aggregate rule is in the framework: four full tests for a full read; three cap confidence
 at Medium; two mean the valuation cannot justify an action label; one or none is
-`not solvable`. No test result is called cheap until the earnings-quality gate passes.
+`not solvable`. No test result is called cheap until the earnings-quality gate passes and the
+denominator grade is at least `Watch`; an `Unverified` denominator withdraws the cheap read and
+blocks any action label resting on valuation.
 
 ## 8. Using it through the skill
 
