@@ -39,6 +39,7 @@ If the industry has regulated, balance-sheet-driven, capital-intensive, commodit
 Read only the references needed:
 
 - For source priority, TTL, and cross-check rules, read `references/data-sources.md`.
+- For sector and index series from vendor endpoints, their traps, and the point-in-time rule behind a historical industry multiple, read `../references/market-data-feeds.md`.
 - For cycle stage, supply-demand, inventory, pricing, and capacity, read `references/industry-cycle-framework.md`.
 - For industry chains, profit pools, bargaining power, and margin transmission, read `references/value-chain-framework.md`.
 - For peer-set construction, winner/loser classification, and valuation context, read `references/peer-comparison.md`.

@@ -24,7 +24,7 @@ Every `SKILL.md` must route these four shared files:
 - `../references/skill-routing.md`
 - `../references/review-and-calibration.md`
 
-Route the seven cross-cutting files by trigger, as defined in `skill-routing.md`.
+Route the eight cross-cutting files by trigger, as defined in `skill-routing.md`.
 
 ## Research State Card
 

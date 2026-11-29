@@ -133,6 +133,64 @@ the growth input are defensible. The consistency rule is separate: T2 and the WA
 
 ## Rounds
 
+### Round 2026-11-29c — market data feeds, point-in-time rules, and the absent-empty-unrecognized split
+
+**Goal.** Close the gap between "a vendor call returned something" and "the figure is
+evidence": a shared feed catalogue with the date each endpoint was last checked, the traps
+that turn a mirror into a false record, the point-in-time rules a historical multiple must
+satisfy, and three response states that most vendor calls collapse into one empty payload.
+
+**What changed.**
+
+- `references/market-data-feeds.md` (new shared file): feed classes and their tiers, the
+  endpoint catalogue, the known-traps table, the point-in-time rules, and the payload and
+  freshness floors. Routed by all six skills; the cross-cutting count moves from seven to
+  eight in `skill-routing.md`, `skill-contract.md`, `AGENTS.md`, and both READMEs.
+- `references/data-discipline.md`: new `Absent, Empty, And Unrecognized` section, and three
+  payload fields (`not_retrieved`, `pointer`, `periods`). The first draft named the field
+  unavailable; the consistency checker failed it as a lowercase freshness grade, which is
+  the correct outcome, so the field was renamed.
+- `docs/valuation-band.md` and the Chinese mirror: two rules — pair each date with the
+  unadjusted close, and treat one fixed-window percentile as descriptive rather than as the
+  band test.
+- `equity-research/SKILL.md` was at 16,375 of 16,384 characters. The new route needed 63
+  characters, so the duplicate mode pointer under `Mode Selection` and two verbose clauses
+  in Reference Loading were removed. The body is now 16,362.
+
+**Found by running, not by reading** (live, 2026-11-29).
+
+| Check | What the run returned |
+|---|---|
+| Tencent batch quote, A-share, HK, US | All three returned rows; the HK and US rows carry a company name in the field that is PB for an A-share |
+| Lowercased US ticker (`usaapl`) | `v_pv_none_match` inside an otherwise successful response — unrecognized, not empty |
+| Quote-time formats | `20261127161454` for A-shares, `2026/11/27 16:09:04` for HK, `2026-11-27 13:00:01` for US |
+| Tencent kline, `sh600519`, 2015-01-05 | `qfq` open `-129.35`; unadjusted open `189.62`. A forward-adjusted series can go negative on a high-dividend name, so `qfq` is recorded as a return series, not a price level |
+| Guessed macro report name | HTTP 200 with `success:false`, `报表配置不存在`, code 9501 — an error inside a 200 |
+| Eastmoney `RPT_VALUEANALYSIS_DET` | Rows returned with dated PE(TTM), PB, and a percentile for the requested window |
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — no size warning; largest body 16,362 characters |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 0 drift across 8 rules, 80 files scanned |
+| Dist parity | `build-skills.sh` then `REQUIRE_DIST=1` | Pass — six packages rebuilt, all match the tree |
+| Example rendering | none needed | No example text or builder changed |
+
+**Not verified.**
+
+- The US, HK, and A-share fundamentals endpoints, the announcement and research indexes, the
+  positioning sets, and the China macro series were not re-run today. Their catalogue rows
+  carry the sibling project's 2026-09-30 date, and the file says to re-test an old row before
+  a decisive claim.
+- No behavioral scenario was run. No skill produced an output that applied the three response
+  states, the point-in-time rules, or a trap classification, so V-12 remains `Not run` and
+  this round does not change its status.
+- The window-percentile trap is recorded at code level from the sibling project. No percentile
+  was recomputed here against the raw rows on the day of this round.
+- The fixed-point scaling, host-instability, and pre-disclosure traps are carried at their
+  earlier date and were not re-observed.
+
 ### Round 2026-11-29b — data payload rules and the SKILL.md size budget
 
 **Goal.** Add the transient-failure and payload-envelope rules to data discipline, and keep

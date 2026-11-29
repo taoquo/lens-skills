@@ -43,6 +43,7 @@ Read only the references needed:
 - For historical analogues before assigning a probability to a regime path, read `../references/base-rates.md`.
 - For what an index-level multiple implies about aggregate growth or margin, when index valuation carries the crowding read, read `../references/implied-expectations.md`.
 - For source priority, freshness TTL, regional proxies, and fallback rules, read `references/data-sources.md`.
+- For the public endpoints behind quotes, flows, and macro series, the traps in their payloads, and the point-in-time rule for a historical series, read `../references/market-data-feeds.md`.
 - For formulas and interpretation boundaries, read `references/indicator-definitions.md`.
 - For scoring and confidence caps, read `references/scoring-model.md`.
 - For Hong Kong, A-share, China, or cross-market transmission, read `references/regional-transmission.md`.

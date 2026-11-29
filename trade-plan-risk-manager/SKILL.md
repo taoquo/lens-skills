@@ -44,6 +44,7 @@ Read only the references needed:
 - For setup quality, edge tests, and tradability labels, read `references/setup-quality.md`.
 - For entry, stop, review, and invalidation triggers, read `references/trigger-framework.md`.
 - For risk unit, liquidity, event, volatility, and execution checks, read `references/risk-and-execution.md`.
+- For quote freshness, market time, and the feed traps behind an entry or invalidation level, read `../references/market-data-feeds.md`.
 - For post-trade review and rule updates, read `references/post-trade-review.md`.
 - For short-side feasibility, squeeze conditions, pairs, and how the same view differs by expression, read `../references/short-and-relative-value.md`.
 - For maturity, covenant, or cash-runway limits inside the plan horizon, read `../references/credit-and-cross-asset.md`.

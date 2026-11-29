@@ -39,6 +39,7 @@ If weights, cost basis, risk constraints, or current prices are missing, use equ
 Read only the references needed:
 
 - For input schema, data quality, and freshness, read `references/data-inputs.md`.
+- For the vendor endpoints behind holding prices and flow series, their known traps, and the absent-empty-unrecognized distinction, read `../references/market-data-feeds.md`.
 - For concentration, factor, geography, sector, currency, and correlation checks, read `references/exposure-framework.md`.
 - For lightweight quantitative concentration, factor, liquidity, stress correlation, and drawdown-contribution checks, read `references/quant-risk-framework.md`.
 - For watchlist priority and add/trim/exit research classification, read `references/priority-framework.md`.

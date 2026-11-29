@@ -196,6 +196,9 @@ failure, not a value.
 | `as_of` or the market's own time | The period or market timestamp the values describe. A price without a market time is not usable for a decision |
 | `error` | A failed request writes an error field carrying the upstream's message. A failure is never written as a zero, an empty list, or a null that reads as "none" |
 | `missing` | Identifiers the upstream could not resolve, listed separately. A case-sensitive symbol or a wrongly normalised suffix returns "no match", which is not "no data" |
+| `not_retrieved` | A value the payload does not carry, with its reason: not published by this source, paywalled, expired, or a host still down after bounded retries. A bare null is not a statement about the value |
+| `pointer` | Where the figure lives when this upstream does not publish it: the filing, the exchange page, or the issuer IR record. Report the pointer instead of an estimate |
+| `periods` | The number of periods the payload actually carries, so an empty series is distinguishable from a short one |
 | `source` | The upstream host or dataset the payload came from |
 
 Rules:
@@ -209,6 +212,30 @@ Rules:
 - Document the provider quirks beside the script: which field position means what per market,
   where a provider returns an error inside a `200`, and which sources are unusable as routine
   calls. The table above describes these generically; the script is where they are encoded.
+
+### Absent, Empty, And Unrecognized
+
+An empty result has three meanings, and they carry different conclusions. Most vendor calls
+return the same empty payload for all three, so the distinction has to be established, not
+assumed.
+
+| State | What happened | Required wording | Payload |
+|---|---|---|---|
+| Absent | The source does not publish the series, or the requested report is not registered | "Not published by this source", and name the record that carries it | `not_retrieved` with the reason, plus `pointer` |
+| Empty | The source publishes the series and this period has no value | "No value reported for [period]" | `periods` for the period, plus `source` |
+| Unrecognized | The identifier could not be resolved | "Identifier not resolved by this source", with the form that failed | the identifier listed under `missing` |
+
+Rules:
+
+- Never render an empty result as zero, as "none", or as neutral evidence.
+- Absent and unrecognized are not evidence about the company. An empty period is evidence,
+  but only about that period.
+- Before concluding absent, send one known-positive control through the same call. If the
+  control also returns nothing, the fault is in the call, not in the data.
+- When a series is absent from the working source, name the record that carries it and
+  whether the run reached it. "Not in the vendor feed" is not "not disclosed".
+- A generic provider error message is not a finding. Quote it, and classify the state
+  before drawing any conclusion from the call.
 
 ## Units, Currency, And Calendar
 

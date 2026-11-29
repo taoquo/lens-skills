@@ -62,6 +62,11 @@ Rules:
 - Build TTM as `current-year cumulative + prior full year - prior-year same cumulative`.
   Switch the denominator on the **announcement date**, not the period end. For a backtest, use
   the figures as originally reported at that date, not later restatements.
+- Pair each date with the unadjusted close of that date. A forward-adjusted or re-based price
+  series restates the past on today's basis and is not point-in-time; the rules are in
+  `references/market-data-feeds.md`.
+- One percentile for a single fixed window is descriptive only. The band test compares each
+  date with the window that ended on that date.
 - Label reported versus adjusted earnings. For A-shares, compute a second series on
   扣非归母净利 and report the gap.
 - Do not mix reported and adjusted PE in one band.

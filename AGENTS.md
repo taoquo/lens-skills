@@ -77,7 +77,7 @@ The shared layer is not optional prose — it is the product's consistency mecha
   red-team pass for strong labels; the output contract requires falsifiable triggers.
   `SKILL.md` keeps only domain-specific deltas.
 - `references/skill-routing.md` — ownership table (which skill owns what), trigger table
-  for the seven cross-cutting files, research desk modes (`quick`, `full`, `event`,
+  for the eight cross-cutting files, research desk modes (`quick`, `full`, `event`,
   `portfolio`), and the out-of-scope list. A new skill needs one routing entry, not edits
   across every other skill.
 - `references/scoring-standard.md` — 0–3 scorecard direction, confidence, data-quality
@@ -92,6 +92,10 @@ The shared layer is not optional prose — it is the product's consistency mecha
   30/90-day revision, dispersion), core-figure check, silent-failure checks (including
   the transient-failure rule), the payload envelope for scripts that fetch data,
   unit/currency/calendar rules, and user-input classification.
+- `references/market-data-feeds.md` — feed classes and their tiers, the public endpoint
+  catalogue with the date each row was last checked, the known-traps table, and the
+  point-in-time rules a historical multiple must satisfy. The absent, empty, and
+  unrecognized response states are defined in `data-discipline.md`.
 - `references/review-and-calibration.md` — review cadence, the append-only `research-log/`
   convention (gitignored; never create it without asking), the `calibration.jsonl` schema
   and the quarterly calibration report, thesis decay, and the

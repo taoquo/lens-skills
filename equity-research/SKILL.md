@@ -35,8 +35,6 @@ If the minimum input cannot be obtained, drop to a lighter mode, name the missin
 
 If the company is a bank, insurer, broker, REIT, utility, highly cyclical commodity business, platform internet company, exporter, or pre-profit biotech, adjust the scoring and valuation criteria before rating and explain the adjustment.
 
-Mode step-by-step checks: `references/modes.md`.
-
 ## Reference Loading
 
 Read only the references needed:
@@ -51,8 +49,8 @@ Read only the references needed:
 - For long-term holding quality, management assessment, M&A or issuance history, or any conclusion that credits future reinvestment, read `../references/capital-allocation-record.md` and build the sources-and-uses ledger before judging the record.
 - For the step-by-step of each mode (`quick-value-score`, `earnings-deepdive`, `valuation-read`, `valuation-band`, `decision-framework`), read `references/modes.md`.
 - For regional details, read `references/regional-market-guide.md`.
-- For source priority, freshness TTL, and query patterns, read `references/data-sources.md`.
-- For valuation methods, including a high-or-low question, a four-test read, a historical PE or PB band, or a percentile read, read `references/valuation-framework.md`; for a band, follow the Historical Valuation Band section, and for a high-or-low question, follow the Four-Test Valuation Read.
+- For source priority, freshness TTL, and query patterns, read `references/data-sources.md`; for public endpoints, their traps, and the point-in-time rule behind a historical multiple, read `../references/market-data-feeds.md`.
+- For valuation methods, including a high-or-low question, a four-test read, a historical PE or PB band, or a percentile read, read `references/valuation-framework.md` and follow the section that matches the question.
 - Before applying a multiple or running any test that carries a valuation conclusion, read `references/earnings-normalization.md` and build the reported-to-normalized bridge and the denominator grade.
 - For any DCF, reverse DCF, fair value range, implied-expectation solve, or rate-adjusted read, read `../references/cost-of-capital.md` and build the low/base/high discount rate from its components.
 - For sector-specific scoring, read `references/sector-adjustments.md`.
@@ -78,7 +76,7 @@ Domain-specific gates. Do not give a strong action-style research label or preci
 - Latest relevant filing/report is identified by period and publication date.
 - At least one primary source supports the core financial claim.
 - Valuation uses at least two relevant methods or explains why only one method is defensible.
-- A historical valuation band is a cross-check, not a standalone valuation method. It does not satisfy the two-method gate and cannot support a strong action label by itself.
+- A historical valuation band is a cross-check, not a standalone method: it does not satisfy the two-method gate and cannot support a strong action label.
 - A valuation read with two or fewer full tests cannot be the reason for an action label. When the rate-adjusted test is partial or missing, any low-multiple statement is qualified as history-relative only.
 - The word cheap is allowed only after the earnings-quality gate passes. On unverified or peak-cycle earnings, the permitted description is a low multiple on unverified or peak-cycle earnings, and the aggregate read is capped at `reasonable`.
 - The implied assumption behind the current price is stated with its discount-rate range, converted to an absolute quantity, and compared with the company own record.

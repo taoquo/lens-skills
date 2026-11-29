@@ -39,6 +39,7 @@ Read only the references needed:
 
 - For event categories and materiality tests, read `references/event-taxonomy.md`.
 - For source priority, freshness TTL, and cross-check rules, read `references/data-sources.md`.
+- For quotes and event-window price series from vendor endpoints, and the payload traps that affect a pre-event or post-event price read, read `../references/market-data-feeds.md`.
 - For catalyst priority scoring, market pricing, pre-event price action, and crowding, read `references/market-pricing.md`.
 - For consensus view, variant view, implied move, risk/reward read, invalidating evidence, and post-event trading window, read `references/trade-setup.md`.
 - For expectation gaps, scenario trees, event reaction paths, and valuation-anchor impact, read `references/scenario-framework.md`.
