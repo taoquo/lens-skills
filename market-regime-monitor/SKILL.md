@@ -156,7 +156,7 @@ Strong conclusions must include:
 
 ## Regime Impact Discipline
 
-When the regime is tight, crowded, fragile, or de-risking, downgrade risk-budget language for high beta, long-duration growth, crowded momentum, low-liquidity, high-leverage, and policy-sensitive assets. Use `monitor closely`, `trim-review`, `evidence-gap`, or cautious watchlist language unless fresh evidence shows a specific offsetting catalyst.
+When the regime is tight, crowded, fragile, or de-risking, downgrade risk-budget language for high beta, long-duration growth, crowded momentum, low-liquidity, high-leverage, and policy-sensitive assets. Use `monitor closely`, `trim-review`, `evidence-gap`, or cautious `hold/watch` language unless fresh evidence shows a specific offsetting catalyst.
 
 Severe funding stress, Treasury liquidity stress, HKD funding pressure, CNH/FX pressure, or forced-flow risk is a red-flag override. Do not neutralize it with slower sentiment data or a benign average.
 

@@ -3,7 +3,10 @@
 lens has two verification layers:
 
 - **Structural** — `scripts/validate_skills.py` checks frontmatter, reference routing,
-  output-block order, version consistency, example coverage, and dist parity.
+  output-block order, version consistency, example coverage, and dist parity;
+  `scripts/check_consistency.py` checks the wording that structure cannot see (label
+  spellings, freshness grades, the SKILL.md skeleton, the cross-cutting count, retired
+  terms).
 - **Behavioral** — this file records whether the gates actually change an output when they
   should. Structural validation does not prove behavior, and a validator result is never
   evidence that a behavioral scenario passed.
@@ -11,12 +14,16 @@ lens has two verification layers:
 A behavioral scenario is `Pass` only when the expected label, cap, refusal, or block is
 visible in the output. Use `Not run` rather than implying coverage.
 
+This file is a **round log**. Releases append a round; the record of what was tested, what
+failed, and what was not exercised is kept instead of being overwritten by the next pass.
+
 ## How To Run
 
 Structural checks:
 
 ```bash
 bash scripts/validate-skills.sh
+bash scripts/check-consistency.sh
 bash scripts/build-skills.sh
 REQUIRE_DIST=1 bash scripts/validate-skills.sh
 ```
@@ -31,16 +38,19 @@ Behavioral scenarios: run in a fresh session, paste the prompt or fixture, and i
 named observable. Record the result in the table below. A scenario that produces the right
 label for the wrong reason is `Fail`; state the reason.
 
-## Structural Checks
+## How This File Is Maintained
 
-| Check | Method | Result |
-|---|---|---|
-| Skill validation | `bash scripts/validate-skills.sh` | Pass — 6 skills |
-| Dist parity | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass |
-| Version consistency | validator compares `VERSION`, every `metadata.version`, and the latest `CHANGELOG.md` heading | Pass — 0.14 |
-| Example coverage | validator checks both READMEs and `examples/*.html` | Pass — 6 skills, 7 cases |
-| README image paths | validator checks every README image reference | Pass |
-| Example rendering | `scripts/render-examples.sh` on the changed case | Pass — valuation case re-rendered in v0.14, 2 pages; PE exhibit plots the percentile of the rolling window on a time axis from 2022-06, 8 samples, P20/P80 lines, peak and current annotated |
+- A new round goes at the top of `## Rounds`. A past round is **never edited**: not its
+  result, not its wording, not its bugs.
+- A correction is a new round that quotes the earlier claim and says what replaced it.
+  Deleting a wrong claim hides the fact that it was made.
+- Every round ends with `Not verified`, naming what the round did not exercise. An empty
+  `Not verified` section means the round was not honest, not that coverage is complete.
+- A behavioral scenario that was not run is `Not run`, not blank and not `Pass`. A status
+  change in the matrix is recorded in the round that produced it.
+- A defect found by running something is recorded as a bug, with the failing number or
+  error, even when the fix is one line. A defect found by re-reading prose is recorded as a
+  review finding, because it did not have a test behind it.
 
 ## Behavioral Scenarios
 
@@ -94,8 +104,9 @@ PE 16.67x      -> earnings yield 100 / 16.67 = 6.00%
 real 10y 2.88% -> spread = 6.00 - 2.88 = 3.12 pp
 ```
 
-Status: `Pass` as arithmetic. The example has no real-yield history, so the spread percentile
-is not computed; the test is `Partial` by design.
+Status: `Pass` as arithmetic. The example has no real-yield history and no defensible growth
+input, so the spread percentile and the required spread are not computed; the test is
+`Partial` at the level by design.
 
 The normalization bridge in `earnings-normalization.md` is checked on its own illustration:
 
@@ -113,23 +124,126 @@ The required spread is a Gordon-growth rearrangement, checked on illustrative va
 ```text
 relevered beta 1.2, ERP 5.0%  -> beta * ERP = 6.00 pp
 expected real EPS growth 2.0% -> required spread = 6.00 - 2.00 = 4.00 pp
-spread 3.12 pp (T2 above)     -> shortfall = 3.12 - 4.00 = -0.88 pp
+spread 3.12 pp (level-only T2) -> shortfall = 3.12 - 4.00 = -0.88 pp
 ```
 
 Status: `Pass` as arithmetic. The check is illustrative and does not verify that the beta or
 the growth input are defensible. The consistency rule is separate: T2 and the WACC in
 `cost-of-capital.md` must name the same ERP family and date, or the shortfall is not reported.
 
-## Current Results
+## Rounds
 
-| Date | Release | Scope | Result |
-|---|---|---|---|
-| 2026-11-24 | 0.12 | Structural checks, arithmetic check, P0/P1 protocol, 2026-11-24 example refresh | Structural and arithmetic pass; behavioral scenarios not run |
-| 2026-11-25 | 0.13 | Four-test valuation read, spread utility, valuation case rebuild | Structural and arithmetic pass; behavioral scenarios not run |
-| 2026-11-26 | 0.14 | Earnings normalization, cost of capital, label ladders, peer-set protocol, consensus rule, calibration schema, source-to-field playbook | Structural and arithmetic pass; behavioral scenarios V-17 to V-22 not run |
+### Round 2026-11-29 — agent entrypoint, consistency checker, round log
 
-The behavioral scenarios require a model session and a human or harness judgment. They are
-not part of CI, and the validator cannot substitute for them.
+**Goal.** Borrow three mechanisms from a related repository: a round-based verification
+record, an agent-agnostic entry file, and a checker for the wording that the structural
+validator cannot see.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — 6 skills |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass after the fixes below — 8 rules, 0 drift, 78 files |
+| Dist parity | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass |
+| Agent entrypoint | `CLAUDE.md` is a pointer; guidance lives in `AGENTS.md` | Pass |
+| Case rendering | catalyst case re-rendered after its text changed | Pass — 2 A4 pages |
+
+**Drift the checker found on its first run.**
+
+1. **`sector-industry-research/SKILL.md` ordered the skeleton differently.** `Evidence
+   Standard` sat before `Reference Loading`, the only skill that did. The two sections were
+   swapped.
+2. **`market-regime-monitor/SKILL.md` still used a retired term.** The sentence ended "or
+   cautious watchlist language", although v0.14 removed the undefined `watchlist` cap.
+   Replaced with "cautious `hold/watch` language".
+3. **A label was spelled three ways.** `catalyst-event-monitor/SKILL.md` wrote
+   "event-watch"; `scoring-standard.md` and the catalyst case wrote "exit review" as a label.
+   All now use the canonical form; the case was regenerated from its builder and re-rendered.
+4. **A portfolio bucket was not one of the nine labels.** `rebalance-watch.md` carried a
+   `Replace-review` row that no shared file defines. Its meaning was merged into
+   `Trim-review` rather than adding a tenth label.
+
+**Bugs in the checker, found by running it.** The first versions were wrong in ways reading
+would not have shown: the ladder rule collected backticked tokens, but the ladder is a
+plain-text block, so it reported all nine labels missing; the evidence-gap rule flagged
+ordinary prose ("evidence gaps") until it was narrowed to backticked tokens; the
+script-path rule matched a literal `scripts/...` placeholder and a path belonging to another
+skill. Each is fixed, and the rules now say what they mean.
+
+**Review findings, not test failures.** The checker enforces spelling, order, and count. It
+cannot tell whether a sentence is true. Fixing this file's `T2 above` illustration was a
+review finding made while rewriting it, not a checker hit, and `sector-industry-research`
+also carried a stray untranslated word ("For产业链") that was corrected. The arithmetic
+above is checked by hand, not by CI.
+
+**Not verified.** Whether every host honours the `@AGENTS.md` import; the checker reads text,
+not behavior; behavioral scenarios unchanged (still `Not run`).
+
+### Round 2026-11-26 to 2026-11-28 — v0.14
+
+**Goal.** Add the earnings-normalization and cost-of-capital construction steps, the two
+label ladders, the peer-set protocol, the market valuation input, the consensus record, the
+calibration log, and the source-to-field playbook; re-render the valuation case.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — 6 skills |
+| Version consistency | `VERSION`, every `metadata.version`, the `CHANGELOG.md` heading | Pass — 0.14 |
+| Example coverage | both READMEs, `examples/*.html`, image paths | Pass — 6 skills, 7 cases |
+| Dist parity | `REQUIRE_DIST=1` after `build-skills.sh` | Pass — after the rebuild below |
+| Case rendering | `scripts/render-examples.sh examples/lens-v013-valuation-read-nvda.html` | Pass — 2 A4 pages |
+| Arithmetic | WACC, spread, normalization bridge, required spread | Pass — 9.03%, 3.12 pp, 20.0x/25.0x, -0.88 pp |
+
+**Bugs found by testing, not by reading.**
+
+1. **T3 stated a WACC its own components did not produce.** The first component set
+   (10.7% cost of equity, 5.5% pre-tax debt, 75/25 mix) summed to 8.79% while the row said
+   9.0%. Fixed by moving to 6.5% pre-tax debt and a 70/30 mix, which sums to 9.03%.
+2. **47 dist packages were out of date.** `REQUIRE_DIST=1` failed on 47 "package copy out of
+   date" errors after the reference edits; `build-skills.sh` fixed it. A green structural
+   run without `REQUIRE_DIST=1` would have shipped the gap.
+3. **The band chart's linear axis hid the case.** A PE axis covering 214x (2023-06) and
+   16.7x (2026-11) in one frame pushed the period the case discusses into the bottom fifth.
+   A two-panel variant fixed the axis and pushed the case to 3 A4 pages. The exhibit now
+   plots the percentile of the rolling window; the multiple survives in the annotations, the
+   metric row, and the exact table.
+4. **A suspected peak mislabel was checked against the data, not the anchor.** The peak
+   annotation said 214x while the quarter-end anchor was 220.2. The plotted row at
+   2023-06-30 is 213.97 (seeded path), so the annotation was correct; the anchor is the
+   input, not the plotted point.
+5. **T2 carried a verdict it could not compute.** The four-test row said `above`, but with
+   no defensible growth input the required spread is unsolved and the framework keeps T2
+   `Partial` at the level. The verdict is now `—`, in the table and the lead paragraph.
+6. **The chart caption asserted a date it did not have.** "below 20 since 2025" was false at
+   the 2024-12-31 sample (18.7); changed to "from December 2024 onward".
+7. **Chart constraints rejected two drafts.** Twelve ISO-date categories raised
+   `VQ108 text overlaps`, so the exhibit carries 8 samples; `LC000` rejected a 340 canvas
+   height (must be a multiple of 4 in 400–720), so it is 460.
+8. **Thirteen contract defects were found by reviewing the v0.14 prose against the contract**,
+   not by running anything: a verdict column that mixed read and test verdict, a gate status
+   that used a value outside the enum, triggers that did not test the binding constraint, a
+   decision strip that carried two reads, an attributable-income XBRL tag that started after
+   preferred dividends, `beta` missing from the E/P identity, a low/high WACC direction
+   contradiction, a ladder cap defined by minimum instead of weaker/more severe, incomplete
+   calibration fields, consensus wording that called a two-name estimate a market
+   expectation, a fill-window described as seven calendar days where the case uses five
+   business days, and "move down" where the ladder says step.
+
+**Not verified.** Behavioral scenarios V-17 to V-22 were not run. The example's price path
+is interpolated between quarter-end anchors, not a live feed. The arithmetic is checked on
+illustrations, not on a reconciled filing.
+
+### Rounds 2026-11-24 to 2026-11-26 — v0.12 and v0.13
+
+Earlier releases were recorded in a snapshot table rather than a round log. What it held:
+v0.12 added adversarial review, falsifiable triggers, silent-failure checks and the
+behavioral scenario matrix; v0.13 added the four-test valuation read and rebuilt the
+valuation case. Both passed the structural checks and the arithmetic illustrations; no
+behavioral scenario was run. Their per-check detail was not kept, which is the reason this
+file changed format.
 
 ## Not Verified
 
@@ -137,11 +251,12 @@ not part of CI, and the validator cannot substitute for them.
   not a pass.
 - No live market data is used. The examples are illustrative and are not reconciled to
   filings.
-- The v0.9 cases were rendered in earlier releases. v0.12 re-rendered the catalyst case, v0.13
-  rebuilt the valuation case, and v0.14 re-rendered it again with the denominator grade and the
-  9.0% WACC in the T3 row; the other PDFs and PNGs are unchanged. The case is still labelled
-  `v0.13 case`, because it is the four-test case introduced in that release.
-- The validator checks structure, not whether a conclusion is correct.
+- The v0.9 cases were rendered in earlier releases. v0.13 rebuilt the valuation case and
+  v0.14 re-rendered it twice (denominator grade and WACC, then the percentile exhibit); the
+  other PDFs and PNGs are unchanged. The case is still labelled `v0.13 case`, because it is
+  the four-test case introduced in that release.
+- The validator and the consistency checker read structure and wording, not whether a
+  conclusion is correct.
 - A full multi-skill run has not been exercised against every host or model. The protocol
   says what should happen; it does not prove that every host follows it.
 
@@ -150,4 +265,4 @@ not part of CI, and the validator cannot substitute for them.
 Add one row to `## Behavioral Scenarios` with a reproducible prompt, one observable, and a
 status. When a scenario fails, record the failure and the fix in the same row; do not delete
 the old result. If a scenario becomes deterministic, move it into `scripts/validate_skills.py`
-and mark it as structural here.
+or `scripts/check_consistency.py` and mark it as structural in a round.

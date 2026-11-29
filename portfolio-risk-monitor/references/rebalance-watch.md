@@ -20,9 +20,8 @@ Use these as review triggers:
 |---|---|---|
 | Add-candidate watch | Attractive if evidence or price improves | Define price/valuation/evidence trigger |
 | Hold/watch | Thesis intact but no urgent change | Monitor next data release |
-| Trim-review | Risk, valuation, or concentration deserves review | Identify what would reduce risk |
+| Trim-review | Risk, valuation, or concentration deserves review, or a similar exposure offers better quality at lower risk | Identify what would reduce risk; compare drivers and valuation before switching |
 | Exit-review | Thesis break or unacceptable evidence gap | Verify kill condition and alternatives |
-| Replace-review | Similar exposure exists with better quality or lower risk | Compare drivers and valuation |
 | Avoid | Risk/reward, evidence quality, governance, balance sheet, or structural pressure is not acceptable | Require a new thesis or materially better evidence before reconsidering |
 
 ## Compliance Boundary

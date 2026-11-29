@@ -34,23 +34,13 @@ If neither a demand nor a supply indicator can be dated, do not assign a cycle s
 
 If the industry has regulated, balance-sheet-driven, capital-intensive, commodity-like, digital/platform, consumer/channel, export-driven, policy-heavy, or science/technology-risk characteristics, adjust the indicators before judging and explain the adjustment.
 
-## Evidence Standard
-
-Tier definitions and the decisive-claim rule are in `../references/data-discipline.md` and `../references/skill-contract.md`. Domain sources:
-
-| Tier | Sources | Use |
-|---|---|---|
-| Tier 1 | Government/regulator data, exchange disclosures, company filings, official industry association releases | Demand, output, capacity, policy, company segment data |
-| Tier 2 | Exchange/market data, customs/trade data, rates/FX, company IR, official price indices | Flows, pricing, margins, regional transmission |
-| Tier 3 | Broker notes, expert calls, media, data vendors, consensus datasets | Context only; never sole basis for a decisive conclusion |
-
 ## Reference Loading
 
 Read only the references needed:
 
 - For source priority, TTL, and cross-check rules, read `references/data-sources.md`.
 - For cycle stage, supply-demand, inventory, pricing, and capacity, read `references/industry-cycle-framework.md`.
-- For产业链, profit pools, bargaining power, and margin transmission, read `references/value-chain-framework.md`.
+- For industry chains, profit pools, bargaining power, and margin transmission, read `references/value-chain-framework.md`.
 - For peer-set construction, winner/loser classification, and valuation context, read `references/peer-comparison.md`.
 - For policy, regulation, subsidy, localization, export control, and technology disruption, read `references/policy-and-technology.md`.
 - For trader view, subsector scorecards, catalysts, stop-error conditions, and research-to-trade mapping, read `references/research-to-trade.md`.
@@ -62,6 +52,16 @@ Read only the references needed:
 - For what a sector multiple implies about industry growth, terminal margin, or mid-cycle earnings, read `../references/implied-expectations.md`.
 - For comparing earnings quality across a peer set, or for testing whether a cyclical peak is accrual-driven, read `../references/earnings-quality-screens.md`.
 - For ranking which peers converted the same industry conditions into return on incremental capital, or for judging an industry-wide capacity build, read `../references/capital-allocation-record.md`.
+
+## Evidence Standard
+
+Tier definitions and the decisive-claim rule are in `../references/data-discipline.md` and `../references/skill-contract.md`. Domain sources:
+
+| Tier | Sources | Use |
+|---|---|---|
+| Tier 1 | Government/regulator data, exchange disclosures, company filings, official industry association releases | Demand, output, capacity, policy, company segment data |
+| Tier 2 | Exchange/market data, customs/trade data, rates/FX, company IR, official price indices | Flows, pricing, margins, regional transmission |
+| Tier 3 | Broker notes, expert calls, media, data vendors, consensus datasets | Context only; never sole basis for a decisive conclusion |
 
 ## Conclusion Gates
 

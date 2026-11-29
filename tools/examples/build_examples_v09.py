@@ -555,7 +555,7 @@ def main() -> None:
         roadmap=[
             ("Pre-event", "Set the gap", "By Feb 23: if FY28 EPS consensus moves by more than 5%, or the price moves by more than 15% without a revision, recompute the implied growth and the gap. If HY OAS exceeds 400bp or VIX exceeds 45, cap at monitor closely."),
             ("Event", "Test margin and cash", "Downgrade if Q4 gross margin is below 71% or data center growth is below 60% y/y. Upgrade only if gross margin is at least 72% and CFO/NI is at least 0.8. A revenue guide above $130B alone is not enough."),
-            ("Post-event", "Classify", "If the move is larger than the ±22.2% implied move without a guidance change, classify it as a crowded unwind. If governance news recurs, move to exit review. Strengthened, neutral, delayed, impaired, broken, or inconclusive are the only post-event reads."),
+            ("Post-event", "Classify", "If the move is larger than the ±22.2% implied move without a guidance change, classify it as a crowded unwind. If governance news recurs, move to exit-review. Strengthened, neutral, delayed, impaired, broken, or inconclusive are the only post-event reads."),
         ],
         callout="A beat is not a catalyst if the price is set by something else.",
         freshness_rows=[

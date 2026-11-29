@@ -275,7 +275,7 @@ The required blocks, their relative order, and the exact disclaimer are defined 
 - the metric or dated event;
 - the threshold or observable condition;
 - the window or date by which it can be observed;
-- the direction: upgrade, downgrade, or exit review;
+- the direction: upgrade, downgrade, or `exit-review`;
 - the layer or chain constraint it tests.
 
 At least one trigger must test the binding constraint named in the label. Reject wording such

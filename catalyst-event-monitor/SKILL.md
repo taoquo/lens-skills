@@ -76,7 +76,7 @@ Domain-specific gates. Do not give a strong event conclusion unless these are sa
 - The mechanism is explicit: revenue, margin, cash flow, valuation multiple, discount rate, balance sheet, policy access, legal liability, or sentiment.
 - At least one post-event data point is defined in advance for judging whether the event strengthened, stayed neutral, delayed, impaired, broke, or triggered a crowded unwind in the thesis.
 
-If any gate fails, downgrade to an event-watch conclusion, state what evidence is missing, and apply the downgrade rule in `../references/skill-contract.md`.
+If any gate fails, downgrade to an `event watch` conclusion, state what evidence is missing, and apply the downgrade rule in `../references/skill-contract.md`.
 
 An important event is not automatically an attractive setup. If the expectation gap is unclear, implied move is already demanding, crowding is extreme, or downside is hard to bound, use `event watch` or `monitor closely`.
 

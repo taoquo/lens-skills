@@ -1,0 +1,259 @@
+# AGENTS.md
+
+This file provides guidance to AI agents working in this repository. It is the single
+agent-facing entry file: `CLAUDE.md` holds only a pointer and an `@AGENTS.md` import so
+Claude Code loads the same text. Do not add guidance to `CLAUDE.md`.
+
+## What this repository is
+
+lens is a **skill repository**, not an application. It ships six Markdown-defined
+research skills for AI agents (equity, market regime, sector/industry, catalyst events,
+portfolio risk, trade planning) plus a shared `references/` layer. There is no package
+manifest, runtime, or application build. The "code" that matters is the prose, its
+cross-references, and the structural contract enforced by `scripts/validate_skills.py`.
+
+Identity is family-governed: the product name is lowercase `lens`, and `docs/brand.md`
+records the name, mark, and voice. `assets/lens-mark.svg` uses the taoque mark geometry and
+the single `#B83D2E` accent; do not introduce a second colour, serif stack, or mark shape.
+
+A skill is any top-level directory containing `SKILL.md`. Discovery is dynamic, so
+adding or removing a skill directory requires no script or CI edit.
+
+## Commands
+
+```bash
+# Structural validation: frontmatter, reference routing, output blocks, agent metadata
+bash scripts/validate-skills.sh
+
+# Wording invariants: label spellings, freshness grades, section skeleton, counts, retired terms
+bash scripts/check-consistency.sh
+
+# Rebuild the distributable zip packages in dist/ (gitignored)
+bash scripts/build-skills.sh
+
+# CI order: validate, check consistency, build, then require dist/*.skill to match the tree
+REQUIRE_DIST=1 bash scripts/validate-skills.sh
+
+# Rebuild the example HTML from the tracked builders in tools/examples/
+python3 tools/examples/build_examples_v09.py
+python3 tools/examples/build_valuation_band_case.py
+
+# Re-render one example (writes .pdf and .png beside the .html)
+bash scripts/render-examples.sh examples/lens-v09-equity-research-nvda.html
+
+# Render a point-in-time PE band from a CSV (standard library only)
+python3 scripts/pe_band_chart.py \
+  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --output pe-band.svg
+```
+
+`scripts/validate-skills.sh` and `scripts/check-consistency.sh` are thin wrappers around
+Python scripts; there is no unit-test suite. The validator always scans every discovered
+skill, so read its per-skill `ERROR:` lines rather than trying to check one skill.
+
+The validator and the checker cover structure and wording, not behavior. The behavioral
+scenario matrix and the append-only round log are in `docs/verification.md`; a `Not run` row
+is a gap, not a pass.
+
+Rendering requires `pdftoppm` plus a WeasyPrint Python with `PIL` and `pypdf`
+(default path `~/.codex/skills/folio/.venv-weasy/bin/python`, override with
+`FOLIO_WEASY_PYTHON`). `scripts/stack_pages.py` stitches paginated renders into the
+single continuous `.png`.
+
+## Architecture: layered content model
+
+Each `SKILL.md` follows the same section skeleton (`Core Rule`, `Skill Boundary`,
+`Mode Selection`, `Reference Loading`, `Evidence Standard`, `Conclusion Gates`,
+`Data Freshness Protocol`, `Workflow`, `Output Template`). Domain knowledge lives in
+the skill's own `references/`; cross-cutting rules live in the top-level `references/`
+and are loaded through `../references/...`.
+
+The shared layer is not optional prose — it is the product's consistency mechanism:
+
+- `references/skill-contract.md` — the operating contract every skill routes: core rule,
+  mandatory shared routes, evidence tiers, conclusion-gate behavior, the three timestamps
+  and five freshness grades, the six mandatory output blocks in order, and the research
+  state card that carries one multi-skill run across layers. Conclusion gates require the
+  red-team pass for strong labels; the output contract requires falsifiable triggers.
+  `SKILL.md` keeps only domain-specific deltas.
+- `references/skill-routing.md` — ownership table (which skill owns what), trigger table
+  for the seven cross-cutting files, research desk modes (`quick`, `full`, `event`,
+  `portfolio`), and the out-of-scope list. A new skill needs one routing entry, not edits
+  across every other skill.
+- `references/scoring-standard.md` — 0–3 scorecard direction, confidence, data-quality
+  weighting, red-flag overrides, the nine research labels and their two **label ladders**
+  (constructive and negative; "one step" means one adjacent position on a named ladder),
+  label layering from each skill's domain read, the binding cross-module **chain
+  constraints**, label adjudication (name the binding constraint; never average conflicting
+  layers), and the adversarial check that makes a strong label answer its best counter-case.
+- `references/data-discipline.md` — the three timestamps, the closed freshness enum
+  (`Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`), evidence tiers, source pool
+  and claim-citation rules, the consensus-estimate record (consensus date, contributors,
+  30/90-day revision, dispersion), core-figure check, silent-failure checks,
+  unit/currency/calendar rules, and user-input classification.
+- `references/review-and-calibration.md` — review cadence, the append-only `research-log/`
+  convention (gitignored; never create it without asking), the `calibration.jsonl` schema
+  and the quarterly calibration report, thesis decay, and the
+  pre-publication content review gate (`PASS` / `REVISE`, seven blocking conditions,
+  separated author/reviewer/reviser/publisher passes, the red-team pass, and bounded
+  revision rounds).
+- `implied-expectations.md`, `earnings-quality-screens.md`, `capital-allocation-record.md`,
+  `credit-and-cross-asset.md`, `base-rates.md`, `short-and-relative-value.md`,
+  `cost-of-capital.md` — cross-cutting analytical methods loaded by trigger, not by skill.
+
+The decision chain is `Market Regime -> Sector/Industry -> Company Quality & Valuation ->
+Catalyst/Timing -> Portfolio Role & Risk -> Research Label`. Upstream layers only tighten
+a downstream label, never loosen it. `skill-routing.md` maps the chain to four research desk
+modes (`quick`, `full`, `event`, `portfolio`) with a layer order, skip rule, and missing-layer
+cap; a multi-skill run still ends with one label, one binding constraint, and one review date.
+
+## Invariants enforced by the validator
+
+Editing content without these breaks CI:
+
+1. **Frontmatter** — `name` must equal the directory name and be hyphen-case; `description`
+   is required, ≤1024 chars, and cannot contain `<` or `>`; `license` and
+   `metadata.version` are required, and the version must equal `VERSION`. The parser is
+   hand-rolled flat YAML: use only flat keys plus the nested `metadata.version`. No lists,
+   multiline strings, or nested maps.
+2. **Reference routing** — references are detected only when written as backticked paths
+   like `` `../references/foo.md` `` or `` `references/foo.md` ``. Every file a skill ships
+   must be routed in its `SKILL.md`; every shared file in `references/` must be routed by
+   at least one skill; every skill must route `../references/skill-contract.md` plus the
+   four mandatory shared files (`scoring-standard`, `review-and-calibration`,
+   `data-discipline`, `skill-routing`).
+3. **Output blocks** — the validator extracts the fenced `## Output Template` and requires
+   `## Red Flags`, `## Decision Impact`, `## What Would Change The View`,
+   `## Data Freshness`, `## Evidence Sources`, and `## Disclaimer` to appear there in that
+   relative order, plus the exact disclaimer sentence
+   `This is public-market research for reference only and does not constitute investment advice.`
+   Other domain blocks may sit between them.
+4. **Agent metadata** — `agents/openai.yaml` must contain `display_name:`,
+   `short_description:`, and `default_prompt:`.
+5. **Version consistency** — `VERSION`, every `SKILL.md` `metadata.version`, and the latest
+   `## vX.Y` heading in `CHANGELOG.md` must agree.
+6. **Example coverage** — both READMEs must map every skill to a case in the coverage
+   table; `examples/<case>.html`, `.pdf`, and `.png` must exist; every `examples/*.html`
+   must have a coverage row; every README image path must resolve.
+7. **Dist packages** — with `REQUIRE_DIST=1`, each `dist/<skill>.skill` must exist and its
+   extracted contents must match the working tree byte for byte, including the shared
+   `references/` copy. Always rebuild after editing skill or shared reference files.
+
+## Wording invariants enforced by the consistency checker
+
+`scripts/check_consistency.py` covers drift the validator cannot see. It scans Markdown,
+Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero with
+`file:line` for each finding:
+
+1. **Agent entrypoint** — `CLAUDE.md` exists, references `AGENTS.md`, and stays a pointer
+   (bounded length). Guidance belongs in `AGENTS.md`.
+2. **Section skeleton** — every `SKILL.md` contains the nine skeleton headings, in the
+   canonical relative order. Domain sections may sit between them.
+3. **Cross-cutting count** — the number of files in the `## Cross-Cutting References`
+   table matches the written number in `skill-routing.md` and `skill-contract.md`; every
+   listed file exists and is routed by at least one `SKILL.md`.
+4. **Label spelling** — a token that names a research label must use the canonical form;
+   spaced or hyphenated variants of the ladders are drift. `evidence-gap` is checked when
+   backticked only, because "evidence gap" is ordinary English. The round log may quote a
+   past spelling it corrected.
+5. **Freshness enum** — a backticked freshness grade must use the exact five values,
+   capitalized as in `data-discipline.md`.
+6. **Retired terms** — formulations that a release removed, such as `watchlist language`
+   and `move down one step`, may appear only in `CHANGELOG.md` and this file's history.
+7. **Ladder completeness** — the `Label Ladder` section lists exactly the nine labels,
+   each once, across the two ladders.
+8. **Script paths** — every backticked `scripts/*` path mentioned in the docs exists.
+   A path that belongs to another skill or repository is declared in the checker.
+
+A rule is added when a real drift was found, not to pad the list. The checker reports
+`0 drift` when clean; a rule change is a content change and needs a round in
+`docs/verification.md`.
+
+## Content conventions that validation does not catch
+
+- **Version is repo-wide and single-sourced.** Bump `VERSION`, every `SKILL.md`
+  `metadata.version`, and the top `CHANGELOG.md` heading together. The current release is
+  0.14; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
+  four-test valuation case in `examples/lens-v013-*`, with NVIDIA as the core case.
+  v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable
+  triggers, silent-failure checks, and a behavioral verification record; v0.13 added the
+  four-test valuation read; v0.14 adds the earnings-normalization and cost-of-capital
+  construction steps, the two label ladders, the peer-set protocol, the consensus record,
+  the calibration log, and the source-to-field playbook. The valuation case carries the
+  EPS/PE decomposition and the four-test table, the catalyst case carries measurable event
+  checkpoints, and no new example is added.
+- **Shared rules live in `skill-contract.md`.** Do not re-add the core-rule, evidence-tier,
+  gate, freshness, routing, or output-block boilerplate to individual `SKILL.md` files.
+  Keep only the domain-specific Core Rule, evidence sources, gates, degradation table,
+  workflow, and output template.
+- **Source quality is not source count.** The source pool maps each decisive claim to a
+  dated record. Duplicate vendor copies of one filing are one source, and a Tier 3 article
+  quoting a Tier 1 filing adds no independent support. Do not pad the pool to reach a number.
+- **Validation checks structure, not conclusions.** Before presenting an output as complete,
+  run the `Pre-Publication Review` in `review-and-calibration.md`. It is a content gate with
+  `PASS` / `REVISE`, bounded revision rounds, and residual issues recorded in the existing
+  confidence blocks; it does not add a mandatory output block.
+- **Verification is a round log.** `docs/verification.md` appends a round per release and
+  never edits a past round. A defect found by running something is recorded with the
+  failing number; a defect found by reading prose is recorded as a review finding. Every
+  round ends with `Not verified`.
+- **Adversarial review is role-separated.** The author, reviewer, reviser, and publisher are
+  distinct passes. A label stronger than `hold/watch`, or a conclusion that depends on one
+  dated catalyst, runs the `Red-Team Pass` and names its strongest opposing case. The
+  reviewer does not rewrite; the reviser applies the required label but does not relabel on
+  its own authority, add facts, or rewrite the thesis; the publisher does not repair content.
+- **`What Would Change The View` is falsifiable.** It carries 2-4 triggers, each with a
+  metric or event, threshold, window, direction, and tested layer. At least one trigger tests
+  the binding constraint. Reject `if fundamentals deteriorate` without a measurable condition.
+- **Silent failures are data failures.** A success status, a non-empty payload, or a second
+  vendor copy does not prove the figure is valid. Run the silent-failure checks in
+  `data-discipline.md` for every decisive figure, and record the result in the core figure
+  check `Cross-check` column.
+- **Valuation level is a four-test read, and a band is only its first test.** A high-or-low
+  question runs T1 own history, T2 rate-adjusted earnings yield, T3 implied requirement, and
+  T4 cross-section; each test is `Full`, `Partial`, or `Missing`, and the aggregate takes the
+  most conservative available test rather than an average. The method lives in
+  `equity-research/references/valuation-framework.md`, not in a new skill or a top-level shared
+  file. A partial or missing T2 makes the read history-relative only, and the earnings-quality
+  gate withholds the word cheap on unverified or peak-cycle earnings. Two construction steps sit
+  under the tests: `equity-research/references/earnings-normalization.md` rebuilds the earnings
+  base (three tests for any adjustment, a reported-to-normalized bridge, mid-cycle earnings for
+  cyclicals, `Clean` / `Watch` / `Unverified` denominator grades), and `references/cost-of-capital.md`
+  builds the low/base/high WACC from sourced components with business-model substitutions, so
+  a guessed rate makes T3 `not solvable`. T2's required spread uses the same ERP family as the
+  WACC. The band itself uses
+  rolling, point-in-time windows; a full-sample band is descriptive only and cannot support a
+  standalone action label. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
+  packaged into `dist/`), including the `--real-yield-input` spread; the user guide is
+  `docs/valuation-band.md` with a Chinese mirror at `docs/valuation-band.zh-CN.md`. The typeset
+  case uses a Folio `line-chart` fixture (`examples/data/nvda-pe-band-folio.json`) filled
+  through `embed-drawing`; the utility remains the standalone fallback.
+- **No duplicated screening.** A screen computed in one file is carried into another, not
+  recomputed or counted twice (e.g. share count, SBC intensity, goodwill share are counted
+  once between earnings quality and capital allocation). Breach counts feed aggregate reads
+  and label caps; changing a threshold means updating every table that references it.
+- **Cross-file consistency.** Thresholds, label names, freshness grades, and chain
+  constraints appear in multiple files. The checker enforces the mechanical cases; for the
+  rest, change one place and grep the repo for the old wording before finishing.
+- **Docs parity.** `README.md` and `README.zh-CN.md` are maintained in parallel; the English
+  README is the source of truth for skill tables and example coverage.
+- **Examples are generated deliverables.** The source of record is `tools/examples/`
+  (`build_examples_v09.py`, `build_valuation_band_case.py`, `build_folio_band.py`); the
+  HTML, PDF, and PNG in `examples/` are exports. Do not hand-edit `examples/*.html` —
+  change the builder, regenerate, then re-render with `scripts/render-examples.sh`. Output
+  is inline-CSS English HTML in the Folio visual language (parchment ground, cinnabar
+  accent, Charter), and each case must still exercise the current release's gates and carry
+  the six mandatory blocks (in typeset form, `Evidence Sources` and `Disclaimer` may live in
+  the footer). Rebuilding the HTML needs the Folio templates and CLI under
+  `~/.claude/skills/folio`; `tools/examples/README.md` lists the full toolchain.
+
+## Adding or renaming a skill
+
+Create `<name>/SKILL.md` with valid frontmatter, add `<name>/agents/openai.yaml`, add
+`<name>/references/*.md` and route each from `SKILL.md`, route
+`../references/skill-contract.md` plus the four mandatory shared files, include the six
+output blocks in order and the exact disclaimer, add one ownership row to
+`references/skill-routing.md`, add a case to both README coverage tables, build packages,
+run the full validate / check-consistency / build / REQUIRE_DIST sequence, and record the
+release in `docs/verification.md`. `dist/`, `reports/`, `tmp/`, `research-log/`, and
+`.codex/` are gitignored.
