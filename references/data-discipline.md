@@ -166,6 +166,7 @@ before assigning `Use`:
 |---|---|---|---|
 | Success status, error payload | HTTP 200 with an error code in the body | Read the business status, not only the transport status | `Unavailable` |
 | Empty list versus no data | A valid ticker returns an empty list; a mistyped ticker returns the same empty list | Re-run with a known-positive control and a second identifier; check the source count | `Unavailable` or `Proxy only` |
+| Transient failure read as absence | A connection drops or a request is rate-limited mid-burst; the same call returns rows a minute later | Retry a bounded number of times before concluding, and read the error text rather than the transport status | `Unavailable`, and say the failure was transient |
 | Unit or scale mismatch | A price scaled by 1,000 instead of 100; millions versus billions; percent versus decimal | Compare with a second source or a known quantity; check the order of magnitude | `Use with caveat` or `Exclude` |
 | Identifier normalization | Ticker case, exchange suffix, share class, ADR or A/H structure | Preserve the source's required form; test one known identifier | `Unavailable` |
 | Field drift | A vendor changes a field position or renames a column | Parse by named field; check the schema or version; compare two responses | `Use with caveat` |
@@ -182,6 +183,32 @@ Rules:
 - If the check cannot distinguish valid data from a failure, mark it `Unavailable` or
   `Use with caveat`; never treat it as zero or as neutral evidence.
 - A quantity-scale anomaly of roughly 10 times or more is a failure until proven otherwise.
+
+### Data Payloads From Scripts
+
+When a skill ships or recommends a script that fetches data, the payload is part of the
+evidence chain. A call that succeeds at the transport level and writes a zero is a data
+failure, not a value.
+
+| Field | Required content |
+|---|---|
+| `fetched_at` | When the script retrieved the payload, with its timezone |
+| `as_of` or the market's own time | The period or market timestamp the values describe. A price without a market time is not usable for a decision |
+| `error` | A failed request writes an error field carrying the upstream's message. A failure is never written as a zero, an empty list, or a null that reads as "none" |
+| `missing` | Identifiers the upstream could not resolve, listed separately. A case-sensitive symbol or a wrongly normalised suffix returns "no match", which is not "no data" |
+| `source` | The upstream host or dataset the payload came from |
+
+Rules:
+
+- Retry a transient failure a bounded number of times before recording `Unavailable`. One
+  dropped connection is not evidence that the data does not exist.
+- Put JSON on stdout and diagnostics on stderr, so a redirect never corrupts the payload.
+- Never fill a failed field by estimate. Report it as unavailable, and name where the figure
+  lives when the upstream does not publish it.
+- A payload with no retrieval time is `Undated`, however precise its numbers.
+- Document the provider quirks beside the script: which field position means what per market,
+  where a provider returns an error inside a `200`, and which sources are unusable as routine
+  calls. The table above describes these generically; the script is where they are encoded.
 
 ## Units, Currency, And Calendar
 

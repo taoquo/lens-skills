@@ -10,6 +10,8 @@ Checks, per skill directory discovered under the repository root:
   - VERSION, every SKILL.md metadata.version, and CHANGELOG.md agree
   - README example coverage and image paths, in both languages
   - dist/<skill>.skill matches the working tree byte for byte
+  - a SKILL.md body over 16 KiB is warned about, not failed: orchestration belongs
+    in SKILL.md and step-by-step detail belongs in references/
 
 Set REQUIRE_DIST=1 to fail when a package is missing (used in CI after build).
 """
@@ -43,6 +45,7 @@ SHARED_REFERENCES = (
     "references/skill-routing.md",
 )
 CONTRACT_REFERENCE = "../references/skill-contract.md"
+SKILL_BODY_BUDGET = 16 * 1024
 VERSION_PATH = ROOT / "VERSION"
 CHANGELOG_PATH = ROOT / "CHANGELOG.md"
 EXAMPLES_DIR = ROOT / "examples"
@@ -210,6 +213,15 @@ def check_output_blocks(skill: str, text: str, errors: list[str]) -> None:
         )
 
 
+def check_skill_size(skill: str, text: str, warnings: list[str]) -> None:
+    size = len(text)
+    if size > SKILL_BODY_BUDGET:
+        warnings.append(
+            f"{skill}/SKILL.md is {size} characters, above the {SKILL_BODY_BUDGET} budget; "
+            "keep orchestration here and move step-by-step detail into references/"
+        )
+
+
 def check_agent_metadata(skill: str, errors: list[str]) -> None:
     path = ROOT / skill / "agents" / "openai.yaml"
     if not path.is_file():
@@ -336,6 +348,7 @@ def main() -> int:
         return 1
 
     errors: list[str] = []
+    warnings: list[str] = []
     expected_version = read_expected_version(errors)
     check_changelog(expected_version, errors)
 
@@ -345,12 +358,16 @@ def main() -> int:
         check_frontmatter(skill, text, expected_version, errors)
         check_references(skill, text, errors)
         check_output_blocks(skill, text, errors)
+        check_skill_size(skill, text, warnings)
         check_agent_metadata(skill, errors)
         check_package(skill, errors, require_dist)
         routed_shared.update(REFERENCE_RE.findall(text))
 
     check_shared_reference_use(routed_shared, errors)
     check_examples(skills, errors)
+
+    for warning in warnings:
+        print(f"WARNING: {warning}", file=sys.stderr)
 
     if errors:
         for error in errors:

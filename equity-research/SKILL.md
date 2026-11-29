@@ -26,7 +26,7 @@ Choose the lightest mode that answers the user:
 |---|---|---|---|
 | Long-term quality, Buffett-style, "worth holding" | `quick-value-score` | Ticker or company name, plus the latest annual or interim report | Six-dimension score plus key risks |
 | Latest earnings, quarterly/annual report, guidance | `earnings-deepdive` | Ticker, reporting period, and the filing or release for that period | Key forces plus focused module analysis |
-| "Is the valuation high or low?" / "Is it expensive now?" | `valuation-read` | Ticker, dated price, earnings with a normalization bridge, a real 10-year yield in the same currency, an ERP, and a named peer set | Four-test read: own history, rate-adjusted earnings yield, implied requirement, cross-section; each test marked Full, Partial, or Missing, with the denominator grade, the WACC range, the binding test, and the caps |
+| "Is the valuation high or low?" / "Is it expensive now?" | `valuation-read` | Ticker, dated price, normalized earnings, a real 10-year yield, an ERP, and a named peer set | Four-test read, each test Full, Partial, or Missing, with the denominator grade, WACC range, binding test, and caps |
 | "Is it cheap versus its own history?" / PE or PB band | `valuation-band` | Ticker, dated price, TTM earnings, and at least 3 years of trading history | Band position, percentile, slope, failure checks, and a valuation-band figure or table fallback; test T1 of `valuation-read`, not a label |
 | "Can I buy/sell/add/trim now?" | `decision-framework` | Ticker, dated current price, share count, net debt, and the latest cash flow statement | Research label, implied expectations, margin of safety, triggers |
 | Broad or ambiguous stock analysis | Hybrid | Ticker or company name | Start with conclusion, then combine the needed modes |
@@ -35,15 +35,7 @@ If the minimum input cannot be obtained, drop to a lighter mode, name the missin
 
 If the company is a bank, insurer, broker, REIT, utility, highly cyclical commodity business, platform internet company, exporter, or pre-profit biotech, adjust the scoring and valuation criteria before rating and explain the adjustment.
 
-## Region Selection
-
-Infer the market from ticker, exchange, company name, or user wording. If unclear, ask one concise clarification.
-
-| Region | Default primary evidence | Must watch |
-|---|---|---|
-| US | SEC 10-K/10-Q/8-K/DEF 14A, company IR, earnings call transcript | GAAP vs non-GAAP, SBC, buyback dilution, guidance quality |
-| Hong Kong | Annual/interim reports, HKEXnews announcements, company IR, exchange filings | Southbound flows, placements, buybacks, AH premium, related-party deals |
-| A-share | Annual/quarterly reports, exchange announcements, CNINFO, inquiry letters | Policy cycle, Northbound flows, margin financing, unlocks, one-off gains/losses |
+Mode step-by-step checks: `references/modes.md`.
 
 ## Reference Loading
 
@@ -57,6 +49,7 @@ Read only the references needed:
 - For any multiple, fair value range, cheap-or-expensive judgement, or margin-of-safety claim, read `../references/implied-expectations.md` and solve for what the price requires before valuing the company.
 - For any conclusion resting on reported profit, margin, growth, or cash conversion, read `../references/earnings-quality-screens.md` and compute the screens rather than describing the concern.
 - For long-term holding quality, management assessment, M&A or issuance history, or any conclusion that credits future reinvestment, read `../references/capital-allocation-record.md` and build the sources-and-uses ledger before judging the record.
+- For the step-by-step of each mode (`quick-value-score`, `earnings-deepdive`, `valuation-read`, `valuation-band`, `decision-framework`), read `references/modes.md`.
 - For regional details, read `references/regional-market-guide.md`.
 - For source priority, freshness TTL, and query patterns, read `references/data-sources.md`.
 - For valuation methods, including a high-or-low question, a four-test read, a historical PE or PB band, or a percentile read, read `references/valuation-framework.md`; for a band, follow the Historical Valuation Band section, and for a high-or-low question, follow the Four-Test Valuation Read.
@@ -96,9 +89,7 @@ If any gate fails, apply the downgrade rule in `../references/skill-contract.md`
 
 ## Data Freshness Protocol
 
-Apply the timestamp, freshness, and core-figure rules in `../references/data-discipline.md` and `../references/skill-contract.md`. Domain additions:
-
-Equity-specific additions:
+Apply the timestamp, freshness, and core-figure rules in `../references/data-discipline.md` and `../references/skill-contract.md`. Equity-specific additions:
 
 - For trigger-price, add-candidate, trim-review, exit-review, or valuation-sensitive conclusions, verify the current price and at least one core valuation input from two sources.
 - Price data older than the latest completed trading session is `Stale` for any price-sensitive conclusion, even if it sits inside a generic TTL.
@@ -130,83 +121,13 @@ Degrade conclusions as follows:
 
 ## Workflow
 
-1. Identify company, ticker, region, reporting period, user intent, and current date.
+1. Identify company, ticker, region, reporting period, user intent, and current date. Infer the region from ticker, exchange, company name, or wording; if unclear, ask once and use `references/regional-market-guide.md` for its evidence defaults.
 2. Collect the latest price, market cap, recent filing/report, and 3-5 years of key financials when available, with freshness timestamps.
 3. Identify 1-3 Key Forces that determine future value over the next 3-5 years.
 4. Run only the needed mode(s), loading the relevant reference files for valuation, sector adjustments, and red flags.
 5. Cross-check valuation against current price before offering any decision framework. If the user asks whether the valuation is high or low, run the four-test read in `references/valuation-framework.md` and report each test status. If the user asks for a historical valuation band, use the rolling point-in-time method; a full-sample band is descriptive only.
 6. Keep company quality, valuation, catalyst/timing, market regime, and portfolio role separate before assigning the final research label.
 7. Output score summary, red flags, decision impact, review triggers, kill conditions, monitoring variables, and confidence limits.
-
-## `quick-value-score`
-
-Score each dimension from 0 to 3. Use total score only as a research shorthand, not as a mechanical buy signal.
-
-| Dimension | 3 points | 2 points | 1 point | 0 points |
-|---|---|---|---|---|
-| ROE / ROIC durability | High and stable for 3+ years | Good but uneven | Average or cyclical | Weak or unstable |
-| Balance sheet safety | Net cash or low leverage | Manageable leverage | Needs monitoring | High refinancing or solvency risk |
-| Free cash flow quality | FCF consistently covers earnings | Usually cash generative | Volatile conversion | Negative or poor conversion |
-| Earnings quality | 0-1 screen breaches, all explained | 2-3 breaches, each with a named verification task | 4-6 breaches, or a deteriorating trend | 7+ breaches, or the cash flow statement is unavailable |
-| Capital allocation | `disciplined`: ROIIC above WACC, no net dilution, promises kept | `adequate`: 2-3 breaches, each disclosed and explained | `value-leaking`: 4-6 breaches, or ROIIC trending toward WACC | `destructive`: 7+ breaches, or ROIIC below WACC while spending expands |
-| Moat | Multiple strong moats | One clear moat | Weak advantage | No durable advantage |
-
-Rating: A = 15-18, B = 10-14, C = 5-9, D = 0-4. Score the earnings quality dimension from the aggregate read table in `../references/earnings-quality-screens.md`, and the capital allocation dimension from the aggregate read table in `../references/capital-allocation-record.md`. Do not count a screen twice when it appears in both files. For sector-specific replacements, use `references/sector-adjustments.md`.
-
-A high quality score does not create an action conclusion by itself. Compare company quality with valuation, catalyst timing, market regime, and portfolio role before using action-style research labels.
-
-## `earnings-deepdive`
-
-Lead with the conclusion. Cover these modules only to the depth needed by the Key Forces:
-
-- Revenue scale and quality: segment growth, recurring mix, geography, customer concentration.
-- Profitability: gross/operating/net margin, GAAP vs adjusted gap, SBC or one-off items.
-- Cash flow and capital allocation: OCF, FCF, capex, buybacks, dividends, M&A, dilution.
-- Guidance and management signals: guidance vs consensus, tone shift, execution history.
-- Competitive position: market share, product strength, pricing power, new business validation.
-- Governance and ownership: insider behavior, major holders, related-party issues, pledges or placements.
-- Earnings quality: cash conversion, accrual ratio, working capital versus revenue growth, capitalization and one-off dependence, with the breach count.
-- Valuation: what the price implies, then at least two relevant methods, scenario range, sensitivity, margin of safety.
-
-For tech or growth companies, explicitly test whether the market narrative is backed by revenue, users, contracts, or verifiable product adoption. For any company, check `references/red-flags.md` before forming the final view.
-
-## `valuation-read`
-
-Use when the user asks whether the current valuation is high or low, expensive or cheap, or whether this is a good price, without naming a method. This is the default valuation read; `valuation-band` supplies its own-history test and `decision-framework` consumes the result.
-
-- Load `references/valuation-framework.md` and follow `Four-Test Valuation Read`.
-- Build the denominator first: `references/earnings-normalization.md` for the reported-to-normalized bridge and the `Clean` / `Watch` / `Unverified` grade, and `../references/cost-of-capital.md` for the low/base/high discount rate. Neither is optional; a guessed WACC makes T3 `not solvable`.
-- Run the tests in order: own history (T1), rate-adjusted earnings yield (T2), implied requirement (T3), and cross-section against a named peer set (T4). T2's required spread uses the same ERP family as the WACC.
-- Mark each test `Full`, `Partial`, or `Missing`, and report a level and a percentile separately. A level alone cannot answer high or low.
-- Apply the earnings-quality gate and the denominator grade before the word cheap appears. On peak-cycle or unverified earnings, the permitted description is a low multiple on unverified or peak-cycle earnings.
-- Aggregate without averaging: name the binding test, the number of full tests, and the confidence cap. Two or fewer full tests means the valuation may not justify an action label.
-- When T2 is partial or missing, the read is history-relative only, and the output says so in the same sentence as the low-multiple claim.
-- Continue into `decision-framework` only if the user asks what to do; the read is a valuation-layer input, not a label.
-
-## `valuation-band`
-
-Use when the user asks where the current multiple sits against the company's own history, or asks for a PE/PB percentile or historical band. This is test T1 of `valuation-read`: a valuation-layer cross-check, not a standalone research mode.
-
-- Load `references/valuation-framework.md` and follow `Historical Valuation Band`.
-- Require positive, comparable TTM earnings and at least 750 trading days of history; prefer 1,250 days or one full cycle.
-- Use a trailing point-in-time window at each date. A full-sample band is descriptive only and cannot be used as a signal or in a backtest.
-- Report position, percentile, slope, the EPS/PE decomposition of the price move, and the failure checks: structural break, denominator collapse or peak, one-offs, negative earnings, corporate actions, and rates.
-- When the user asks for a visual, produce the Valuation Band figure defined in `references/valuation-framework.md`; if the host cannot render, use the table fallback.
-- Map the result to the five valuation reads in `../references/implied-expectations.md`, then to a label through `../references/scoring-standard.md`. The band alone cannot support `add-candidate watch` or `trim-review`.
-- If the user asks what to do, continue into `decision-framework`; do not turn the band into a buy/sell instruction.
-
-## `decision-framework`
-
-When asked what to do, translate the request into a research framework:
-
-- Research classification: high-priority watch, add-candidate watch, hold/watch, trim-review, exit-review, avoid, or evidence-gap.
-- Implied expectations: what the current price requires, and whether the company record supports it.
-- Fair value range and trigger levels: derive from valuation first, then compare with current price.
-- Review cadence: staged review language only; avoid all-in or transaction-prescriptive language.
-- Add-candidate, trim-review, or exit-review triggers: concrete metrics, dates, prices, or business events.
-- Kill conditions: what would invalidate the thesis.
-
-Do not provide personalized allocation across the user's total assets unless the user gives risk tolerance, horizon, portfolio context, and constraints.
 
 ## Output Template
 

@@ -89,7 +89,8 @@ The shared layer is not optional prose — it is the product's consistency mecha
 - `references/data-discipline.md` — the three timestamps, the closed freshness enum
   (`Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`), evidence tiers, source pool
   and claim-citation rules, the consensus-estimate record (consensus date, contributors,
-  30/90-day revision, dispersion), core-figure check, silent-failure checks,
+  30/90-day revision, dispersion), core-figure check, silent-failure checks (including
+  the transient-failure rule), the payload envelope for scripts that fetch data,
   unit/currency/calendar rules, and user-input classification.
 - `references/review-and-calibration.md` — review cadence, the append-only `research-log/`
   convention (gitignored; never create it without asking), the `calibration.jsonl` schema
@@ -138,6 +139,10 @@ Editing content without these breaks CI:
 7. **Dist packages** — with `REQUIRE_DIST=1`, each `dist/<skill>.skill` must exist and its
    extracted contents must match the working tree byte for byte, including the shared
    `references/` copy. Always rebuild after editing skill or shared reference files.
+
+The validator also warns, without failing, when a `SKILL.md` body exceeds 16 KiB. A skill
+body is orchestration: mode table, gates, workflow, output template. Step-by-step checks
+belong in the skill's `references/` and are loaded after the mode is chosen.
 
 ## Wording invariants enforced by the consistency checker
 

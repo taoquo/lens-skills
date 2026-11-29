@@ -133,6 +133,38 @@ the growth input are defensible. The consistency rule is separate: T2 and the WA
 
 ## Rounds
 
+### Round 2026-11-29b — data payload rules and the SKILL.md size budget
+
+**Goal.** Add the transient-failure and payload-envelope rules to data discipline, and keep
+`SKILL.md` at orchestration size.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — no size warning; largest body 16,375 chars |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 0 drift |
+| Dist parity | `REQUIRE_DIST=1` after `build-skills.sh` | Pass |
+| Example rendering | none needed | The change touches no example text or builder |
+
+**Found by measuring, not by reading.**
+
+1. **`equity-research/SKILL.md` was 23,657 characters**, the only body over the 16 KiB
+   budget; the next largest was 14,446. Its five mode walkthroughs (6,831 characters) moved
+   to `references/modes.md`, which the skill now routes and loads after choosing a mode.
+2. **`## Region Selection` duplicated `references/regional-market-guide.md`**, which carries
+   the same evidence defaults and must-watch items in more detail. The table was removed;
+   Workflow step 1 keeps the region inference and points at the guide.
+3. **The Data Freshness Protocol opened with two intro lines**, "Domain additions:" followed
+   by "Equity-specific additions:". The duplicate was removed.
+4. **The first trim still left the body at 16,503 characters**, 119 over. The
+   `valuation-read` row of the mode table repeated detail that now lives in `modes.md` and
+   was shortened. Final body: 16,375.
+
+**Not exercised.** The payload rules bind any script a skill adds or recommends; this
+repository ships no fetcher (`scripts/pe_band_chart.py` reads a local CSV), so the envelope
+has no implementation behind it yet. The budget is a warning, not a gate.
+
 ### Round 2026-11-29 — agent entrypoint, consistency checker, round log
 
 **Goal.** Borrow three mechanisms from a related repository: a round-based verification
