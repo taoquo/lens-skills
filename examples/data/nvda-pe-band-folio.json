@@ -1,11 +1,11 @@
 {
   "schema_version": "3.0",
-  "kind": "line-chart",
-  "title": "NVIDIA PE(TTM): percentile of its rolling window",
-  "unit": "%",
+  "kind": "bar-chart",
+  "title": "NVIDIA PE(TTM) against its own band",
+  "unit": "x",
   "locale": "en-US",
   "language": "en-US",
-  "source": "Percentile of PE(TTM) within its own trailing window of up to 750 observations; samples from 2022-06 to 2026-11; reported-basis TTM",
+  "source": "PE(TTM) levels from 2023-12 to 2026-11; dashed edges are P20 and P80 of the current 750-observation window; reported-basis TTM",
   "value_format": {
     "precision": 1,
     "compact": false,
@@ -13,59 +13,43 @@
     "unit_position": "suffix"
   },
   "categories": [
-    "2022-06-30",
-    "2022-12-30",
-    "2023-06-30",
     "2023-12-29",
     "2024-06-28",
     "2024-12-31",
+    "2025-06-30",
     "2025-12-31",
+    "2026-03-31",
+    "2026-09-30",
     "2026-11-24"
   ],
-  "x_scale": "time",
   "series": [
     {
-      "id": "pct",
-      "label": "Percentile",
+      "id": "pe",
+      "label": "PE(TTM)",
       "values": [
-        0.8,
-        43.3,
-        99.8,
-        29.2,
-        36.9,
-        18.7,
-        11.9,
-        0.5
+        65.3,
+        73.1,
+        54.0,
+        51.9,
+        47.1,
+        35.2,
+        29.1,
+        16.7
       ]
     }
   ],
-  "focus_series": "pct",
-  "missing_policy": "error",
-  "height": 460,
+  "focus_series": "pe",
+  "height": 520,
   "reference_lines": [
     {
       "id": "p20",
-      "label": "P20",
-      "value": 20
+      "label": "Lower band 32.5x",
+      "value": 32.5
     },
     {
       "id": "p80",
-      "label": "P80",
-      "value": 80
-    }
-  ],
-  "annotations": [
-    {
-      "id": "peak",
-      "text": "214x \u00b7 P99.8",
-      "series": "pct",
-      "category": "2023-06-30"
-    },
-    {
-      "id": "current",
-      "text": "16.7x \u00b7 P0.5",
-      "series": "pct",
-      "category": "2026-11-24"
+      "label": "Upper band 64.9x",
+      "value": 64.9
     }
   ]
 }

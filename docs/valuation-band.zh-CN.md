@@ -97,7 +97,7 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 
 仓库里的案例走 Folio 排版路径，而不是这张脚本图。案例 HTML 里放
 `<figure data-folio-diagram-slot="pe-band">` 槽位，Folio 的 `embed-drawing` 用仓库跟踪的
-`line-chart` fixture `examples/data/nvda-pe-band-folio.json` 填入。该路径会生成可见的无障碍
+`bar-chart` fixture `examples/data/nvda-pe-band-folio.json` 填入。该路径会生成可见的无障碍
 数据表、宿主适配记录和最终字号检查。无依赖脚本仍是独立图表的回退方案，并负责逐日带值表。
 
 ## 4. 参数
@@ -130,8 +130,8 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 68% 中枢区间用 P16/P84，并明确报告实际覆盖率。P20/P80 不是 68% 区间。均值法要注意原始 PE
 右偏；必须说明 `k` 和经验覆盖率，原始 μ ± kσ 只能作为视觉交叉校验，优先用 log-PE 复核。
 
-这些参数只适用于 `scripts/pe_band_chart.py`。Folio `line-chart` fixture 的画布宽度固定 960，
-高度 400–720（步长 4），类别上限 12、序列上限 3。案例如何在预算内装下带，见第 9 节。
+这些参数只适用于 `scripts/pe_band_chart.py`。Folio 图表的画布宽度固定 960，高度 400–720
+（步长 4）；折线图与柱状图都是类别上限 12、序列上限 3。案例如何在预算内装下带，见第 9 节。
 
 ## 5. 带的计算方式
 
@@ -272,10 +272,13 @@ skill 会进入 `valuation-band` 模式，输出：
 - 宿主无法画图时，输出同字段的表格回退。
 - 不能把图说成买入/卖出信号、目标价或均值回归概率。
 
-脚本为独立 SVG 实现了这些元素。NVIDIA 案例改用 Folio 的 `line-chart`：画布 960×460，通过
-`data-folio-diagram-slot` 宿主槽位嵌入；图上是从逐日序列抽出的 10 个季度样本，三条序列
-（PE、P20、P80），以及当前中轨的参考线。y 轴从 0x 起，图注说明估值带是描述性的、分母处在
-周期高点。`embed-drawing` 会生成可见的 10 行数据表、宿主适配记录和最终字号检查；
+脚本为独立 SVG 实现了这些元素。NVIDIA 案例改用 Folio 画价位：一条线性 PE 轴同时装下 2023 年
+214x 的峰值和 2026 年的 16.7x，会把案例要讲的这段时期压成一条平线，所以图上从 2023-12 起画，
+也就是当前 750 个观测窗口的起点附近。仓库跟踪的 `bar-chart` fixture 放 8 个带日期的 PE(TTM)
+柱，当前的 16.7x 因此是一根普通柱，而不是引线标注；当前窗口的下边界（32.5x）与上边界
+（64.9x）仍用虚线画出。若按百分位画，0.5 分位的柱只有 0.5% 高，读不出来，所以柱上画倍数。
+用柱不用线，因为读数是时点快照：间距均匀，日期看标签。
+`embed-drawing` 会生成可见的 8 行数据表、宿主适配记录和最终字号检查；
 `scripts/pe_band_chart.py` 仍是独立图表的回退方案，并输出逐日的
 `date,pe,lower,middle,upper,percentile` 表。
 
@@ -304,10 +307,10 @@ python3 scripts/pe_band_chart.py \
 2023-Q4 至 2026-Q4 的变动由 EPS 主导：价格 +213%，EPS(TTM) +1,125%，倍数 -74.4%，因此价格
 上升不是重估。标签仍是 hold/watch，因为约束在现金流转化与治理，不在价格。
 
-案例本身走 Folio 路径。`examples/data/nvda-pe-band-folio.json` 是仓库跟踪的 `line-chart`
-fixture：从逐日序列抽 10 个季度样本，三条序列（PE、P20 下轨、P80 上轨），当前中轨的参考线，
-以及当前点的标注。DSL 上限是 12 个类别、3 条序列，所以案例按季度抽样而不是画 1,410 个逐日点，
-中轨放在表格和图注里。填入宿主槽位：
+案例本身走 Folio 路径。`examples/data/nvda-pe-band-folio.json` 是仓库跟踪的 `bar-chart`
+fixture：从 2023-12 起取 8 根带日期的 PE(TTM) 柱，每根柱上方标出数值，当前 750 个观测窗口的
+下边界 `32.5x` 与上边界 `64.9x` 用虚线参考线标出。DSL 上限是 12 个类别、3 条序列，所以案例
+抽样取日期而不是画 1,410 个逐日点。填入宿主槽位：
 
 ```bash
 python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \

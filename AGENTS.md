@@ -235,7 +235,7 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   standalone action label. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
   packaged into `dist/`), including the `--real-yield-input` spread; the user guide is
   `docs/valuation-band.md` with a Chinese mirror at `docs/valuation-band.zh-CN.md`. The typeset
-  case uses a Folio `line-chart` fixture (`examples/data/nvda-pe-band-folio.json`) filled
+  case uses a Folio `bar-chart` fixture (`examples/data/nvda-pe-band-folio.json`) filled
   through `embed-drawing`; the utility remains the standalone fallback.
 - **No duplicated screening.** A screen computed in one file is carried into another, not
   recomputed or counted twice (e.g. share count, SBC intensity, goodwill share are counted

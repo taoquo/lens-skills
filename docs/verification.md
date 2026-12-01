@@ -133,6 +133,286 @@ the growth input are defensible. The consistency rule is separate: T2 and the WA
 
 ## Rounds
 
+### Round 2026-12-01e — dashed band edges restored, PE bars kept
+
+**Goal.** Round 2026-12-01d read "each date has three bars — `PE(TTM)`, its lower band edge
+(P20), and its upper band edge (P80)". That turned the two valuation thresholds into bars and
+changed more than the reading required. The requested shape is simpler: the bars stay PE
+levels, so the current multiple is an ordinary bar, and the high and low edges stay dashed
+reference lines.
+
+**What changed.**
+
+- `tools/examples/build_folio_band.py`: back to one `PE(TTM)` series over the same eight dates
+  from 2023-12, a value label on every bar, and two `reference_lines` — `Lower band 32.5x` at
+  the current window's 20th percentile and `Upper band 64.9x` at the 80th. No annotations and
+  no callout.
+- The bars are levels, not percentiles, so the current 16.7x is a bar like the others and sits
+  visibly below the lower dashed edge. The 0.5th percentile stays in the KPI strip, the T1 row,
+  and the caption.
+- Caption and both valuation-band guides updated: the dashed lines are the current window's
+  edges; earlier bars are levels, not scored against those edges.
+
+**Found by running.**
+
+- `embed-drawing` failed with `description metadata is stale`. The chart `source` contained
+  `window's`; Folio escapes the manifest description with `html.escape(quote=True)` and looks
+  for the escaped form in the SVG, where the apostrophe is literal. Removing the apostrophe
+  from `source` fixed the embed. The caption keeps its apostrophes; it is compared as plain
+  text through a different path.
+- With the band edges no longer plotted as bars, the y-axis auto-range drops from 0–150 to
+  0–80, so the PE bars and the current 16.7x are larger at the same chart size.
+- `verify-drawing-host`: `8 categories across 1 series`, status valid, the same 3.9pt advisory
+  for the reference-line and value labels.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Drawing validation | `folio.py validate-drawing` on the fixture | Pass |
+| Embed | `folio.py embed-drawing` through the case builder | Pass after the apostrophe fix |
+| Host fit | `folio.py verify-drawing-host` | Valid — 8 categories, 1 series, 3.9pt advisory |
+| Example render | `bash scripts/render-examples.sh` on the valuation case | Pass — 2 A4 pages |
+| Visual inspection | 110 dpi page, 160 dpi chart crop | Pass — dashed edges and current bar clear |
+| Validator | `bash scripts/validate-skills.sh` | Pass — no warning |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 0 drift, 80 files |
+
+**Not verified.**
+
+- The dashed edges are the current window's, not each historical date's own band. A bar before
+  2026-03 that sits above `64.9x` was inside its own wider band at the time; the caption says
+  earlier bars are levels, but no reader test checked that this is not read as a historical
+  band score.
+- No print proof at final size; the reference-line labels and 24-character captions were judged
+  from a raster.
+- The percentile is not plotted. The strip and caption state 0.5th; no reader test checked that
+  the level bars and the stated percentile are read together.
+
+### Round 2026-12-01d — the PE band plots levels, one bar per value
+
+**Goal.** Round 2026-12-01c read "the rails now carry the current window's multiple —
+`Lower 32.5x` at the 20th percentile and `Upper 64.9x` at the 80th … a third annotation,
+`Now 16.7x`, targets the `2026-11-24` category." That fix removed a label collision but not
+the reading: a 0.5th-percentile value is a 0.5%-tall bar, so the current multiple had no bar
+of its own, and the callout floated above the axis away from the value. The exhibit still did
+not answer "where is 16.7x against the band". This round replaces the percentile axis with
+the multiple itself.
+
+**What changed.**
+
+- `tools/examples/build_folio_band.py`: the fixture is now a three-series `bar-chart` over
+  eight dated readings from 2023-12 to 2026-11. Each date has three bars — `PE(TTM)`, its
+  lower band edge (P20), and its upper band edge (P80) — all from that date's own trailing
+  window, so no date is compared with a later band. Value labels stay on every bar; height
+  520.
+- The current reading is now an ordinary bar: on 2026-11-24 the red bar is 16.7x, beside the
+  brown 32.5x lower edge and the grey 64.9x upper edge.
+- Caption and both valuation-band guides rewritten for the level chart; the percentile
+  (0.5th) stays in the KPI strip and caption rather than the axis.
+
+The series starts at 2023-12 rather than 2021: one axis holding the 2023 peak at 214x and
+the 2026 value at 16.7x compresses everything the case is about. The 750-observation window
+ending 2026-11 begins around 2023-11, so the plotted dates are the ones the current band is
+built from. Grouped bars, not line plus band rails, because each date then carries its own
+point-in-time edges; a fixed pair of rails across time would apply today's threshold to
+history, which the band rules forbid.
+
+**Found by running.**
+
+- The 1200 px render and a 160 dpi page crop show no label collisions; the tightest pair is
+  `54.0x` beside `54.6x` in 2024-12, adjacent but distinct.
+- The upper edge drops from 117.8x to 77.3x between 2025-12 and 2026-03 as 2023 highs roll out
+  of the window; the chart shows the step rather than smoothing it.
+- The first grouped-bar prototype used the same eight dates and validated without changes;
+  `verify-drawing-host` reports `8 categories across 3 series` and the same 3.9pt advisory.
+- An earlier prototype of this round kept the percentile bars and shortened the rail label to
+  `Lower 32.5x` to clear the annotation leader; that solved the overlap but not the complaint,
+  so it was not kept.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Drawing validation | `folio.py validate-drawing` on the fixture | Pass |
+| Host fit | `folio.py verify-drawing-host` | Valid — 8 categories, 3 series, 3.9pt advisory |
+| Example render | `bash scripts/render-examples.sh` on the valuation case | Pass — 2 A4 pages |
+| Visual inspection | 110 dpi pages, 160 dpi chart crop | Pass — no overlap |
+| Validator | `bash scripts/validate-skills.sh` | Pass — no warning |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 0 drift, 80 files |
+
+**Not verified.**
+
+- No print proof at final size; the 24 value labels render at 3.9pt and were judged from a
+  raster. The accessible table carries the exact values.
+- The percentile (0.5th) is no longer plotted; it is stated in the KPI strip and caption. No
+  reader test checked that the level bars plus the stated percentile are read together.
+- The band edges are point-in-time at each date, so the upper edge is not a constant line. No
+  reader test checked whether the step between 2025-12 and 2026-03 is understood as the window
+  rolling, not a change in method.
+
+### Round 2026-12-01c — the PE band labels its low and high lines
+
+**Goal.** The valuation exhibit carried P20 and P80 rails, but a reader could not answer two
+questions from the chart: where the current multiple sits, and what the low and high band edges
+are in multiples. The current reading is 0.5%, whose bar is a 1.5 px sliver at report size, and
+the rails were labelled `P20 lower band` / `P80 upper band` at 3.9pt with no multiples.
+
+**What changed.**
+
+- `tools/examples/build_folio_band.py`: the rails now carry the current window's multiple —
+  `Lower 32.5x` at the 20th percentile and `Upper 64.9x` at the 80th — computed from the latest
+  table row rather than typed in. A third annotation, `Now 16.7x`, targets the `2026-11-24`
+  category, also computed from the row.
+- Folio renders the annotation as a bordered callout with a leader line to the bar, so the
+  current reading is visible even though its bar is near zero.
+- Caption in `build_valuation_band_case.py` now states both thresholds, that they are the
+  current window's, and that the current 16.7x is below the lower band.
+- Both valuation-band guides describe the labelled rails and the callout.
+
+**Found by running.**
+
+- The first label, `Lower band 32.5x`, collided with the annotation's leader line at the last
+  category: in the 1200 px render the label began at the leader's x. At 12 characters
+  (`Lower 32.5x`) the label starts about 13 px right of the leader, roughly 5pt at final size.
+  `Low 32.5x` was also tested and fits with more room; `Lower`/`Upper` was kept to match the
+  prose's "lower band" / "upper band".
+- The callout is placed automatically above the last bar and spans the last two columns; it does
+  not touch the `11.9%` bar label or the `0.5%` value label.
+- `verify-drawing-host` still reports 3.9pt for the rail labels, the documented host limit; the
+  callout text is larger and legible at page size.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Drawing validation | `folio.py validate-drawing` on the fixture | Pass |
+| Host fit | `folio.py verify-drawing-host` | OK, with the expected 3.9pt advisory |
+| Example render | `bash scripts/render-examples.sh` on the valuation case | Pass — 2 A4 pages |
+| Visual inspection | 1200 px chart render, 160 dpi page crop | Pass — no overlap |
+| Validator | `bash scripts/validate-skills.sh` | Pass — no warning |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 0 drift, 80 files |
+
+**Not verified.**
+
+- No print proof at final size; the 3.9pt rail labels were judged from a raster, not paper.
+- The rail multiples are the current window's edges. The bars before 2026-11-24 were scored
+  against their own windows, so `32.5x` and `64.9x` do not describe those bars; the caption
+  says "in the current window", but no reader test checked that the distinction is understood.
+- The chart's own data remains interpolated between quarter-end anchors; this round changed its
+  labelling and did not re-verify the PE series.
+
+### Round 2026-12-01b — the equity case's price and revenue exhibits
+
+**Goal.** The two hand-drawn SVG exhibits in `examples/lens-v09-equity-research-nvda.html`
+were the last charts not held to the PE band's standard: small annotation text, a price
+chart whose date ticks repeated the event labels, and a revenue chart whose 0–100% axis
+stopped three-quarters of the way across the slot, leaving the right fifth empty. Recompose
+both without changing the figures.
+
+**What changed.**
+
+- Price Action (`build_examples_v09.py`): axis and value labels 9 → 10 units, event and date
+  labels 8 → 9, and `$225` moved to clear the `$240` gridline. The `Nov 17` and `Nov 23`
+  date ticks were dropped because the two event rules above them already carry those dates;
+  the ticks now read May 15, Oct 6, Nov 20, Nov 24.
+- Revenue Breakdown: the axis now runs 190 → 725 instead of 200 → 640, so the 0–100% scale
+  uses 535 of the 760-unit canvas rather than 440 and the bars fill the slot. Category and
+  value labels are 11 units, ticks 9; the gridlines moved from `#EFE6DF` to `#E4D8CE` with a
+  `#CDBBAE` zero line, because at print scale the old gridlines were nearly invisible.
+- Caption: the rounding residue is now stated — the four segments sum to 99.7%, not 100%.
+
+The price path stays 13 evenly spaced observations between the dated closes; the x-axis is a
+key-date and event axis, not a time-proportional scale. The caption names the six dated
+closes, and the chart was already labelled a path rather than a daily series.
+
+**Found by running.**
+
+- Both first-pass charts rendered correctly but the revenue axis occupied only 58% of the
+  canvas (`440/760`), which is why the exhibit read small on the page; measured from the SVG
+  geometry, not estimated.
+- At 200 dpi crops, the original 10-unit labels render at 6.5pt and the 8-unit ticks at
+  5.2pt in the 487pt text column; the new 11-unit labels render at 7.1pt and the 9-unit
+  ticks at 5.8pt. No label collision after the changes: the closest pair is `Nov 20` and the
+  `$155` label at different heights.
+- The first `$225` placement at font 10 crossed the `$240` gridline; the baseline moved from
+  68 to 71 so the text sits between gridline and marker.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — no warning |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 0 drift across 8 rules, 80 files |
+| Example render | `bash scripts/render-examples.sh` on the equity case | Pass — 4 A4 pages, PDF and PNG regenerated |
+| Visual inspection | 200 dpi crops of both charts and full pages 1–3 | Pass — no overlap; page flow unchanged |
+
+**Not verified.**
+
+- No print proof at final size; the label sizes were judged from a 200 dpi raster.
+- The price path's equal spacing between observations does not represent elapsed time, and
+  no reader test checked whether the key-date axis is read as proportional. A time-scaled
+  axis would compress the Nov 18–24 crash and rebound into the last 3% of the width.
+- The other five v0.9 cases regenerated to identical HTML but were not re-rendered; only the
+  equity case changed.
+
+### Round 2026-12-01 — the valuation-band exhibit redrawn as percentile bars
+
+**Goal.** The PE band exhibit was hard to read at report size: two callout boxes crossed the
+plotted line, the axis read `100.0% / 50.0% / 0.0%`, and an eight-point line carried the
+story in a thin stroke. Redraw it so the band position is legible in the typeset page
+without changing what T1 reads.
+
+**What changed.**
+
+- `tools/examples/build_folio_band.py`: the fixture is now a `bar-chart`, not a
+  `line-chart`. One bar per dated reading, a value label on every bar, precision 1 so the
+  current reading prints as 0.5% rather than 0%, and height 500.
+- The reference rules are labelled `P20 lower band` and `P80 upper band`, so the rails use
+  the case's own language instead of `P20` and `P80`.
+- The two overlapping callouts are gone, and with them the peak annotation; the KPI strip
+  and the caption carry the two multiples.
+- Caption rewritten for bars: "Eight dated PE(TTM) readings; each bar is the multiple's
+  percentile in its own trailing window".
+- `build_valuation_band_case.py`: the artifact cleanup glob was widened from
+  `line-chart-pe-band-*` to `*-pe-band-*`.
+- Docs corrected where they described a ten-sample, three-series line chart that the
+  fixture had not shipped: `AGENTS.md`, `README.md`, `README.zh-CN.md`,
+  `docs/valuation-band.md`, `docs/valuation-band.zh-CN.md`, and `tools/examples/README.md`.
+
+The y-axis stays the percentile, not the multiple. A linear PE axis has to hold the 2023
+peak at 214x and the 2026 value at 16.7x in one frame, which compresses the period the case
+is about into the bottom fifth; that is why the earlier line chart read as a squiggle. Bars
+were chosen over the line because the eight readings are snapshots, so a bar per reading
+shows each level without implying a continuous daily path.
+
+**Found by running.**
+
+- After the fixture kind changed, the cleanup glob still matched `line-chart-*`, and two
+  bar-chart SVGs accumulated in `examples/assets/folio/`. The directory held two artifacts
+  until the glob was widened; it now holds one.
+- A first attempt at twelve time-scale categories failed validation with `VQ108` text
+  overlap (four adjacent date labels). Eight categories validate.
+- `verify-drawing-host` still reports the smallest embedded text at 3.9pt, the documented
+  result of a 960-unit drawing in a 166mm slot, and still not a defect introduced here.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — no size warning |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 0 drift across 8 rules, 80 files |
+| Example render | `bash scripts/render-examples.sh` on the valuation case | Pass — 2 A4 pages, PDF and PNG regenerated |
+| Host fit | `verify-drawing-host` | OK, with the expected 3.9pt advisory |
+
+**Not verified.**
+
+- No print proof at final size. The 3.9pt tick text is a Folio canvas limit, judged
+  acceptable from a 200 dpi raster rather than from paper.
+- Bar spacing is ordinal: the eight readings are evenly spaced although the last two gaps
+  are 12 and 11 months. The labels carry the dates and the table carries the exact values;
+  no reader test was run.
+- The other six example cases were not re-rendered; only the valuation case changed.
+
 ### Round 2026-11-29c — market data feeds, point-in-time rules, and the absent-empty-unrecognized split
 
 **Goal.** Close the gap between "a vendor call returned something" and "the figure is

@@ -255,7 +255,7 @@ bash scripts/render-examples.sh examples/lens-*.html
 
 ### Valuation Band Guide
 
-The method, data format, command-line utility, and interpretation are documented in the [Valuation Band Guide](docs/valuation-band.md). The case is a Folio `line-chart` drawing; the local chart utility remains the dependency-free standalone fallback:
+The method, data format, command-line utility, and interpretation are documented in the [Valuation Band Guide](docs/valuation-band.md). The case is a Folio `bar-chart` drawing of the multiple's own percentile; the local chart utility remains the dependency-free standalone fallback:
 
 ```bash
 python3 scripts/pe_band_chart.py \

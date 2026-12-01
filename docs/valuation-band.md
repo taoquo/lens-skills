@@ -109,7 +109,7 @@ Open the SVG in a browser, or embed it in an HTML or PDF deliverable. The Figure
 
 The repository's worked case is typeset through Folio rather than this utility. Its HTML holds a
 `<figure data-folio-diagram-slot="pe-band">` slot, and Folio's `embed-drawing` fills it from the
-tracked `line-chart` fixture `examples/data/nvda-pe-band-folio.json`. That path adds the visible
+tracked `bar-chart` fixture `examples/data/nvda-pe-band-folio.json`. That path adds the visible
 accessible data table, the host-fit record, and the final-size text check. The dependency-free
 utility remains the standalone fallback and the source of the daily band table.
 
@@ -145,9 +145,9 @@ Use P16/P84 for a 68% central band, or state the realized coverage explicitly. P
 coverage, and treat the raw μ ± kσ band as a visual cross-check only. A log-PE band is the
 preferred cross-check.
 
-These flags apply to `scripts/pe_band_chart.py`. A Folio `line-chart` fixture fixes the canvas
-width at 960 and accepts a height of 400–720 in steps of 4; it also caps categories at 12 and
-series at 3. Section 9 explains how the case fits the band into that budget.
+These flags apply to `scripts/pe_band_chart.py`. A Folio chart fixture fixes the canvas width at
+960 and accepts a height of 400–720 in steps of 4; both the line and bar types also cap categories
+at 12 and series at 3. Section 9 explains how the case fits the band into that budget.
 
 ## 5. How the band is computed
 
@@ -310,12 +310,15 @@ Rules:
 - If the host cannot render a chart, output the table fallback with the same fields.
 - Never present the figure as a buy/sell signal, target price, or probability of reversion.
 
-The utility implements these elements for a standalone SVG. The NVIDIA case instead uses Folio's
-`line-chart` drawing at 960×460, embedded through a `data-folio-diagram-slot` host slot: ten
-quarterly samples from the daily series, three series (PE, P20, P80), and a current-median
-reference rule. The chart's y-axis starts at 0x, and the caption states that the band is
-descriptive and the denominator is peak-cycle earnings. `embed-drawing` generates the visible
-ten-row data table and the host-fit trace;
+The utility implements these elements for a standalone SVG. The NVIDIA case plots levels through
+Folio: one linear PE axis that holds the 2023 peak at 214x and the 2026 value at 16.7x flattens
+the period the case is about, so the exhibit starts at 2023-12, where the current 750-observation
+band begins. The tracked `bar-chart` fixture carries eight dated PE(TTM) bars, so the current
+16.7x is an ordinary bar rather than a callout; the lower and upper edges of the current window
+(32.5x and 64.9x) stay as dashed reference lines. A percentile bar at the 0.5th percentile would
+be too small to draw, which is why the bars carry the multiple. Bars, not a line, because the
+readings are snapshots: spacing is even, and the dates come from the labels.
+`embed-drawing` generates the visible eight-row data table and the host-fit trace;
 `scripts/pe_band_chart.py` remains the dependency-free fallback and writes the daily
 `date,pe,lower,middle,upper,percentile` table.
 
@@ -349,11 +352,10 @@ gain is not a re-rating. The label remains hold/watch because cash conversion an
 price, are the constraint.
 
 The case itself takes the Folio path. `examples/data/nvda-pe-band-folio.json` is the tracked
-`line-chart` fixture: ten quarterly samples from the daily series, three series (PE, P20 lower,
-P80 upper), a reference rule at the current median, and an annotation at the current point. The
-DSL cap is 12 categories and 3 series, which is why the case samples quarters rather than plotting
-1,410 daily points and why the rolling middle sits in the table and caption. The host slot is
-filled with:
+`bar-chart` fixture: eight dated PE(TTM) bars from 2023-12, a value label on each bar, and the
+current 750-observation window's `32.5x` lower and `64.9x` upper edges as dashed reference
+lines. The DSL cap is 12 categories and 3 series, which is why the case samples dates rather
+than plotting 1,410 daily points. The host slot is filled with:
 
 ```bash
 python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \

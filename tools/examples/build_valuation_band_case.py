@@ -225,7 +225,7 @@ def build_folio_and_embed() -> None:
     subprocess.run(["python3", str(ROOT / "tools" / "examples" / "build_folio_band.py")], check=True)
     artifact_dir = ROOT / "examples" / "assets" / "folio"
     artifact_dir.mkdir(parents=True, exist_ok=True)
-    for stale in artifact_dir.glob("line-chart-pe-band-*.svg"):
+    for stale in artifact_dir.glob("*-pe-band-*.svg"):
         stale.unlink()
     filled = CASE.with_suffix(".filled.html")
     subprocess.run(
@@ -245,13 +245,13 @@ def build_folio_and_embed() -> None:
             "--slot",
             "pe-band",
             "--caption",
-            "The percentile channel of the PE(TTM) band, on a time axis; each point compares "
-            "the multiple with its own trailing window of up to 750 observations. The dashed "
-            "lines are the 20th and 80th percentiles: the plotted readings sit above 80 at the "
-            "mid-2023 peak and below 20 from December 2024 onward. "
-            "Percentile is not a probability of reversion, and the denominator is peak-cycle "
-            "earnings, so the exhibit is descriptive and the aggregate read is capped at "
-            "reasonable.",
+            "Eight dated PE(TTM) levels from 2023-12 to 2026-11. The dashed lines are the "
+            "current 750-observation window's band edges — 32.5x at the 20th percentile and "
+            "64.9x at the 80th — so earlier bars are levels, not scored against today's edges. "
+            "On 2026-11-24 the multiple is 16.7x, below the lower edge and at the 0.5th "
+            "percentile. A band is not a probability of reversion, and the denominator is "
+            "peak-cycle earnings, so the exhibit is descriptive and the aggregate read is "
+            "capped at reasonable.",
             "--profile",
             "embed",
         ],
