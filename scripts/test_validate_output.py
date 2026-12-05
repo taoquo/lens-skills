@@ -1,0 +1,950 @@
+#!/usr/bin/env python3
+"""Tests for scripts/validate_output.py.
+
+One passing case and one failing case for every check id in the section 4.4
+checklist, the schema validator's own cases, the three fixtures, and the command
+line contract. Standard library only, no network, no files written outside a
+temporary directory.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
+ROOT = SCRIPTS.parent
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+import mini_schema  # noqa: E402
+import validate_output as vo  # noqa: E402
+
+CARDS = SCRIPTS / "fixtures" / "state_cards"
+OUTPUTS = SCRIPTS / "fixtures" / "outputs"
+FULL = "full-mode-full-profile"
+EVENT = "event-mode-condensed"
+GAP = "full-mode-gap-layer"
+REPO = vo.load_repo_inputs()
+
+
+def load_card(name):
+    return json.loads((CARDS / (name + ".json")).read_text(encoding="utf-8"))
+
+
+def load_output(name):
+    return (OUTPUTS / (name + ".md")).read_text(encoding="utf-8")
+
+
+class CheckCase(unittest.TestCase):
+    """Helpers shared by the per-check test classes."""
+
+    def results(self, card, text, skill=None):
+        return vo.run_checks(card, text, skill=skill, repo=REPO)
+
+    def result_for(self, check_id, card, text, skill=None):
+        for result in self.results(card, text, skill=skill):
+            if result.id == check_id:
+                return result
+        self.fail("the run produced no result for " + check_id)
+
+    def assertPasses(self, check_id, card, text, skill=None):
+        result = self.result_for(check_id, card, text, skill=skill)
+        self.assertTrue(result.ok, check_id + " failed: " + result.message)
+
+    def assertFails(self, check_id, card, text, skill=None):
+        result = self.result_for(check_id, card, text, skill=skill)
+        self.assertFalse(result.ok, check_id + " passed when it should have failed")
+        self.assertTrue(result.message, check_id + " failed without a message")
+
+    def full(self):
+        return load_card(FULL), load_output(FULL)
+
+    def event(self):
+        return load_card(EVENT), load_output(EVENT)
+
+    def gap(self):
+        return load_card(GAP), load_output(GAP)
+
+
+class FixtureTests(CheckCase):
+    def test_every_check_id_is_registered_once(self):
+        self.assertEqual(len(vo.CHECK_IDS), 42)
+        self.assertEqual(len(set(vo.CHECK_IDS)), 42)
+
+    def test_full_mode_fixture_passes_every_check(self):
+        card, text = self.full()
+        failures = [result.line() for result in self.results(card, text) if not result.ok]
+        self.assertEqual(failures, [])
+
+    def test_event_mode_fixture_passes_every_check(self):
+        card, text = self.event()
+        failures = [result.line() for result in self.results(card, text) if not result.ok]
+        self.assertEqual(failures, [])
+
+    def test_gap_fixture_passes_every_check(self):
+        card, text = self.gap()
+        failures = [result.line() for result in self.results(card, text) if not result.ok]
+        self.assertEqual(failures, [])
+
+    def test_every_check_reports_exactly_one_result(self):
+        card, text = self.full()
+        ids = [result.id for result in self.results(card, text)]
+        self.assertEqual(ids.count("S1"), 1)
+        self.assertEqual(sorted(set(ids) - {"SCHEMA"}), sorted(vo.CHECK_IDS))
+
+    def test_a_broken_card_never_crashes_a_check(self):
+        results = vo.run_checks("not a card", "no output", repo=REPO)
+        self.assertTrue(any(result.id == "SCHEMA" and not result.ok for result in results))
+        self.assertEqual(len([r for r in results if r.id != "SCHEMA"]), 42)
+
+
+class SchemaValidatorTests(unittest.TestCase):
+    """The shared subset validator, exercised keyword by keyword."""
+
+    def validate(self, schema, instance):
+        return mini_schema.validate(instance, mini_schema.load_schema_from_dict(schema))
+
+    def test_type_passes(self):
+        self.assertEqual(self.validate({"type": "string"}, "abc"), [])
+
+    def test_type_fails(self):
+        self.assertTrue(self.validate({"type": "string"}, 3))
+
+    def test_type_array_passes(self):
+        self.assertEqual(self.validate({"type": ["string", "null"]}, None), [])
+
+    def test_type_array_fails(self):
+        self.assertTrue(self.validate({"type": ["string", "null"]}, 3))
+
+    def test_integer_rejects_a_boolean(self):
+        self.assertTrue(self.validate({"type": "integer"}, True))
+
+    def test_enum_passes(self):
+        self.assertEqual(self.validate({"enum": ["a", "b"]}, "b"), [])
+
+    def test_enum_fails(self):
+        self.assertTrue(self.validate({"enum": ["a", "b"]}, "c"))
+
+    def test_const_passes(self):
+        self.assertEqual(self.validate({"const": 1}, 1), [])
+
+    def test_const_fails(self):
+        self.assertTrue(self.validate({"const": 1}, 2))
+
+    def test_const_keeps_true_and_one_apart(self):
+        self.assertTrue(self.validate({"const": 1}, True))
+
+    def test_required_passes(self):
+        self.assertEqual(self.validate({"required": ["a"]}, {"a": 1}), [])
+
+    def test_required_fails(self):
+        self.assertTrue(self.validate({"required": ["a"]}, {"b": 1}))
+
+    def test_properties_pass(self):
+        schema = {"properties": {"a": {"type": "string"}}}
+        self.assertEqual(self.validate(schema, {"a": "x"}), [])
+
+    def test_properties_fail(self):
+        schema = {"properties": {"a": {"type": "string"}}}
+        self.assertTrue(self.validate(schema, {"a": 1}))
+
+    def test_additional_properties_false_passes(self):
+        schema = {"properties": {"a": {}}, "additionalProperties": False}
+        self.assertEqual(self.validate(schema, {"a": 1}), [])
+
+    def test_additional_properties_false_fails(self):
+        schema = {"properties": {"a": {}}, "additionalProperties": False}
+        self.assertTrue(self.validate(schema, {"a": 1, "b": 2}))
+
+    def test_items_pass(self):
+        schema = {"type": "array", "items": {"type": "string"}}
+        self.assertEqual(self.validate(schema, ["a", "b"]), [])
+
+    def test_items_fail(self):
+        schema = {"type": "array", "items": {"type": "string"}}
+        self.assertTrue(self.validate(schema, ["a", 2]))
+
+    def test_min_items_pass(self):
+        self.assertEqual(self.validate({"type": "array", "minItems": 2}, [1, 2]), [])
+
+    def test_min_items_fail(self):
+        self.assertTrue(self.validate({"type": "array", "minItems": 2}, [1]))
+
+    def test_max_items_pass(self):
+        self.assertEqual(self.validate({"type": "array", "maxItems": 2}, [1, 2]), [])
+
+    def test_max_items_fail(self):
+        self.assertTrue(self.validate({"type": "array", "maxItems": 2}, [1, 2, 3]))
+
+    def test_pattern_passes(self):
+        self.assertEqual(self.validate({"pattern": "^S\\d+$"}, "S12"), [])
+
+    def test_pattern_fails(self):
+        self.assertTrue(self.validate({"pattern": "^S\\d+$"}, "S12x"))
+
+    def test_minimum_passes(self):
+        self.assertEqual(self.validate({"type": "integer", "minimum": 1}, 1), [])
+
+    def test_minimum_fails(self):
+        self.assertTrue(self.validate({"type": "integer", "minimum": 1}, 0))
+
+    def test_min_length_passes(self):
+        self.assertEqual(self.validate({"type": "string", "minLength": 1}, "x"), [])
+
+    def test_min_length_fails(self):
+        self.assertTrue(self.validate({"type": "string", "minLength": 1}, ""))
+
+    def test_local_ref_passes(self):
+        schema = {
+            "$defs": {"date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}},
+            "properties": {"as_of": {"$ref": "#/$defs/date"}},
+        }
+        self.assertEqual(self.validate(schema, {"as_of": "2026-11-24"}), [])
+
+    def test_local_ref_fails(self):
+        schema = {
+            "$defs": {"date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}},
+            "properties": {"as_of": {"$ref": "#/$defs/date"}},
+        }
+        self.assertTrue(self.validate(schema, {"as_of": "24 November"}))
+
+    def test_unsupported_keyword_is_refused(self):
+        with self.assertRaises(mini_schema.UnsupportedSchema):
+            mini_schema.load_schema_from_dict({"type": "string", "allOf": []})
+
+    def test_the_shipped_schema_loads(self):
+        self.assertIsInstance(REPO.schema, dict)
+        self.assertIn("$defs", REPO.schema)
+
+    def test_the_shipped_schema_accepts_a_fixture(self):
+        self.assertEqual(mini_schema.validate(load_card(FULL), REPO.schema), [])
+
+    def test_the_shipped_schema_rejects_a_missing_label(self):
+        card = load_card(FULL)
+        del card["label"]
+        errors = mini_schema.validate(card, REPO.schema)
+        self.assertTrue(any("label" in message for message in errors))
+
+
+class SchemaResultTests(CheckCase):
+    """How the tool reports schema errors."""
+
+    def test_a_schema_error_becomes_a_fail_line(self):
+        card, text = self.full()
+        del card["label"]
+        failures = [result for result in self.results(card, text) if not result.ok]
+        schema_failures = [result for result in failures if result.id == "SCHEMA"]
+        self.assertTrue(schema_failures)
+        self.assertTrue(schema_failures[0].line().startswith("FAIL [SCHEMA] "))
+
+    def test_a_valid_card_reports_no_schema_error(self):
+        card, text = self.full()
+        self.assertEqual([r for r in self.results(card, text) if r.id == "SCHEMA"], [])
+
+
+class StructureTests(CheckCase):
+    def test_s1_passes(self):
+        card, text = self.full()
+        self.assertPasses("S1", card, text)
+
+    def test_s1_fails_when_a_block_is_missing(self):
+        card, text = self.full()
+        self.assertFails("S1", card, text.replace("## Decision Impact", "## Impact"))
+
+    def test_s1_fails_when_the_blocks_are_out_of_order(self):
+        card, text = self.full()
+        self.assertFails("S1", card, "## Evidence Sources\n\nduplicate\n\n" + text)
+
+    def test_s1_accepts_an_html_output_with_a_footer(self):
+        card, _ = self.full()
+        blocks = [
+            ("Red Flags", "none confirmed"),
+            ("Decision Impact", "hold"),
+            ("What Would Change The View", "two triggers"),
+            ("Data Freshness", "four rows"),
+        ]
+        body = "".join("<h2>" + title + "</h2><p>" + text + "</p>" for title, text in blocks)
+        html = (
+            "<html><body>"
+            + body
+            + "<footer><p>Evidence Sources: S1</p><p>Disclaimer "
+            + vo.DISCLAIMER
+            + "</p></footer></body></html>"
+        )
+        self.assertPasses("S1", card, html)
+
+    def test_s2_passes(self):
+        card, text = self.full()
+        self.assertPasses("S2", card, text)
+
+    def test_s2_fails(self):
+        card, text = self.full()
+        self.assertFails("S2", card, text.replace(vo.DISCLAIMER, "Not investment advice."))
+
+    def test_s3_passes_with_a_score_summary(self):
+        card, text = self.full()
+        self.assertPasses("S3", card, text)
+
+    def test_s3_passes_without_any_score_column(self):
+        card, text = self.gap()
+        self.assertPasses("S3", card, text)
+
+    def test_s3_fails_when_the_heading_is_renamed(self):
+        card, text = self.full()
+        self.assertFails("S3", card, text.replace("## Score Summary", "## Score Table"))
+
+    def test_s4_passes_for_a_condensed_output(self):
+        card, text = self.event()
+        self.assertPasses("S4", card, text)
+
+    def test_s4_fails_when_the_wacc_line_is_missing(self):
+        card, text = self.event()
+        lines = [line for line in text.splitlines() if not line.startswith("WACC components:")]
+        self.assertFails("S4", card, "\n".join(lines))
+
+    def test_s4_fails_when_the_source_pool_table_is_missing(self):
+        card, text = self.event()
+        self.assertFails("S4", card, text.replace("| ID | Tier | Publisher | Locator | Used in |", "| Source |"))
+
+    def test_s4_is_not_applied_to_a_full_profile(self):
+        card, text = self.full()
+        self.assertPasses("S4", card, text.replace("## Core Figure Check", "## Figures"))
+
+
+class LabelTests(CheckCase):
+    def test_l1_passes(self):
+        card, text = self.full()
+        self.assertPasses("L1", card, text)
+
+    def test_l1_fails_on_a_stance_outside_the_vocabulary(self):
+        card, text = self.full()
+        card["label"]["stance"] = "buy"
+        self.assertFails("L1", card, text)
+
+    def test_l1_fails_on_a_short_flag_outside_the_vocabulary(self):
+        card, text = self.full()
+        card["label"]["short"] = "short watch"
+        self.assertFails("L1", card, text)
+
+    def test_l2_passes(self):
+        card, text = self.full()
+        self.assertPasses("L2", card, text)
+
+    def test_l2_fails_on_g1(self):
+        card, text = self.full()
+        card["label"]["stance"] = "add-candidate"
+        card["label"]["conviction"] = "low"
+        self.assertFails("L2", card, text)
+
+    def test_l2_fails_on_g2(self):
+        card, text = self.full()
+        card["label"]["evidence"] = "gap"
+        self.assertFails("L2", card, text)
+
+    def test_l2_fails_on_g3(self):
+        card, text = self.full()
+        card["label"]["short"] = "short-candidate"
+        self.assertFails("L2", card, text)
+
+    def test_l2_fails_on_g6(self):
+        card, text = self.event()
+        card["label"]["review_due"] = "2026-12-24"
+        self.assertFails("L2", card, text)
+
+    def test_l2_passes_for_an_event_dated_label(self):
+        card, text = self.event()
+        self.assertPasses("L2", card, text)
+
+    def test_l3_passes(self):
+        card, text = self.full()
+        self.assertPasses("L3", card, text)
+
+    def test_l3_fails_on_an_unknown_chain_row(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "CC-99"
+        self.assertFails("L3", card, text)
+
+    def test_l3_fails_when_a_test_id_has_no_valuation_object(self):
+        card, text = self.gap()
+        card["label"]["binding_constraint"] = "T2"
+        self.assertFails("L3", card, text)
+
+    def test_l3_fails_when_a_red_flag_is_not_in_the_output(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "RED-FLAG:funding stress"
+        self.assertFails("L3", card, text)
+
+    def test_l3_passes_for_a_gap_binding_constraint(self):
+        card, text = self.gap()
+        self.assertPasses("L3", card, text)
+
+    def test_l4_passes(self):
+        card, text = self.full()
+        self.assertPasses("L4", card, text)
+
+    def test_l4_fails_on_a_violated_bound(self):
+        card, text = self.full()
+        card["bounds"].append({"rule": "CC-01", "bound": "stance<=avoid", "from_layer": "regime"})
+        self.assertFails("L4", card, text)
+
+    def test_l4_fails_when_a_layer_bound_is_not_in_the_top_level(self):
+        card, text = self.full()
+        card["layers"]["valuation"]["bounds"] = ["conviction<=low"]
+        self.assertFails("L4", card, text)
+
+    def test_l4_fails_on_an_unenforceable_contingency_bound(self):
+        card, text = self.event()
+        card["bounds"].append(
+            {"rule": "CC-05", "bound": "contingency<=event-dated", "from_layer": "catalyst"}
+        )
+        self.assertFails("L4", card, text)
+
+    def test_l5_passes(self):
+        card, text = self.full()
+        self.assertPasses("L5", card, text)
+
+    def test_l5_fails_when_the_label_is_stronger_than_the_weakest_layer(self):
+        card, text = self.full()
+        card["label"]["evidence"] = "complete"
+        self.assertFails("L5", card, text)
+
+    def test_l5_fails_when_every_layer_is_skipped(self):
+        card, text = self.full()
+        for layer in card["layers"].values():
+            layer["status"] = "skipped"
+        self.assertFails("L5", card, text)
+
+    def test_l6_passes(self):
+        card, text = self.full()
+        self.assertPasses("L6", card, text)
+
+    def test_l6_fails(self):
+        card, text = self.full()
+        card["label"]["review_due"] = "2026-01-01"
+        self.assertFails("L6", card, text)
+
+    def test_l7_passes(self):
+        card, text = self.full()
+        self.assertPasses("L7", card, text)
+
+    def test_l7_fails(self):
+        card, text = self.full()
+        card["label"]["horizon_days"] = 0
+        self.assertFails("L7", card, text)
+
+    def test_l8_passes_when_no_trigger_applies(self):
+        card, text = self.full()
+        self.assertPasses("L8", card, text)
+
+    def test_l8_passes_for_an_event_dated_label(self):
+        card, text = self.event()
+        self.assertPasses("L8", card, text)
+
+    def test_l8_fails_when_the_red_team_did_not_run(self):
+        card, text = self.full()
+        card["label"]["stance"] = "trim-review"
+        self.assertFails("L8", card, text)
+
+    def test_l8_fails_when_the_answer_is_empty(self):
+        card, text = self.event()
+        card["review"]["red_team"]["answer"] = "  "
+        self.assertFails("L8", card, text)
+
+
+class EvidenceTests(CheckCase):
+    def test_e1_passes(self):
+        card, text = self.full()
+        self.assertPasses("E1", card, text)
+
+    def test_e1_fails(self):
+        card, text = self.full()
+        card["core_figures"][0]["source_ids"] = []
+        self.assertFails("E1", card, text)
+
+    def test_e2_passes(self):
+        card, text = self.full()
+        self.assertPasses("E2", card, text)
+
+    def test_e2_fails_on_an_unresolved_card_reference(self):
+        card, text = self.full()
+        card["layers"]["regime"]["source_ids"] = ["S9"]
+        self.assertFails("E2", card, text)
+
+    def test_e2_fails_on_an_unresolved_output_citation(self):
+        card, text = self.full()
+        self.assertFails("E2", card, text + "\nThe claim rests on S9.\n")
+
+    def test_e3_passes(self):
+        card, text = self.full()
+        self.assertPasses("E3", card, text)
+
+    def test_e3_fails(self):
+        card, text = self.full()
+        card["source_pool"][0]["locator"] = ""
+        self.assertFails("E3", card, text)
+
+    def test_e4_passes(self):
+        card, text = self.full()
+        self.assertPasses("E4", card, text)
+
+    def test_e4_fails_without_a_tier_one_or_two_source(self):
+        card, text = self.full()
+        figure = card["core_figures"][0]
+        figure["treatment"] = "Use"
+        figure["provenance"] = "reported"
+        figure["source_ids"] = ["S2"]
+        self.assertFails("E4", card, text)
+
+    def test_e4_passes_for_an_estimated_figure_with_a_method(self):
+        card, text = self.full()
+        figure = card["core_figures"][0]
+        figure["treatment"] = "Use"
+        figure["provenance"] = "estimated"
+        figure["source_ids"] = ["S2"]
+        self.assertPasses("E4", card, text)
+
+    def test_e5_passes(self):
+        card, text = self.full()
+        self.assertPasses("E5", card, text)
+
+    def test_e5_fails_on_a_duplicate_locator(self):
+        card, text = self.full()
+        duplicate = copy.deepcopy(card["source_pool"][0])
+        duplicate["id"] = "S7"
+        card["source_pool"].append(duplicate)
+        self.assertFails("E5", card, text)
+
+    def test_e6_passes(self):
+        card, text = self.full()
+        self.assertPasses("E6", card, text)
+
+    def test_e6_fails(self):
+        card, text = self.full()
+        card["freshness"][0]["freshness"] = "fresh"
+        self.assertFails("E6", card, text)
+
+    def test_e7_passes(self):
+        card, text = self.full()
+        self.assertPasses("E7", card, text)
+
+    def test_e7_fails(self):
+        card, text = self.full()
+        card["freshness"][0]["provenance"] = "guessed"
+        self.assertFails("E7", card, text)
+
+    def test_e8_passes(self):
+        card, text = self.full()
+        self.assertPasses("E8", card, text)
+
+    def test_e8_fails_on_an_illustrative_row_graded_fresh(self):
+        card, text = self.full()
+        card["freshness"][3]["freshness"] = "Fresh"
+        self.assertFails("E8", card, text)
+
+    def test_e8_fails_without_the_banner(self):
+        card, text = self.full()
+        self.assertFails("E8", card, text.replace("Illustrative fixture", "Fixture"))
+
+
+class DataTests(CheckCase):
+    def test_d1_passes(self):
+        card, text = self.full()
+        self.assertPasses("D1", card, text)
+
+    def test_d1_fails_without_a_publication_or_event_date(self):
+        card, text = self.full()
+        card["freshness"][0]["published_at"] = None
+        self.assertFails("D1", card, text)
+
+    def test_d1_fails_without_a_retrieved_at(self):
+        card, text = self.full()
+        card["freshness"][0]["retrieved_at"] = None
+        self.assertFails("D1", card, text)
+
+    def test_d1_allows_an_undated_row_without_as_of(self):
+        card, text = self.full()
+        self.assertPasses("D1", card, text)
+
+    def test_d2_passes(self):
+        card, text = self.full()
+        self.assertPasses("D2", card, text)
+
+    def test_d2_fails_when_the_treatment_column_is_renamed(self):
+        card, text = self.full()
+        self.assertFails(
+            "D2", card, text.replace("| Cross-check | Treatment |", "| Cross-check | Note |")
+        )
+
+    def test_d2_reads_an_html_table(self):
+        card, _ = self.full()
+        html = (
+            "<html><body><table>"
+            "<tr><th>Metric</th><th>Cross-check</th><th>Treatment</th></tr>"
+            "<tr><td>TTM diluted EPS</td><td>four quarters sum to 4.10</td><td>Use with caveat</td></tr>"
+            "</table></body></html>"
+        )
+        self.assertPasses("D2", card, html)
+
+    def test_d2_fails_on_an_html_table_without_the_columns(self):
+        card, _ = self.full()
+        html = (
+            "<html><body><table>"
+            "<tr><th>Metric</th><th>Cross-check</th></tr>"
+            "<tr><td>TTM diluted EPS</td><td>four quarters sum to 4.10</td></tr>"
+            "</table></body></html>"
+        )
+        self.assertFails("D2", card, html)
+
+    def test_d3_passes(self):
+        card, text = self.full()
+        self.assertPasses("D3", card, text)
+
+    def test_d3_fails(self):
+        card, text = self.full()
+        card["core_figures"][0]["treatment"] = "Maybe"
+        self.assertFails("D3", card, text)
+
+    def test_d4_passes(self):
+        card, text = self.full()
+        self.assertPasses("D4", card, text)
+
+    def test_d4_fails_when_the_output_does_not_state_the_consensus_date(self):
+        card, text = self.full()
+        self.assertFails("D4", card, text.replace("2026-11-18", "2026-11-17"))
+
+    def test_d4_fails_without_contributors(self):
+        card, text = self.full()
+        del card["core_figures"][0]["consensus"]["contributors"]
+        self.assertFails("D4", card, text)
+
+    def test_d5_passes(self):
+        card, text = self.full()
+        self.assertPasses("D5", card, text)
+
+    def test_d5_fails_on_a_scale_anomaly(self):
+        card, text = self.full()
+        figure = card["core_figures"][0]
+        figure["treatment"] = "Use"
+        figure["cross_check_value"] = 41.0
+        self.assertFails("D5", card, text)
+
+    def test_d5_passes_when_the_treatment_caveats_the_anomaly(self):
+        card, text = self.full()
+        card["core_figures"][0]["cross_check_value"] = 41.0
+        self.assertPasses("D5", card, text)
+
+
+class TriggerTests(CheckCase):
+    def test_t1_passes(self):
+        card, text = self.full()
+        self.assertPasses("T1", card, text)
+
+    def test_t1_fails_with_one_trigger(self):
+        card, text = self.full()
+        card["triggers"] = card["triggers"][:1]
+        self.assertFails("T1", card, text)
+
+    def test_t2_passes(self):
+        card, text = self.full()
+        self.assertPasses("T2", card, text)
+
+    def test_t2_fails(self):
+        card, text = self.full()
+        card["triggers"][0]["window"] = ""
+        self.assertFails("T2", card, text)
+
+    def test_t3_passes(self):
+        card, text = self.full()
+        self.assertPasses("T3", card, text)
+
+    def test_t3_fails_when_no_trigger_tests_the_binding_constraint(self):
+        card, text = self.full()
+        for trigger in card["triggers"]:
+            trigger["tests"] = trigger["tests"].replace("CC-13", "CC-12")
+        self.assertFails("T3", card, text)
+
+    def test_t4_passes(self):
+        card, text = self.full()
+        self.assertPasses("T4", card, text)
+
+    def test_t4_fails(self):
+        card, text = self.full()
+        card["triggers"][0]["direction"] = "sideways"
+        self.assertFails("T4", card, text)
+
+
+class ValuationTests(CheckCase):
+    def test_v1_passes(self):
+        card, text = self.full()
+        self.assertPasses("V1", card, text)
+
+    def test_v1_fails(self):
+        card, text = self.full()
+        card["valuation"]["tests"]["T1"]["status"] = "full"
+        self.assertFails("V1", card, text)
+
+    def test_v2_passes(self):
+        card, text = self.full()
+        self.assertPasses("V2", card, text)
+
+    def test_v2_fails_for_two_full_tests_that_support_an_action_stance(self):
+        card, text = self.full()
+        card["valuation"]["supports_action_stance"] = True
+        self.assertFails("V2", card, text)
+
+    def test_v2_fails_for_three_full_tests_with_high_conviction(self):
+        card, text = self.full()
+        card["valuation"]["tests"]["T2"]["status"] = "Full"
+        card["label"]["conviction"] = "high"
+        self.assertFails("V2", card, text)
+
+    def test_v2_fails_for_one_full_test_that_is_not_not_solvable(self):
+        card, text = self.full()
+        for name in ("T1", "T3"):
+            card["valuation"]["tests"][name]["status"] = "Partial"
+        self.assertFails("V2", card, text)
+
+    def test_v2_fails_for_four_full_tests_that_are_not_solvable(self):
+        card, text = self.full()
+        card["valuation"]["aggregate_read"] = "not solvable"
+        card["valuation"]["evidence"] = "gap"
+        self.assertFails("V2", card, text)
+
+    def test_v2_fails_for_a_not_solvable_read_without_gap_evidence(self):
+        card, text = self.full()
+        card["valuation"]["aggregate_read"] = "not solvable"
+        self.assertFails("V2", card, text)
+
+    def test_v3_passes(self):
+        card, text = self.full()
+        self.assertPasses("V3", card, text)
+
+    def test_v3_fails(self):
+        card, text = self.full()
+        card["valuation"]["wacc"] = None
+        self.assertFails("V3", card, text)
+
+    def test_v4_passes(self):
+        card, text = self.event()
+        self.assertPasses("V4", card, text)
+
+    def test_v4_fails_without_a_real_yield_series(self):
+        card, text = self.full()
+        card["valuation"]["tests"]["T2"]["status"] = "Full"
+        self.assertFails("V4", card, text)
+
+    def test_v4_fails_on_a_short_series(self):
+        card, text = self.event()
+        card["valuation"]["real_yield"]["observations"] = 120
+        self.assertFails("V4", card, text)
+
+    def test_v4_fails_on_a_currency_mismatch(self):
+        card, text = self.event()
+        card["valuation"]["real_yield"]["currency"] = "EUR"
+        self.assertFails("V4", card, text)
+
+    def test_v5_passes_for_a_clean_cheap_read(self):
+        card, text = self.full()
+        card["valuation"]["level_wording"] = "cheap"
+        self.assertPasses("V5", card, text)
+
+    def test_v5_fails_for_cheap_on_an_unverified_denominator(self):
+        card, text = self.full()
+        card["valuation"]["level_wording"] = "cheap"
+        card["valuation"]["denominator"]["grade"] = "Unverified"
+        self.assertFails("V5", card, text)
+
+    def test_v5_fails_for_cheap_on_peak_cycle_earnings(self):
+        card, text = self.full()
+        card["valuation"]["level_wording"] = "cheap"
+        card["valuation"]["denominator"]["cycle_position"] = "peak"
+        self.assertFails("V5", card, text)
+
+    def test_v5_fails_for_expensive_on_trough_cycle_earnings(self):
+        card, text = self.full()
+        card["valuation"]["level_wording"] = "expensive"
+        card["valuation"]["denominator"]["cycle_position"] = "trough"
+        self.assertFails("V5", card, text)
+
+    def test_v6_passes(self):
+        card, text = self.full()
+        self.assertPasses("V6", card, text)
+
+    def test_v6_fails(self):
+        card, text = self.full()
+        card["valuation"]["denominator"]["grade"] = "clean"
+        self.assertFails("V6", card, text)
+
+    def test_v7_passes(self):
+        card, text = self.event()
+        self.assertPasses("V7", card, text)
+
+    def test_v7_fails_without_a_bridge_summary(self):
+        card, text = self.full()
+        card["valuation"]["denominator"]["grade"] = "Watch"
+        self.assertFails("V7", card, text)
+
+    def test_v8_passes(self):
+        card, text = self.full()
+        self.assertPasses("V8", card, text)
+
+    def test_v8_fails(self):
+        card, text = self.full()
+        card["valuation"]["band"] = None
+        self.assertFails("V8", card, text)
+
+    def test_the_v_group_passes_without_a_valuation_object(self):
+        card, text = self.gap()
+        for check_id in ("V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8"):
+            self.assertPasses(check_id, card, text)
+
+
+class ChainTests(CheckCase):
+    def test_c1_passes(self):
+        card, text = self.full()
+        self.assertPasses("C1", card, text)
+
+    def test_c1_fails(self):
+        card, text = self.full()
+        card["mode"] = "swing"
+        self.assertFails("C1", card, text)
+
+    def test_c2_passes(self):
+        card, text = self.full()
+        self.assertPasses("C2", card, text)
+
+    def test_c2_fails_when_a_required_layer_is_skipped(self):
+        card, text = self.full()
+        card["layers"]["catalyst"]["status"] = "skipped"
+        self.assertFails("C2", card, text)
+
+    def test_c2_passes_for_quick_mode_with_the_owning_skill(self):
+        card, text = self.full()
+        card["mode"] = "quick"
+        for name, layer in card["layers"].items():
+            layer["status"] = "skipped" if name != "company" else "complete"
+        self.assertPasses("C2", card, text, skill="equity-research")
+
+    def test_c2_fails_for_quick_mode_with_the_wrong_skill(self):
+        card, text = self.full()
+        card["mode"] = "quick"
+        for name, layer in card["layers"].items():
+            layer["status"] = "skipped" if name != "company" else "complete"
+        self.assertFails("C2", card, text, skill="market-regime-monitor")
+
+    def test_c2_passes_for_quick_mode_without_a_skill(self):
+        card, text = self.full()
+        card["mode"] = "quick"
+        for name, layer in card["layers"].items():
+            layer["status"] = "skipped" if name != "company" else "complete"
+        self.assertPasses("C2", card, text)
+
+    def test_c2_fails_for_quick_mode_when_every_layer_is_skipped(self):
+        card, text = self.full()
+        card["mode"] = "quick"
+        for layer in card["layers"].values():
+            layer["status"] = "skipped"
+        self.assertFails("C2", card, text)
+
+    def test_c3_passes_for_a_gap_layer(self):
+        card, text = self.gap()
+        self.assertPasses("C3", card, text)
+
+    def test_c3_fails_when_the_label_is_stronger_than_the_gap(self):
+        card, text = self.full()
+        card["layers"]["sector"]["status"] = "gap"
+        self.assertFails("C3", card, text)
+
+    def test_c4_passes(self):
+        card, text = self.full()
+        self.assertPasses("C4", card, text)
+
+    def test_c4_fails(self):
+        card, text = self.full()
+        card["layers"]["portfolio"]["read"] = "risk-concentrated"
+        self.assertFails("C4", card, text)
+
+    def test_c5_passes(self):
+        card, text = self.full()
+        self.assertPasses("C5", card, text)
+
+    def test_c5_fails(self):
+        card, text = self.full()
+        card["layers"]["trade_plan"]["read"] = "tradable setup"
+        self.assertFails("C5", card, text)
+
+
+class CommandLineTests(unittest.TestCase):
+    def run_tool(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "validate_output.py"), *args],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_a_fixture_exits_zero(self):
+        result = self.run_tool(
+            str(CARDS / (FULL + ".json")), str(OUTPUTS / (FULL + ".md"))
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("0 failed of 42 checks", result.stdout)
+
+    def test_a_failing_card_exits_one_with_one_line_per_check(self):
+        card = load_card(FULL)
+        card["label"]["stance"] = "buy"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "card.json"
+            path.write_text(json.dumps(card), encoding="utf-8")
+            result = self.run_tool(str(path), str(OUTPUTS / (FULL + ".md")))
+        self.assertEqual(result.returncode, 1)
+        failures = [line for line in result.stdout.splitlines() if line.startswith("FAIL [")]
+        self.assertTrue(any(line.startswith("FAIL [L1] ") for line in failures))
+        identifiers = [line.split("]")[0] for line in failures]
+        self.assertEqual(len(identifiers), len(set(identifiers)), "one line per failed check")
+
+    def test_an_unreadable_card_exits_two(self):
+        result = self.run_tool(str(CARDS / "missing.json"), str(OUTPUTS / (FULL + ".md")))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("ERROR", result.stderr)
+
+    def test_an_unparseable_card_exits_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "card.json"
+            path.write_text("{not json", encoding="utf-8")
+            result = self.run_tool(str(path), str(OUTPUTS / (FULL + ".md")))
+        self.assertEqual(result.returncode, 2)
+
+    def test_an_unreadable_output_exits_two(self):
+        result = self.run_tool(str(CARDS / (FULL + ".json")), str(OUTPUTS / "missing.md"))
+        self.assertEqual(result.returncode, 2)
+
+    def test_the_json_report_carries_every_result(self):
+        result = self.run_tool(
+            "--json", str(CARDS / (EVENT + ".json")), str(OUTPUTS / (EVENT + ".md"))
+        )
+        self.assertEqual(result.returncode, 0)
+        report = json.loads(result.stdout)
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["exit_code"], 0)
+        self.assertEqual(report["checks"], 42)
+        self.assertEqual(report["failed"], [])
+        self.assertEqual(len(report["results"]), 42)
+
+    def test_an_unknown_skill_exits_two(self):
+        result = self.run_tool(
+            "--skill",
+            "not-a-skill",
+            str(CARDS / (FULL + ".json")),
+            str(OUTPUTS / (FULL + ".md")),
+        )
+        self.assertEqual(result.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

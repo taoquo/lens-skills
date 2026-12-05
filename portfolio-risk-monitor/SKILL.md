@@ -49,6 +49,7 @@ Read only the references needed:
 - For rebalance watch signals, the bounds this skill adds, and research follow-up workflow, read `references/rebalance-watch.md`.
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For the research log, review cadence, and calibration, read `../references/calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For shared refinancing windows, covenant sensitivity, and funding-driven correlation, read `../references/credit-and-cross-asset.md`.
 - For whether a hedge or short leg actually offsets a long, and for gross versus net exposure, read `../references/short-and-relative-value.md`.

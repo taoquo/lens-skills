@@ -72,10 +72,7 @@
         "A",
         "B",
         "C",
-        "D",
-        "attractive",
-        "reasonable",
-        "rich"
+        "D"
       ]
     },
     {
@@ -169,6 +166,9 @@
     "post-event-review",
     "post-trade-review",
     "prior-call-review",
-    "rebalance-watch"
+    "rebalance-watch",
+    "Full",
+    "Partial",
+    "Missing"
   ]
 }

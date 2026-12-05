@@ -1,0 +1,671 @@
+#!/usr/bin/env python3
+"""Tests for scripts/check_consistency.py. Standard library only, no network.
+
+Every rule runs against a minimal temporary tree built from a dict of relative path ->
+text, with the checker's module-level ROOT patched to it, so nothing is written into the
+repository. Each new rule has one fixture that makes it fire and one clean fixture, the
+three changes to the existing rules have their own cases, and one test asserts that the
+real repository is clean.
+
+`validate_skills.check_state_card_schema` is covered at the end.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+SCRIPTS = Path(__file__).resolve().parent
+ROOT = SCRIPTS.parent
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+import check_consistency as cc  # noqa: E402
+import validate_skills as vs  # noqa: E402
+
+VOCABULARY = {
+    "version": 1,
+    "label": {
+        "stance": ["add-candidate", "hold", "trim-review", "exit-review", "avoid"],
+        "evidence": ["complete", "partial", "gap"],
+    },
+    "retired_labels": [
+        "high-priority watch",
+        "add-candidate watch",
+        "hold/watch",
+        "monitor closely",
+        "event watch",
+        "evidence-gap",
+    ],
+    "layers": [
+        {"layer": "Company", "producer": "equity-research", "reads": ["A", "B"]},
+        {
+            "layer": "Catalyst",
+            "producer": "catalyst-event-monitor",
+            "reads": ["priority catalyst"],
+        },
+        {
+            "layer": "Trade plan",
+            "producer": "trade-plan-risk-manager",
+            "reads": ["tradable setup"],
+        },
+    ],
+    "reserved_tokens": ["rebalance-watch", "post-event-review", "Full", "Partial", "Missing"],
+}
+VOCABULARY_TEXT = json.dumps(VOCABULARY, indent=2)
+
+CROSSWALK_TABLE = """# Scoring standard
+
+### Domain Reads And Their Effects
+
+A domain read produces bounds.
+
+| Layer | Domain read | Effect |
+|---|---|---|
+| Company | Rating `A`, `B`, `C` | `C`: `stance ≤ hold` |
+| Trade plan | `tradable setup` | needs `add-candidate` |
+
+### Chain Constraints
+"""
+
+CROSSWALK_TABLE_CLEAN = """# Scoring standard
+
+### Domain Reads And Their Effects
+
+| Layer | Domain read | Effect |
+|---|---|---|
+| Company | Rating `A`, `B` | `A` or `B`: no bound |
+| Catalyst | `priority catalyst` | may support `add-candidate` |
+| Trade plan | `tradable setup` | needs `add-candidate` |
+
+### Chain Constraints
+"""
+
+PROVENANCE_SECTION = """# Data discipline
+
+## Provenance
+
+| Provenance | Meaning |
+|---|---|
+| `reported` | as the primary source states it |
+| `vendor-derived` | a vendor computation |
+| `derived` | computed in this run |
+| `estimated` | chosen by this run |
+| `illustrative` | a placeholder |
+
+## Evidence Tiers
+"""
+
+MODE_SCHEMA = json.dumps(
+    {
+        "type": "object",
+        "properties": {
+            "mode": {"enum": ["quick", "full", "event", "portfolio"]},
+            "layers": {
+                "type": "object",
+                "properties": {
+                    "regime": {"$ref": "#/$defs/layer"},
+                    "sector": {"$ref": "#/$defs/layer"},
+                    "company": {"$ref": "#/$defs/layer"},
+                    "valuation": {"$ref": "#/$defs/layer"},
+                    "catalyst": {"$ref": "#/$defs/layer"},
+                    "portfolio": {"$ref": "#/$defs/layer"},
+                    "trade_plan": {"$ref": "#/$defs/layer"},
+                },
+            },
+        },
+        "$defs": {"layer": {"type": "object"}},
+    },
+    indent=2,
+)
+
+ROUTING = """# Routing
+
+## Cross-Cutting References
+
+| File | Load when |
+|---|---|
+| `references/base-rates.md` | A probability claim appears |
+| `references/calibration.md` | A run writes its state card |
+
+## Research Desk Modes
+
+| Mode | Use when |
+|---|---|
+| `quick` | One layer owns the question |
+| `full` | The chain is needed |
+| `event` | A dated event is the decision point |
+| `portfolio` | The question is exposure |
+
+### Mode Matrix
+
+| Mode | Required layers | Optional layers | When a required layer is `gap` |
+|---|---|---|---|
+| `quick` | The owning skill's own layer | — | That layer's evidence is `gap` |
+| `full` | `regime`, `company` | `trade_plan` | Same |
+| `event` | `regime`, `company`, `catalyst` | `sector` | Same |
+| `portfolio` | `portfolio`, `regime` | `sector` | Same |
+
+### Mode Files
+
+| Mode | Files |
+|---|---|
+| `quick` | The owning skill's `SKILL.md` |
+| `full` | `market-regime-monitor/SKILL.md`, `equity-research/SKILL.md` |
+| `event` | `catalyst-event-monitor/SKILL.md` |
+| `portfolio` | `portfolio-risk-monitor/SKILL.md` |
+
+## Out Of Scope
+"""
+
+ROUTING_DRIFT = """# Routing
+
+## Cross-Cutting References
+
+| File | Load when |
+|---|---|
+| `references/base-rates.md` | A probability claim appears |
+| `references/calibration.md` | A run writes its state card |
+
+## Research Desk Modes
+
+| Mode | Use when |
+|---|---|
+| `quick` | One layer owns the question |
+| `full` | The chain is needed |
+
+### Mode Matrix
+
+| Mode | Required layers | Optional layers | When a required layer is `gap` |
+|---|---|---|---|
+| `quick` | The owning skill's own layer | — | That layer's evidence is `gap` |
+| `full` | `regime`, `bogus` | `trade_plan` | Same |
+
+### Mode Files
+
+| Mode | Files |
+|---|---|
+| `quick` | The owning skill's `SKILL.md` |
+| `full` | `market-regime-monitor/SKILL.md`, `equity-research/references/missing.md` |
+
+## Out Of Scope
+"""
+
+
+def line_of(text: str, needle: str) -> int:
+    """The 1-based line of an exact line in a fixture."""
+    return text.splitlines().index(needle) + 1
+
+
+class TreeCase(unittest.TestCase):
+    """Runs one rule against a temporary tree."""
+
+    def build(self, files: dict) -> Path:
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        root = Path(holder.name)
+        for rel, text in files.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        return root
+
+    def run_file_rule(self, rule, files: dict) -> list:
+        root = self.build(files)
+        with mock.patch.object(cc, "ROOT", root):
+            return rule(cc.scanned_files())
+
+    def run_rule(self, rule, files: dict) -> list:
+        root = self.build(files)
+        with mock.patch.object(cc, "ROOT", root):
+            return rule()
+
+
+class LabelGrammarTest(TreeCase):
+    def test_flags_a_recased_or_spaced_label(self):
+        findings = self.run_file_rule(
+            cc.rule_label_grammar,
+            {
+                "references/label-vocabulary.json": VOCABULARY_TEXT,
+                "notes.md": "Stance `Trim-review`, then `trim review`, then `Add-Candidate`.\n",
+            },
+        )
+        self.assertEqual(
+            findings,
+            [
+                "notes.md:1: `Trim-review` should be `trim-review`",
+                "notes.md:1: `trim review` should be `trim-review`",
+                "notes.md:1: `Add-Candidate` should be `add-candidate`",
+            ],
+        )
+
+    def test_clean_tree_reports_nothing(self):
+        findings = self.run_file_rule(
+            cc.rule_label_grammar,
+            {
+                "references/label-vocabulary.json": VOCABULARY_TEXT,
+                "notes.md": "Stance `trim-review`, evidence `partial`, four-test `Partial`.\n",
+                "docs/verification.md": "The old spelling `Trim-review` was corrected.\n",
+            },
+        )
+        self.assertEqual(findings, [])
+
+
+class InventedLabelTest(TreeCase):
+    def test_flags_a_label_shaped_token_outside_the_vocabulary(self):
+        findings = self.run_file_rule(
+            cc.rule_invented_label,
+            {
+                "references/label-vocabulary.json": VOCABULARY_TEXT,
+                "notes.md": (
+                    "A `hedge-review` follows `stance ≤ trim-review` in "
+                    "`references/rebalance-watch.md`.\n"
+                ),
+            },
+        )
+        self.assertEqual(
+            findings,
+            [
+                "notes.md:1: `hedge-review` looks like a label but is not in "
+                "references/label-vocabulary.json"
+            ],
+        )
+
+    def test_clean_tree_reports_nothing(self):
+        findings = self.run_file_rule(
+            cc.rule_invented_label,
+            {
+                "references/label-vocabulary.json": VOCABULARY_TEXT,
+                "notes.md": (
+                    "A `rebalance-watch` is a `post-event-review`, not a `trim-review`; "
+                    "see `references/rebalance-watch.md` and `notes.md`.\n"
+                ),
+                "docs/implementation-plan.md": "删除 `hedge-review` 等非标签词\n",
+            },
+        )
+        self.assertEqual(findings, [])
+
+
+class VocabularyCrosswalkTest(TreeCase):
+    def producers(self, trade_plan_read: str) -> dict:
+        return {
+            "equity-research/SKILL.md": "Ratings `A` and `B`.\n",
+            "equity-research/references/modes.md": "Rating `A` is the top grade.\n",
+            "catalyst-event-monitor/SKILL.md": "A `priority catalyst` may be a hard catalyst.\n",
+            "trade-plan-risk-manager/SKILL.md": trade_plan_read,
+        }
+
+    def test_flags_a_table_read_a_missing_row_and_an_unproduced_read(self):
+        files = {
+            "references/label-vocabulary.json": VOCABULARY_TEXT,
+            "references/scoring-standard.md": CROSSWALK_TABLE,
+        }
+        files.update(self.producers("A `conditional setup` needs a trigger.\n"))
+        findings = self.run_rule(cc.rule_vocabulary_crosswalk, files)
+
+        heading = line_of(CROSSWALK_TABLE, "### Domain Reads And Their Effects")
+        company = line_of(CROSSWALK_TABLE, "| Company | Rating `A`, `B`, `C` | `C`: `stance ≤ hold` |")
+        vocabulary_line = (
+            VOCABULARY_TEXT[: VOCABULARY_TEXT.index('"layer": "Trade plan"')].count("\n") + 1
+        )
+        self.assertEqual(
+            findings,
+            [
+                f"references/scoring-standard.md:{company}: the 'Company' row lists `C`, "
+                "which is not a read of that layer in references/label-vocabulary.json",
+                f"references/scoring-standard.md:{heading}: the domain-read table has no row "
+                "for layer 'Catalyst'",
+                f"references/label-vocabulary.json:{vocabulary_line}: `tradable setup` is not "
+                "produced by `trade-plan-risk-manager`",
+            ],
+        )
+
+    def test_clean_tree_reports_nothing(self):
+        files = {
+            "references/label-vocabulary.json": VOCABULARY_TEXT,
+            "references/scoring-standard.md": CROSSWALK_TABLE_CLEAN,
+        }
+        files.update(self.producers("A `tradable setup` requires `add-candidate`.\n"))
+        self.assertEqual(self.run_rule(cc.rule_vocabulary_crosswalk, files), [])
+
+
+class LabelMigrationOnlyTest(TreeCase):
+    def test_flags_a_retired_label_outside_the_migration_files(self):
+        findings = self.run_file_rule(
+            cc.rule_label_migration_only,
+            {
+                "references/label-vocabulary.json": VOCABULARY_TEXT,
+                "notes.md": (
+                    "The old label was monitor closely; the pre-event watch data is fine.\n"
+                    "Also `evidence gap`, evidence gaps, and `evidence-gap`.\n"
+                    "A hold/watch stance and a high-priority watch.\n"
+                    "A current `trim-review` is not retired.\n"
+                ),
+            },
+        )
+        self.assertEqual(len(findings), 5, findings)
+        self.assertIn(
+            "notes.md:1: retired label 'monitor closely' is outside the migration files",
+            findings,
+        )
+        self.assertIn(
+            "notes.md:2: retired label 'evidence gap' is outside the migration files", findings
+        )
+        self.assertIn(
+            "notes.md:2: retired label 'evidence-gap' is outside the migration files", findings
+        )
+        self.assertIn(
+            "notes.md:3: retired label 'hold/watch' is outside the migration files", findings
+        )
+        self.assertIn(
+            "notes.md:3: retired label 'high-priority watch' is outside the migration files",
+            findings,
+        )
+
+    def test_clean_tree_reports_nothing(self):
+        findings = self.run_file_rule(
+            cc.rule_label_migration_only,
+            {
+                "references/label-vocabulary.json": VOCABULARY_TEXT,
+                "notes.md": "A pre-event watch window, evidence gaps in prose, `trim-review`.\n",
+                "README.md": "The pre-v0.15 example used monitor closely.\n",
+                "README.zh-CN.md": "旧示例使用 monitor closely。\n",
+                "scripts/lens_log.py": "LEGACY = {'monitor closely': 'hold'}\n",
+                "scripts/test_lens_log.py": "LEGACY = {'event watch': 'hold'}\n",
+                "docs/verification.md": "Round 3 corrected event watch.\n",
+                "docs/implementation-plan.md": "`high-priority watch` 迁移到 `add-candidate`\n",
+                "references/label-migration.md": "`evidence-gap` maps to evidence `gap`.\n",
+                "CHANGELOG.md": "The `hold/watch` label is retired.\n",
+            },
+        )
+        self.assertEqual(findings, [])
+
+
+class MdPathResolutionTest(TreeCase):
+    def test_flags_a_path_that_does_not_resolve(self):
+        findings = self.run_file_rule(
+            cc.rule_md_path_resolution,
+            {
+                "docs/guide.md": (
+                    "Read `references/missing.md` and `nowhere.md`.\n"
+                    "Skipped: `*.md`, `<name>/SKILL.md`, `a...b.md`, `research-log/README.md`, "
+                    "`.zh-CN.md`, `references/icon.md`.\n"
+                ),
+            },
+        )
+        self.assertEqual(
+            findings,
+            [
+                "docs/guide.md:1: referenced path references/missing.md does not exist",
+                "docs/guide.md:1: referenced path nowhere.md does not exist",
+            ],
+        )
+
+    def test_clean_tree_reports_nothing(self):
+        findings = self.run_file_rule(
+            cc.rule_md_path_resolution,
+            {
+                "AGENTS.md": "agents\n",
+                "references/skill-contract.md": "contract\n",
+                "references/skill-routing.md": "routing\n",
+                "equity-research/SKILL.md": (
+                    "Load `references/valuation-framework.md` and "
+                    "`../references/skill-contract.md`.\n"
+                ),
+                "equity-research/references/valuation-framework.md": "framework\n",
+                "docs/guide.md": (
+                    "Read `references/skill-contract.md`, `../references/skill-routing.md`, "
+                    "`@AGENTS.md`, and `valuation-framework.md`.\n"
+                ),
+            },
+        )
+        self.assertEqual(findings, [])
+
+
+class TriggerCountTest(TreeCase):
+    def test_flags_a_range_that_is_not_two_to_four(self):
+        findings = self.run_file_rule(
+            cc.rule_trigger_count,
+            {
+                "notes.md": "Carry 3-5 triggers, or three to five triggers.\n",
+                "docs/implementation-plan.md": "规则文件中不得出现 3-5 triggers\n",
+            },
+        )
+        self.assertEqual(
+            findings,
+            [
+                "notes.md:1: trigger count '3-5 triggers' is not 2-4",
+                "notes.md:1: trigger count 'three to five triggers' is not 2-4",
+            ],
+        )
+
+    def test_clean_tree_reports_nothing(self):
+        findings = self.run_file_rule(
+            cc.rule_trigger_count,
+            {
+                "notes.md": "Carry 2-4 triggers, or two to four measurable triggers.\n",
+                "docs/implementation-plan-appendix-a.md": "The banned range is 3-5 triggers.\n",
+            },
+        )
+        self.assertEqual(findings, [])
+
+
+class ProvenanceEnumTest(TreeCase):
+    def parity_files(self) -> dict:
+        return {
+            "references/data-discipline.md": PROVENANCE_SECTION,
+            "references/state-card.schema.json": json.dumps(
+                {"$defs": {"provenance": {"enum": list(cc.PROVENANCE_VALUES)}}}, indent=2
+            ),
+        }
+
+    def test_flags_a_misspelled_provenance_value(self):
+        files = self.parity_files()
+        files["notes.md"] = "The figure is `Vendor-Derived` and the other is `vendor derived`.\n"
+        self.assertEqual(
+            self.run_file_rule(cc.rule_provenance_enum, files),
+            [
+                "notes.md:1: `Vendor-Derived` should be `vendor-derived`",
+                "notes.md:1: `vendor derived` should be `vendor-derived`",
+            ],
+        )
+
+    def test_flags_a_schema_or_section_that_lost_a_value(self):
+        files = self.parity_files()
+        files["notes.md"] = "The figure is `vendor-derived`.\n"
+        files["references/state-card.schema.json"] = json.dumps(
+            {"$defs": {"provenance": {"enum": ["reported", "derived"]}}}, indent=2
+        )
+        findings = self.run_file_rule(cc.rule_provenance_enum, files)
+        self.assertEqual(len(findings), 1, findings)
+        self.assertIn("references/state-card.schema.json:", findings[0])
+        self.assertIn("$defs.provenance.enum is ['reported', 'derived']", findings[0])
+
+        files = self.parity_files()
+        files["notes.md"] = "The figure is `vendor-derived`.\n"
+        files["references/data-discipline.md"] = PROVENANCE_SECTION.replace(
+            "| `estimated` | chosen by this run |\n", ""
+        )
+        findings = self.run_file_rule(cc.rule_provenance_enum, files)
+        self.assertEqual(len(findings), 1, findings)
+        self.assertIn("references/data-discipline.md:", findings[0])
+        self.assertIn("## Provenance does not list `estimated`", findings[0])
+
+    def test_clean_tree_reports_nothing(self):
+        files = self.parity_files()
+        files["notes.md"] = "The figure is `vendor-derived`, the rest `derived` and `reported`.\n"
+        self.assertEqual(self.run_file_rule(cc.rule_provenance_enum, files), [])
+
+
+class ModeMatrixTest(TreeCase):
+    def tree(self, routing: str) -> dict:
+        return {
+            "references/skill-routing.md": routing,
+            "references/state-card.schema.json": MODE_SCHEMA,
+            "references/base-rates.md": "base rates\n",
+            "references/calibration.md": "calibration\n",
+            "market-regime-monitor/SKILL.md": "regime\n",
+            "equity-research/SKILL.md": "equity\n",
+            "catalyst-event-monitor/SKILL.md": "catalyst\n",
+            "portfolio-risk-monitor/SKILL.md": "portfolio\n",
+        }
+
+    def test_flags_an_unknown_layer_a_missing_file_a_mode_gap_and_an_unrouted_file(self):
+        files = self.tree(ROUTING_DRIFT)
+        files["references/extra.md"] = "an on-demand file nobody loads\n"
+        findings = self.run_rule(cc.rule_mode_matrix, files)
+
+        matrix_line = line_of(ROUTING_DRIFT, "| `full` | `regime`, `bogus` | `trade_plan` | Same |")
+        files_line = line_of(
+            ROUTING_DRIFT,
+            "| `full` | `market-regime-monitor/SKILL.md`, "
+            "`equity-research/references/missing.md` |",
+        )
+        self.assertEqual(len(findings), 6, findings)
+        self.assertIn(
+            f"references/skill-routing.md:{matrix_line}: mode `full` names layer `bogus`, "
+            "which is not a property of the schema layers object",
+            findings,
+        )
+        self.assertIn(
+            f"references/skill-routing.md:{files_line}: mode file "
+            "equity-research/references/missing.md does not exist",
+            findings,
+        )
+        for name in ("Research Desk Modes", "Mode Matrix", "Mode Files"):
+            self.assertTrue(
+                any(f"the {name} table lists modes ['full', 'quick']" in item for item in findings),
+                findings,
+            )
+        self.assertTrue(
+            any("references/extra.md is not in the Cross-Cutting References table" in item
+                for item in findings),
+            findings,
+        )
+
+    def test_clean_tree_reports_nothing(self):
+        self.assertEqual(self.run_rule(cc.rule_mode_matrix, self.tree(ROUTING)), [])
+
+
+class ExistingRuleChangeTest(TreeCase):
+    def test_backticked_evidence_gap_is_no_longer_a_label_spelling_finding(self):
+        findings = self.run_file_rule(
+            cc.rule_label_spelling,
+            {"notes.md": "The `evidence gap` case, `evidence-gap`, and evidence gaps.\n"},
+        )
+        self.assertEqual(findings, [])
+
+    def test_label_layering_is_a_retired_formulation(self):
+        findings = self.run_file_rule(
+            cc.rule_retired_terms,
+            {"notes.md": "The Label Layering table is gone.\n"},
+        )
+        self.assertEqual(
+            findings,
+            ["notes.md: retired formulation 'Label Layering' is still in use"],
+        )
+
+    def test_the_history_and_the_plan_may_quote_the_old_name(self):
+        findings = self.run_file_rule(
+            cc.rule_retired_terms,
+            {
+                "CHANGELOG.md": "`Label Layering` gains the valuation read.\n",
+                "AGENTS.md": "`Label Layering` may appear only in `CHANGELOG.md`.\n",
+                "docs/verification.md": "Label Layering was renamed.\n",
+                "docs/implementation-plan.md": "原 Label Layering 表重写\n",
+                "docs/implementation-plan-appendix-a.md": "Label Layering\n",
+                "docs/implementation-plan-appendix-b.md": "Label Layering\n",
+            },
+        )
+        self.assertEqual(findings, [])
+
+
+class RealRepositoryTest(unittest.TestCase):
+    def test_the_repository_is_clean(self):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            status = cc.main()
+        output = buffer.getvalue()
+        self.assertEqual(status, 0, output)
+        self.assertNotIn("DRIFT", output)
+        self.assertIn("0 drift across 16 rules", output)
+
+
+BASE_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["mode"],
+    "properties": {
+        "mode": {"enum": ["quick", "full"]},
+        "as_of": {"$ref": "#/$defs/date"},
+    },
+    "$defs": {"date": {"type": "string"}},
+}
+
+
+class StateCardSchemaTest(unittest.TestCase):
+    def errors_for(self, schema) -> list:
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        path = Path(holder.name) / "state-card.schema.json"
+        text = schema if isinstance(schema, str) else json.dumps(schema)
+        path.write_text(text, encoding="utf-8")
+        errors: list = []
+        vs.check_state_card_schema(errors, path=path)
+        return errors
+
+    def test_the_real_schema_passes(self):
+        errors: list = []
+        vs.check_state_card_schema(errors)
+        self.assertEqual(errors, [])
+
+    def test_a_schema_that_is_not_json_fails(self):
+        errors = self.errors_for("{ not json")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("is not valid JSON", errors[0])
+
+    def test_a_schema_without_required_fails(self):
+        schema = json.loads(json.dumps(BASE_SCHEMA))
+        del schema["required"]
+        errors = self.errors_for(schema)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("required must be a non-empty list", errors[0])
+
+    def test_required_naming_a_missing_property_fails(self):
+        schema = json.loads(json.dumps(BASE_SCHEMA))
+        schema["required"] = ["mode", "missing"]
+        errors = self.errors_for(schema)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("required names 'missing', which is not a property", errors[0])
+
+    def test_a_schema_with_no_enum_anywhere_fails(self):
+        schema = json.loads(json.dumps(BASE_SCHEMA))
+        schema["properties"]["mode"] = {"type": "string"}
+        errors = self.errors_for(schema)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("no schema node declares an enum", errors[0])
+
+    def test_a_schema_with_a_bad_type_fails(self):
+        schema = json.loads(json.dumps(BASE_SCHEMA))
+        schema["$defs"]["date"] = {"type": "date"}
+        errors = self.errors_for(schema)
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("$.$defs.date: unsupported type 'date'", errors[0])
+        self.assertIn("mini_schema rejects the schema", errors[1])
+
+    def test_a_schema_with_a_dangling_ref_fails(self):
+        schema = json.loads(json.dumps(BASE_SCHEMA))
+        schema["properties"]["as_of"] = {"$ref": "#/$defs/missing"}
+        errors = self.errors_for(schema)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("$ref #/$defs/missing has no definition in $defs", errors[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

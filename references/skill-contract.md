@@ -24,7 +24,7 @@ Every `SKILL.md` must route these four shared files:
 - `../references/skill-routing.md`
 - `../references/review-and-calibration.md`
 
-Route the nine cross-cutting files by trigger, as defined in `skill-routing.md`.
+Route the ten cross-cutting files by trigger, as defined in `skill-routing.md`.
 
 ## Research State Card
 
@@ -64,8 +64,9 @@ Rules:
   detail, cost basis, account information, or personal data.
 - The card is a working artifact, not a seventh output block. Carry what matters into the
   final output; do not paste the whole card unless the user asks for it. It is written to
-  `research-log/runs/<run_id>.json` before the output is presented; see
-  `review-and-calibration.md`.
+  `research-log/runs/<run_id>.json` before the output is presented. The research log is on
+  by default, a user may skip a single run, and a file named `research-log/disabled` turns
+  every write off; see `calibration.md`.
 
 ## Evidence Tiers
 

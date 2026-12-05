@@ -171,6 +171,100 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-05e — the output validator, the research log, and the checker rules
+
+**Goal.** Apply M1-08 (the output validator), M1-09 (the research log and the calibration
+reference), and M1-10 (the eight new checker rules and the state-card schema check) on top
+of the state-card commit.
+
+**What changed.**
+
+- `scripts/validate_output.py` (new) checks a finished output against its research state
+  card: 42 checks in seven groups — schema S1-S4, label L1-L8, evidence E1-E8, data D1-D5,
+  triggers T1-T4, valuation V1-V8, and chain constraints and mode C1-C5. It exits 0 on the
+  three fixture cards in `scripts/fixtures/` and 2 on a card that is not JSON.
+  `scripts/test_validate_output.py` (new) gives every check a passing and a failing case:
+  173 tests.
+- `scripts/lens_log.py` (new) maintains the research log: `init`, `write`, `validate`,
+  `append`, `close`, `due`, `report`, and `render`. Schema-1 rows are append-only. The log
+  is on by default, a run may be skipped, and `research-log/disabled` turns every write
+  off. `scripts/test_lens_log.py` (new): 71 tests.
+- `references/calibration.md` (new) holds the review cadence, the calibration row, thesis
+  decay, error attribution, and the quarterly report. `references/review-and-calibration.md`
+  keeps the pre-publication gate and points to it. The cross-cutting count is ten, and
+  the six `SKILL.md` files route the new file.
+- `scripts/check_consistency.py` gains eight rules — label grammar, invented label,
+  vocabulary crosswalk, label migration only, markdown path resolution, trigger count,
+  provenance enum, and mode matrix — for 16 in total. `scripts/validate_skills.py` gains
+  invariant 8, the state-card schema check. `scripts/test_check_consistency.py` (new)
+  gives each new rule a drifting and a clean fixture tree: 28 tests.
+- `scripts/test.sh` (new) runs every `scripts/test_*.py` module.
+
+**Checks run.** `bash scripts/test.sh`: 28, 71, 23, and 173 tests, all passing.
+`python3 scripts/check_consistency.py`: 0 drift across 16 rules; 95 files scanned.
+`python3 scripts/validate_skills.py`: no error outside the stale packages in `dist/`, and
+no warning. The log tool ran end to end in a temporary directory, and `write` rejected a
+run id that differed from the card's.
+
+**Bugs found by running (5).**
+
+1. The validator accepted four `Full` valuation tests with the aggregate read
+   `not solvable`, and accepted `not solvable` with `valuation.evidence` `partial`. A read
+   that cannot be solved means a test did not run: `not solvable` now requires
+   `valuation.evidence` `gap`, and four `Full` tests cannot produce it. Two failing tests
+   were added.
+2. `cross-cutting-count` reported drift on its first run against ten files: the number
+   words stopped at nine. The map now runs to twelve.
+3. The vocabulary crosswalk, run against the real tree before it was merged, found three
+   Company reads in `references/scoring-standard.md` that no skill produces (`attractive`,
+   `reasonable`, `rich`). The Company row is now Rating `A` to `D`, the vocabulary matches,
+   and `equity-research/references/modes.md` states the bands.
+4. The same rule found two short-side reads that the producer never named in backticks
+   (`crowded short`, `not shortable`). `references/short-and-relative-value.md` now names
+   every read it emits.
+5. The route line for `references/calibration.md` pushed two `SKILL.md` files over the
+   16 KiB budget (16,426 and 16,465 characters) and left a third 6 characters under it.
+   The line was shortened and three other lines trimmed; the six files are now 16,378,
+   16,372, 16,347, 16,117, 15,073, and 14,229 characters.
+
+**Review findings fixed by reading (5).**
+
+1. The log tool's legacy map fixed `monitor closely` and `evidence-gap` to stance `hold`,
+   although `references/label-migration.md` maps both to any stance. The stance is now
+   null, and a row whose retired label fixed no stance is reported as `unmapped`.
+2. The log tool's `error_source` enum had a fourteenth value, `execution`, that
+   `references/calibration.md` does not define. It was removed; an execution failure is
+   recorded with `error_source` null and named in `rule_change`.
+3. `Label Layering`, the v0.14 name of the domain-read table, was still cited in
+   `references/short-and-relative-value.md`. It is replaced, and the phrase is now a
+   retired term the checker enforces.
+4. `label-spelling` still told the author to write `evidence-gap`, a label v0.15 retired.
+   It no longer does; the migration rule keeps the old spelling out of live content.
+5. Two items of `AGENTS.md` would have tripped the new rules with their own examples.
+   Both were reworded before the rules landed.
+
+**Judgement calls.**
+
+- V2 is tighter than the plan's literal wording, for the reason in bug 1.
+- `error_source` stays at the thirteen classes of v0.14.
+- The two retired labels that map to any stance keep the stance unknown instead of being
+  guessed as `hold`.
+- `Full`, `Partial`, and `Missing` are reserved tokens, so the label rules do not read
+  the four-test statuses as labels.
+
+**Not verified.**
+
+- The 42 checks ran against the three fixture cards and outputs in `scripts/fixtures/`,
+  which were written by hand for this commit. No output from a real research run has been
+  validated.
+- No behavioural scenario was run. V-01 to V-22 stay `Not run`.
+- Each new checker rule ran against a synthetic tree and against the real tree. No rule
+  has yet caught a drift in a later commit.
+- The trigger-count rule reads digits and the number words two to nine; a range written
+  with larger number words is not caught.
+- Package parity (`REQUIRE_DIST=1`) is checked in an isolated clone of the commit, not in
+  the working tree.
+
 ### Round 2026-12-05d — the state card, the output profiles, the provenance axis, and the mode matrix
 
 **Goal.** Apply M1-06 (the research state card), M1-07 (the full and condensed output profiles,

@@ -25,8 +25,20 @@ adding or removing a skill directory requires no script or CI edit.
 # Structural validation: frontmatter, reference routing, output blocks, agent metadata
 bash scripts/validate-skills.sh
 
-# Wording invariants: label spellings, freshness grades, section skeleton, counts, retired terms
+# Wording invariants: labels and vocabulary, enums, paths, counts, the mode matrix (16 rules)
 bash scripts/check-consistency.sh
+
+# Script test suites: mini_schema, output validator, research log, checker rules
+bash scripts/test.sh
+
+# Validate a finished output against its research state card (Markdown or HTML)
+python3 scripts/validate_output.py <card.json> <output.md>
+
+# Research log: write a state card, derive its calibration row, list reviews due, report
+python3 scripts/lens_log.py write <run_id> --card <card.json>
+python3 scripts/lens_log.py append <run_id>
+python3 scripts/lens_log.py due
+python3 scripts/lens_log.py report --quarter 2026Q4
 
 # Rebuild the distributable zip packages in dist/ (gitignored)
 bash scripts/build-skills.sh
@@ -48,7 +60,8 @@ python3 scripts/pe_band_chart.py \
 ```
 
 `scripts/validate-skills.sh` and `scripts/check-consistency.sh` are thin wrappers around
-Python scripts; there is no unit-test suite. The validator always scans every discovered
+Python scripts. `bash scripts/test.sh` runs every `scripts/test_*.py` module; there is no
+other test suite. The validator always scans every discovered
 skill, so read its per-skill `ERROR:` lines rather than trying to check one skill.
 
 The validator and the checker cover structure and wording, not behavior. The behavioral
@@ -77,7 +90,7 @@ The shared layer is not optional prose — it is the product's consistency mecha
   red-team pass for strong labels; the output contract requires falsifiable triggers.
   `SKILL.md` keeps only domain-specific deltas.
 - `references/skill-routing.md` — ownership table (which skill owns what), trigger table
-  for the nine cross-cutting files, research desk modes (`quick`, `full`, `event`,
+  for the ten cross-cutting files, research desk modes (`quick`, `full`, `event`,
   `portfolio`), and the out-of-scope list. A new skill needs one routing entry, not edits
   across every other skill.
 - `references/scoring-standard.md` — 0–3 scorecard direction, conviction, data-quality
@@ -96,12 +109,13 @@ The shared layer is not optional prose — it is the product's consistency mecha
   catalogue with the date each row was last checked, the known-traps table, and the
   point-in-time rules a historical multiple must satisfy. The absent, empty, and
   unrecognized response states are defined in `data-discipline.md`.
-- `references/review-and-calibration.md` — review cadence, the append-only `research-log/`
-  convention (gitignored; never create it without asking), the `calibration.jsonl` schema
-  and the quarterly calibration report, thesis decay, and the
-  pre-publication content review gate (`PASS` / `REVISE`, seven blocking conditions,
-  separated author/reviewer/reviser/publisher passes, the red-team pass, and bounded
-  revision rounds).
+- `references/review-and-calibration.md` — the pre-publication content review gate (`PASS` /
+  `REVISE`, seven blocking conditions, separated author/reviewer/reviser/publisher passes,
+  the red-team pass, and bounded revision rounds).
+- `references/calibration.md` — review cadence, the `research-log/` convention (gitignored,
+  on by default, with a `disabled` switch), the `calibration.jsonl` schema, the quarterly
+  calibration report, thesis decay, and error attribution. `scripts/lens_log.py` maintains
+  the log.
 - `implied-expectations.md`, `earnings-quality-screens.md`, `capital-allocation-record.md`,
   `credit-and-cross-asset.md`, `base-rates.md`, `short-and-relative-value.md`,
   `cost-of-capital.md` — cross-cutting analytical methods loaded by trigger, not by skill.
@@ -143,6 +157,10 @@ Editing content without these breaks CI:
 7. **Dist packages** — with `REQUIRE_DIST=1`, each `dist/<skill>.skill` must exist and its
    extracted contents must match the working tree byte for byte, including the shared
    `references/` copy. Always rebuild after editing skill or shared reference files.
+8. **State-card schema** — `references/state-card.schema.json` must be valid JSON whose
+   every node carries `type`, `$ref`, `enum`, or `const`, whose `required` names existing
+   properties, and whose keywords stay inside the subset `scripts/mini_schema.py`
+   implements.
 
 The validator also warns, without failing, when a `SKILL.md` body exceeds 16 KiB. A skill
 body is orchestration: mode table, gates, workflow, output template. Step-by-step checks
@@ -162,17 +180,43 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
    table matches the written number in `skill-routing.md` and `skill-contract.md`; every
    listed file exists and is routed by at least one `SKILL.md`.
 4. **Label spelling** — a token that names a research label must use the canonical form;
-   spaced or hyphenated variants of the ladders are drift. `evidence-gap` is checked when
-   backticked only, because "evidence gap" is ordinary English. The round log may quote a
+   spaced or hyphenated variants of the stance values are drift. The round log may quote a
    past spelling it corrected.
-5. **Freshness enum** — a backticked freshness grade must use the exact five values,
+5. **Label grammar** — a backticked token that is a case or separator variant of a current
+   label value is drift. The four-test statuses `Full` / `Partial` / `Missing` are reserved
+   tokens, not labels.
+6. **Invented label** — a backticked hyphenated token that ends in `review`, `watch`,
+   `candidate`, `gap`, or `setup` must be a label value, a domain read, a retired label, or
+   a reserved token in `references/label-vocabulary.json`.
+7. **Vocabulary crosswalk** — every domain read in the vocabulary has a row in the
+   domain-read table in `scoring-standard.md`, every read in that table is in the
+   vocabulary, and each read is named in backticks by the producer that emits it.
+8. **Label migration only** — a retired label may appear only in `CHANGELOG.md`,
+   `docs/verification.md`, `references/label-migration.md`, the pre-v0.15 examples and their
+   builders, the implementation plan, the two READMEs, and the log tool's legacy map.
+9. **Freshness enum** — a backticked freshness grade must use the exact five values,
    capitalized as in `data-discipline.md`.
-6. **Retired terms** — formulations that a release removed, such as `watchlist language`
-   and `move down one step`, may appear only in `CHANGELOG.md` and this file's history.
-7. **Label vocabulary** — the label table in `scoring-standard.md` lists exactly the values
-   in `references/label-vocabulary.json`, strongest first.
-8. **Script paths** — every backticked `scripts/*` path mentioned in the docs exists.
-   A path that belongs to another skill or repository is declared in the checker.
+10. **Retired terms** — formulations that a release removed, such as `watchlist language`,
+    `move down one step`, and `Label Layering`, may appear only in `CHANGELOG.md`, this
+    file's history, the round log, and the implementation plan.
+11. **Label vocabulary** — the label table in `scoring-standard.md` lists exactly the values
+    in `references/label-vocabulary.json`, strongest first.
+12. **Script paths** — every backticked `scripts/*` path mentioned in the docs exists.
+    A path that belongs to another skill or repository is declared in the checker.
+13. **Markdown paths** — every backticked `*.md` path resolves to a file in the tree, from
+    the referring file's directory, its skill directory, or the repository root. A path that
+    belongs to another repository is declared in the checker.
+14. **Trigger count** — a trigger count is 2-4; any other range written before the word
+    trigger is drift.
+15. **Provenance enum** — a backticked provenance value must be one of the five in
+    `data-discipline.md`, and the state-card schema's enum must equal them.
+16. **Mode matrix** — the layers in the mode matrix exist in the state-card schema, the
+    modes are the same in the three mode tables and the schema, the files in the mode-files
+    table exist, and every on-demand shared reference has a trigger row.
+
+The pre-v0.15 examples, their builders, and the implementation plan are on the allow-list
+of the three label rules and of the trigger count; the two READMEs are on the allow-list of
+`label-migration-only` until the examples are replaced.
 
 A rule is added when a real drift was found, not to pad the list. The checker reports
 `0 drift` when clean; a rule change is a content change and needs a round in

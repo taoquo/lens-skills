@@ -17,7 +17,7 @@ Score each dimension from 0 to 3. Use total score only as a research shorthand, 
 | Capital allocation | `disciplined`: ROIIC above WACC, no net dilution, promises kept | `adequate`: 2-3 breaches, each disclosed and explained | `value-leaking`: 4-6 breaches, or ROIIC trending toward WACC | `destructive`: 7+ breaches, or ROIIC below WACC while spending expands |
 | Moat | Multiple strong moats | One clear moat | Weak advantage | No durable advantage |
 
-Rating: A = 15-18, B = 10-14, C = 5-9, D = 0-4. Score the earnings quality dimension from the aggregate read table in `../references/earnings-quality-screens.md`, and the capital allocation dimension from the aggregate read table in `../references/capital-allocation-record.md`. Do not count a screen twice when it appears in both files. For sector-specific replacements, use `references/sector-adjustments.md`.
+Rating: `A` = 15-18, `B` = 10-14, `C` = 5-9, `D` = 0-4. Score the earnings quality dimension from the aggregate read table in `../references/earnings-quality-screens.md`, and the capital allocation dimension from the aggregate read table in `../references/capital-allocation-record.md`. Do not count a screen twice when it appears in both files. For sector-specific replacements, use `references/sector-adjustments.md`.
 
 A high quality score does not create an action conclusion by itself. Compare company quality with valuation, catalyst timing, market regime, and portfolio role before using an action stance.
 

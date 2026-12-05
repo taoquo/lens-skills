@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "run_id": "2026-11-24-FICT-event",
+  "ticker": "FICT",
+  "question": "Fixture only: what does the fictional issuer Fictitious Industries (FICT) carry into its 2026-12-10 results event?",
+  "as_of": "2026-11-24",
+  "mode": "event",
+  "profile": "condensed",
+  "layers": {
+    "regime": {
+      "status": "complete",
+      "read": "neutral",
+      "conviction": "medium",
+      "as_of": "2026-11-19",
+      "provenance": "this-run",
+      "source_ids": ["S1"],
+      "bounds": [],
+      "notes": "Regime context level only: one dated indicator per axis."
+    },
+    "sector": {
+      "status": "skipped",
+      "read": null,
+      "conviction": null,
+      "as_of": null,
+      "provenance": null,
+      "source_ids": [],
+      "bounds": [],
+      "notes": "Optional in event mode and it cannot change the answer to a company-specific event question."
+    },
+    "company": {
+      "status": "complete",
+      "read": "B",
+      "conviction": "medium",
+      "as_of": "2026-10-25",
+      "provenance": "this-run",
+      "source_ids": ["S2"],
+      "bounds": []
+    },
+    "valuation": {
+      "status": "complete",
+      "read": "reasonable",
+      "conviction": "medium",
+      "as_of": "2026-11-21",
+      "provenance": "this-run",
+      "source_ids": ["S3"],
+      "bounds": []
+    },
+    "catalyst": {
+      "status": "complete",
+      "read": "soft catalyst",
+      "conviction": "medium",
+      "as_of": "2026-11-22",
+      "provenance": "this-run",
+      "source_ids": ["S4"],
+      "bounds": ["contingency=event-dated"],
+      "notes": "A soft catalyst sets the contingency to event-dated."
+    },
+    "portfolio": {
+      "status": "skipped",
+      "read": null,
+      "conviction": null,
+      "as_of": null,
+      "provenance": null,
+      "source_ids": [],
+      "bounds": [],
+      "notes": "Optional in event mode; no holdings were supplied."
+    },
+    "trade_plan": {
+      "status": "skipped",
+      "read": null,
+      "conviction": null,
+      "as_of": null,
+      "provenance": null,
+      "source_ids": [],
+      "bounds": [],
+      "notes": "Not requested."
+    }
+  },
+  "label": {
+    "stance": "hold",
+    "conviction": "medium",
+    "evidence": "complete",
+    "contingency": "event-dated",
+    "short": null,
+    "event": "Fictitious Industries Q4 FY26 results (fictional)",
+    "event_date": "2026-12-10",
+    "horizon_days": 30,
+    "review_due": "2026-12-11",
+    "binding_constraint": "CC-05"
+  },
+  "valuation": {
+    "currency": "USD",
+    "tests": {
+      "T1": {
+        "status": "Full",
+        "verdict": "The trailing multiple sits inside the fixture band",
+        "reason": "512 effective observations and no pinned segment.",
+        "source_ids": ["S3"]
+      },
+      "T2": {
+        "status": "Full",
+        "verdict": "The rate-adjusted spread clears the fixture requirement",
+        "reason": "Same-currency real-yield series with 260 observations.",
+        "source_ids": ["S1"]
+      },
+      "T3": {
+        "status": "Full",
+        "verdict": "The implied requirement is above the fixture WACC base",
+        "reason": "Solved on the fixture WACC components.",
+        "source_ids": ["S3"]
+      },
+      "T4": {
+        "status": "Full",
+        "verdict": "Two fictional peers complete the cross-section",
+        "reason": "The fixture peer set is complete for this run.",
+        "source_ids": ["S3"]
+      }
+    },
+    "aggregate_read": "reasonable",
+    "evidence": "complete",
+    "supports_action_stance": true,
+    "level_wording": "neither",
+    "denominator": {
+      "grade": "Watch",
+      "cycle_position": "mid-cycle",
+      "bridge_summary": "Fixture bridge: reported TTM diluted EPS of 4.10 against a normalized base of 4.55; the difference is the fictional one-off in Q2 FY26.",
+      "normalized_multiple": 18.5
+    },
+    "quality_read": "Watch",
+    "quality_breaches": 2,
+    "wacc": {
+      "risk_free_rate": 0.042,
+      "risk_free_date": "2026-11-19",
+      "erp_family": "fixture implied equity risk premium",
+      "erp_date": "2026-11-19",
+      "beta": 1.05,
+      "beta_source": "fixture regression on 60 fictional monthly observations",
+      "cost_of_debt": 0.055,
+      "tax_rate": 0.21,
+      "weights": "60 percent equity and 40 percent debt",
+      "low": 0.075,
+      "base": 0.083,
+      "high": 0.091
+    },
+    "real_yield": {
+      "currency": "USD",
+      "observations": 260,
+      "g_basis": "Fixture basis: the fictional long-run nominal growth anchor used for the real-yield spread.",
+      "source_ids": ["S1"]
+    },
+    "band": {
+      "effective_sample": 512,
+      "pinned_segment": false,
+      "eps_pe_decomposition": "Fixture arithmetic: the band moved on the earnings base, not on the multiple."
+    }
+  },
+  "bounds": [
+    {"rule": "CC-05", "bound": "contingency=event-dated", "from_layer": "catalyst"}
+  ],
+  "source_pool": [
+    {
+      "id": "S1",
+      "tier": "Tier 2",
+      "publisher": "Fictional Exchange Data",
+      "title": "FICT daily price and real-yield file (fictional)",
+      "as_of": "2026-11-19",
+      "published_at": "2026-11-19",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://exchange/FICT/daily/2026-11-19",
+      "used_in": ["regime", "valuation.T2"]
+    },
+    {
+      "id": "S2",
+      "tier": "Tier 1",
+      "publisher": "Fictitious Industries",
+      "title": "Q3 FY26 results release (fictional)",
+      "as_of": "2026-10-25",
+      "published_at": "2026-11-17",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://fict/ir/2026Q3-results",
+      "used_in": ["company.quality", "core_figures"]
+    },
+    {
+      "id": "S3",
+      "tier": "Tier 2",
+      "publisher": "Fictional Index Service",
+      "title": "FICT trailing multiple history and peer file (fictional)",
+      "as_of": "2026-11-21",
+      "published_at": "2026-11-21",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://index/FICT/multiples",
+      "used_in": ["valuation.T1", "valuation.T3", "valuation.T4"]
+    },
+    {
+      "id": "S4",
+      "tier": "Tier 3",
+      "publisher": "Fictional Broker Research",
+      "title": "FICT event preview note (fictional)",
+      "as_of": "2026-11-22",
+      "published_at": "2026-11-22",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://broker/FICT/event-preview",
+      "used_in": ["catalyst"]
+    }
+  ],
+  "core_figures": [
+    {
+      "figure": "Q3 FY26 diluted EPS",
+      "original_wording": "Fixture wording: diluted earnings per share for the quarter",
+      "value": 1.05,
+      "unit": "USD/share",
+      "period": "Quarter to 2026-10-25",
+      "source_ids": ["S2"],
+      "cross_check": "No independent record exists for a fictional issuer; the quarter is the last of the four that sum to the trailing figure.",
+      "treatment": "Use with caveat",
+      "provenance": "estimated",
+      "estimate_method": "Fixture arithmetic: one fictional quarter. Not an observation of any real issuer."
+    }
+  ],
+  "freshness": [
+    {
+      "data": "FICT closing price",
+      "value": "USD 62.40",
+      "as_of": "2026-11-19",
+      "published_at": "2026-11-19",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S1",
+      "freshness": "Fresh",
+      "provenance": "estimated",
+      "estimate_method": "Fixture value for a fictional issuer."
+    },
+    {
+      "data": "Q3 FY26 diluted EPS",
+      "value": "USD 1.05",
+      "as_of": "2026-10-25",
+      "published_at": "2026-11-17",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S2",
+      "freshness": "Lagged",
+      "provenance": "estimated",
+      "estimate_method": "Fixture arithmetic on one fictional quarter."
+    },
+    {
+      "data": "Real-yield series for the rate-adjusted test",
+      "value": "260 observations",
+      "as_of": "2026-11-19",
+      "published_at": "2026-11-19",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S1",
+      "freshness": "Fresh",
+      "provenance": "estimated",
+      "estimate_method": "Fixture series length."
+    },
+    {
+      "data": "Implied move on the 2026-12-10 event",
+      "value": null,
+      "as_of": null,
+      "event_date": "2026-12-10",
+      "published_at": null,
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S4",
+      "freshness": "Undated",
+      "provenance": "illustrative",
+      "estimate_method": "Placeholder for a fictional event that has not happened; no value exists."
+    }
+  ],
+  "triggers": [
+    {
+      "metric": "Implied move on the 2026-12-10 results event",
+      "threshold": "implied move above 8 percent",
+      "window": "by the 2026-12-10 close",
+      "direction": "downgrade",
+      "tests": "catalyst and CC-05"
+    },
+    {
+      "metric": "Q4 FY26 diluted EPS against the fixture base",
+      "threshold": "reported EPS below USD 0.95",
+      "window": "within five days of the 2026-12-10 release",
+      "direction": "downgrade",
+      "tests": "company.quality"
+    },
+    {
+      "metric": "Rate-adjusted earnings yield spread",
+      "threshold": "spread above 3 percentage points",
+      "window": "by 2026-12-24",
+      "direction": "upgrade",
+      "tests": "valuation.T2"
+    }
+  ],
+  "open_questions": [
+    "The implied move is not published by the fixture sources, so the event pricing read stays qualitative until the 2026-12-10 release."
+  ],
+  "review": {
+    "verdict": "PASS",
+    "blocking": [],
+    "red_team": {
+      "ran": true,
+      "opposing_case": "The opposing case is that the fictional Q4 release lands above the fixture base and the event premium is not in the price, which would support a constructive stance before the event rather than a wait.",
+      "answer": "The catalyst is a soft catalyst and the implied move is not published by any fixture source, so the premium cannot be measured. CC-05 holds the stance at hold with the contingency event-dated, and the upgrade trigger names the spread that would change it."
+    }
+  }
+}

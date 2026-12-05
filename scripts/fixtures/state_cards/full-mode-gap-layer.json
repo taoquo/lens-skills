@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "run_id": "2026-11-24-FICT-gap",
+  "ticker": "FICT",
+  "question": "Fixture only: what label does the fictional issuer Fictitious Industries (FICT) carry when a required layer is a gap?",
+  "as_of": "2026-11-24",
+  "mode": "full",
+  "profile": "full",
+  "layers": {
+    "regime": {
+      "status": "complete",
+      "read": "balanced",
+      "conviction": "medium",
+      "as_of": "2026-11-19",
+      "provenance": "this-run",
+      "source_ids": ["S1"],
+      "bounds": []
+    },
+    "sector": {
+      "status": "gap",
+      "read": null,
+      "conviction": null,
+      "as_of": null,
+      "provenance": null,
+      "source_ids": [],
+      "bounds": ["evidence<=gap", "conviction<=low"],
+      "notes": "GAP:sector_read. The fictional sector capacity series is not published, so the layer was not researched."
+    },
+    "company": {
+      "status": "complete",
+      "read": "C",
+      "conviction": "low",
+      "as_of": "2026-10-25",
+      "provenance": "this-run",
+      "source_ids": ["S2"],
+      "bounds": []
+    },
+    "valuation": {
+      "status": "gap",
+      "read": null,
+      "conviction": null,
+      "as_of": null,
+      "provenance": null,
+      "source_ids": [],
+      "bounds": [],
+      "notes": "No valuation read: the sector layer it would rest on is a gap, so no test could be run."
+    },
+    "catalyst": {
+      "status": "complete",
+      "read": "likely noise",
+      "conviction": "low",
+      "as_of": "2026-11-22",
+      "provenance": "this-run",
+      "source_ids": ["S3"],
+      "bounds": []
+    },
+    "portfolio": {
+      "status": "complete",
+      "read": "balanced",
+      "conviction": "medium",
+      "as_of": "2026-11-23",
+      "provenance": "user-provided",
+      "source_ids": [],
+      "bounds": [],
+      "exposure": {
+        "top3_weight_pct": 18.0,
+        "cluster_count": 2,
+        "largest_cluster": "fictional industrial software"
+      }
+    },
+    "trade_plan": {
+      "status": "skipped",
+      "read": null,
+      "conviction": null,
+      "as_of": null,
+      "provenance": null,
+      "source_ids": [],
+      "bounds": [],
+      "notes": "Not requested."
+    }
+  },
+  "label": {
+    "stance": "hold",
+    "conviction": "low",
+    "evidence": "gap",
+    "contingency": "standing",
+    "short": null,
+    "horizon_days": 90,
+    "review_due": "2027-01-22",
+    "binding_constraint": "GAP:sector_read"
+  },
+  "valuation": null,
+  "bounds": [
+    {"rule": "GAP:sector_read", "bound": "evidence<=gap", "from_layer": "sector"},
+    {"rule": "CC-07", "bound": "conviction<=low", "from_layer": "sector"}
+  ],
+  "source_pool": [
+    {
+      "id": "S1",
+      "tier": "Tier 2",
+      "publisher": "Fictional Exchange Data",
+      "title": "FICT daily price and turnover file (fictional)",
+      "as_of": "2026-11-19",
+      "published_at": "2026-11-19",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://exchange/FICT/daily/2026-11-19",
+      "used_in": ["regime", "freshness"]
+    },
+    {
+      "id": "S2",
+      "tier": "Tier 1",
+      "publisher": "Fictitious Industries",
+      "title": "Q3 FY26 results release (fictional)",
+      "as_of": "2026-10-25",
+      "published_at": "2026-11-17",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://fict/ir/2026Q3-results",
+      "used_in": ["company.quality", "core_figures"]
+    },
+    {
+      "id": "S3",
+      "tier": "Tier 3",
+      "publisher": "Fictional Broker Research",
+      "title": "FICT catalyst note (fictional)",
+      "as_of": "2026-11-22",
+      "published_at": "2026-11-22",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://broker/FICT/catalyst-note",
+      "used_in": ["catalyst"]
+    }
+  ],
+  "core_figures": [
+    {
+      "figure": "FICT closing price",
+      "original_wording": "Fixture wording: closing price on the fixture exchange",
+      "value": 62.4,
+      "unit": "USD/share",
+      "period": "2026-11-19",
+      "source_ids": ["S1"],
+      "cross_check": "No second record exists and the sector layer is a gap, so the price is carried as a proxy for direction only.",
+      "treatment": "Proxy only",
+      "provenance": "illustrative",
+      "estimate_method": "Fixture placeholder for a fictional issuer. Not an observation."
+    }
+  ],
+  "freshness": [
+    {
+      "data": "FICT closing price",
+      "value": "USD 62.40",
+      "as_of": "2026-11-19",
+      "published_at": "2026-11-19",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S1",
+      "freshness": "Fresh",
+      "provenance": "estimated",
+      "estimate_method": "Fixture value for a fictional issuer."
+    },
+    {
+      "data": "Q3 FY26 diluted EPS",
+      "value": "USD 1.05",
+      "as_of": "2026-10-25",
+      "published_at": "2026-11-17",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S2",
+      "freshness": "Lagged",
+      "provenance": "estimated",
+      "estimate_method": "Fixture arithmetic on one fictional quarter."
+    },
+    {
+      "data": "Sector capacity utilisation",
+      "value": null,
+      "as_of": null,
+      "published_at": null,
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S1",
+      "freshness": "Unavailable",
+      "provenance": "illustrative",
+      "estimate_method": "The fixture exchange file does not publish this series; the sector layer is a gap."
+    }
+  ],
+  "triggers": [
+    {
+      "metric": "Sector capacity utilisation print",
+      "threshold": "a dated print above 75 percent",
+      "window": "by 2027-01-22",
+      "direction": "upgrade",
+      "tests": "GAP:sector_read"
+    },
+    {
+      "metric": "FICT closing price against the fixture base",
+      "threshold": "close below USD 52.00",
+      "window": "through 2027-01-22",
+      "direction": "downgrade",
+      "tests": "company.quality"
+    }
+  ],
+  "open_questions": [
+    "GAP:sector_read: the fictional sector capacity series is not published by the fixture sources, so the sector layer could not be researched.",
+    "A dated sector capacity print would let the sector layer run and would close the gap."
+  ],
+  "review": {
+    "verdict": "PASS",
+    "blocking": [],
+    "red_team": {"ran": false, "opposing_case": null, "answer": null}
+  }
+}

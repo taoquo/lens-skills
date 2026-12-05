@@ -42,6 +42,7 @@ Read only the references needed:
 
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For the research log, review cadence, and calibration, read `../references/calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For credit spreads, real yields, breakevens, and cross-currency basis as risk-appetite inputs, read `../references/credit-and-cross-asset.md`.
 - For the ERP family behind a market-level required spread, read `../references/cost-of-capital.md`.
@@ -162,7 +163,7 @@ Severe funding, Treasury-liquidity, HKD, CNH/FX, or forced-flow stress is a red-
 5. Explain the causal channel and asset impact for the user's scope: US equities, HK equities, A-shares, growth/tech, defensives, rates, USD, or crypto.
 6. Identify red-flag overrides, asset groups that require downgraded risk-budget language, and monitoring triggers for the next 1-4 weeks.
 7. In `cross-market-transmission`, build the transmission table in `references/regional-transmission.md`: one row per leg, with channel, direction, lag window, and a dated source.
-8. In `prior-call-review`, use `../references/review-and-calibration.md` to classify the prior call's error as thesis, timing, risk framing, execution, data-quality, regime, or catalyst.
+8. In `prior-call-review`, use `../references/calibration.md` to classify the prior call's error under `Error Attribution`, and record the correction with `scripts/lens_log.py close`.
 9. Keep the research state card current from the start of the run and write it before presenting the output, per `../references/state-card.schema.json`.
 10. Run the `Red-Team Pass` in `../references/review-and-calibration.md` when the `Red-Team Trigger` in `../references/scoring-standard.md` applies, and record the opposing case and the answer in the card.
 

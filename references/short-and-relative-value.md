@@ -57,18 +57,18 @@ is active, or an index or takeover event is plausible in the horizon.
 
 ## Short-Side Reads
 
-These are domain reads, not the shared labels. Map them through the `Label
-Layering` table in `scoring-standard.md` before stating a stance.
+These are domain reads, not the shared labels. Map them through `Domain Reads
+And Their Effects` in `scoring-standard.md` before stating a stance.
 
 | Read | Meaning |
 |---|---|
-| Short candidate | Thesis type is evidenced, feasibility is verified and sourced, a dated catalyst exists, and invalidation is concrete |
-| Short watch | Thesis is credible but feasibility, timing, or evidence is incomplete |
-| Crowded short | Thesis may be right, but positioning and borrow conditions make the expression unattractive |
-| Not shortable | Thesis may be right, but borrow, venue rules, liquidity, or corporate-action risk blocks the expression |
-| Avoid only | Enough to stay away, not enough to take the other side |
+| `short candidate` | Thesis type is evidenced, feasibility is verified and sourced, a dated catalyst exists, and invalidation is concrete |
+| `short watch` | Thesis is credible but feasibility, timing, or evidence is incomplete |
+| `crowded short` | Thesis may be right, but positioning and borrow conditions make the expression unattractive |
+| `not shortable` | Thesis may be right, but borrow, venue rules, liquidity, or corporate-action risk blocks the expression |
+| `avoid only` | Enough to stay away, not enough to take the other side |
 
-`Avoid only` is the correct read for most negative conclusions. Reaching for
+`avoid only` is the correct read for most negative conclusions. Reaching for
 `short candidate` without feasibility evidence is the main error this section
 exists to prevent.
 

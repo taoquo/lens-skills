@@ -10,6 +10,9 @@ Checks, per skill directory discovered under the repository root:
   - VERSION, every SKILL.md metadata.version, and CHANGELOG.md agree
   - README example coverage and image paths, in both languages
   - dist/<skill>.skill matches the working tree byte for byte
+  - references/state-card.schema.json is valid JSON, its required names are properties,
+    every schema node is typed, enumerated, or a local $ref, and scripts/mini_schema.py
+    accepts it
   - a SKILL.md body over 16 KiB is warned about, not failed: orchestration belongs
     in SKILL.md and step-by-step detail belongs in references/
 
@@ -19,12 +22,19 @@ Set REQUIRE_DIST=1 to fail when a package is missing (used in CI after build).
 from __future__ import annotations
 
 import filecmp
+import json
 import os
 import re
 import sys
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import mini_schema  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKTICK = chr(96)
@@ -49,6 +59,9 @@ SKILL_BODY_BUDGET = 16 * 1024
 VERSION_PATH = ROOT / "VERSION"
 CHANGELOG_PATH = ROOT / "CHANGELOG.md"
 EXAMPLES_DIR = ROOT / "examples"
+STATE_CARD_SCHEMA = ROOT / "references" / "state-card.schema.json"
+SCHEMA_TYPES = {"object", "array", "string", "integer", "number", "boolean", "null"}
+SCHEMA_REF_RE = re.compile(r"^#/\$defs/[A-Za-z0-9_]+$")
 OUTPUT_TEMPLATE_RE = re.compile(
     r"^## Output Template\s*\n+```markdown\n(.*?)\n```", re.S | re.M
 )
@@ -183,6 +196,101 @@ def check_shared_reference_use(routed: set[str], errors: list[str]) -> None:
         rel = "../references/" + path.name
         if rel not in routed:
             errors.append(f"references/{path.name} exists but no SKILL.md loads it")
+
+
+def check_schema_node(node, where: str, defs: set, errors: list[str]) -> bool:
+    """Check one schema object and every schema object nested inside it.
+
+    Returns True when the subtree declares at least one `enum`.
+    """
+    if not isinstance(node, dict):
+        errors.append(f"{where}: a schema node must be an object")
+        return False
+    if not any(key in node for key in ("type", "$ref", "enum", "const")):
+        errors.append(f"{where}: has none of type, $ref, enum, const")
+    saw_enum = "enum" in node
+    if "type" in node:
+        names = node["type"] if isinstance(node["type"], list) else [node["type"]]
+        if not names:
+            errors.append(f"{where}: type list is empty")
+        for name in names:
+            if not isinstance(name, str) or name not in SCHEMA_TYPES:
+                errors.append(f"{where}: unsupported type {name!r}")
+    if "enum" in node:
+        enum = node["enum"]
+        if not isinstance(enum, list) or not enum:
+            errors.append(f"{where}: enum must be a non-empty list")
+    if "$ref" in node:
+        ref = node["$ref"]
+        if not isinstance(ref, str) or not SCHEMA_REF_RE.match(ref):
+            errors.append(f"{where}: $ref {ref!r} must be #/$defs/<name>")
+        elif ref.rsplit("/", 1)[-1] not in defs:
+            errors.append(f"{where}: $ref {ref} has no definition in $defs")
+    if "additionalProperties" in node and node["additionalProperties"] is not False:
+        errors.append(f"{where}: additionalProperties must be absent or false")
+    for key in ("properties", "$defs"):
+        if key not in node:
+            continue
+        value = node[key]
+        if not isinstance(value, dict):
+            errors.append(f"{where}.{key}: must be an object")
+            continue
+        for name, sub in value.items():
+            saw_enum = check_schema_node(sub, f"{where}.{key}.{name}", defs, errors) or saw_enum
+    if "items" in node:
+        saw_enum = check_schema_node(node["items"], f"{where}.items", defs, errors) or saw_enum
+    return saw_enum
+
+
+def check_state_card_schema(errors: list[str], path: Path | None = None) -> None:
+    """The research state card schema must be usable by scripts/mini_schema.py.
+
+    Structural validation cannot see the schema, and a schema that lost its `required`
+    list, or that names a property it does not define, silently accepts every card.
+    """
+    schema_path = STATE_CARD_SCHEMA if path is None else path
+    label = "references/state-card.schema.json" if path is None else str(path)
+    if not schema_path.is_file():
+        errors.append(f"{label} is missing")
+        return
+    try:
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        errors.append(f"{label} is not valid JSON: {exc}")
+        return
+    if not isinstance(schema, dict):
+        errors.append(f"{label} must be a JSON object")
+        return
+
+    if schema.get("type") != "object":
+        errors.append(f"{label}: the root type must be 'object'")
+    properties = schema.get("properties")
+    if not isinstance(properties, dict) or not properties:
+        errors.append(f"{label}: properties must be a non-empty object")
+        properties = {}
+    required = schema.get("required")
+    if not isinstance(required, list) or not required:
+        errors.append(f"{label}: required must be a non-empty list")
+    else:
+        for name in required:
+            if not isinstance(name, str):
+                errors.append(f"{label}: required entry {name!r} is not a string")
+            elif name not in properties:
+                errors.append(f"{label}: required names {name!r}, which is not a property")
+
+    defs = schema.get("$defs")
+    saw_enum = check_schema_node(
+        schema, "$", set(defs) if isinstance(defs, dict) else set(), errors
+    )
+    if not saw_enum:
+        errors.append(f"{label}: no schema node declares an enum")
+
+    try:
+        mini_schema.load_schema(schema_path)
+    except mini_schema.UnsupportedSchema as exc:
+        errors.append(f"{label}: mini_schema rejects the schema: {exc}")
+    except OSError as exc:
+        errors.append(f"{label}: mini_schema cannot read the schema: {exc}")
 
 
 def check_output_blocks(skill: str, text: str, errors: list[str]) -> None:
@@ -364,6 +472,7 @@ def main() -> int:
         routed_shared.update(REFERENCE_RE.findall(text))
 
     check_shared_reference_use(routed_shared, errors)
+    check_state_card_schema(errors)
     check_examples(skills, errors)
 
     for warning in warnings:

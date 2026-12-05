@@ -49,13 +49,14 @@ Read only the references needed:
 - For industry-specific event checklists, read `references/sector-event-checklists.md`.
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For the research log, review cadence, and calibration, read `../references/calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For the reference class behind any scenario probability, approval rate, deal-completion rate, or post-event drift claim, read `../references/base-rates.md`.
 - For crowded shorts, squeeze conditions, and how an event can support a negative thesis, read `../references/short-and-relative-value.md`.
 - For refinancing, covenant, placement, or rating-action events, read `../references/credit-and-cross-asset.md`.
 - For whether the pre-event price already implies the outcome the event would deliver, read `../references/implied-expectations.md`.
 - For earnings events where the beat or miss may be accrual-driven rather than operational, read `../references/earnings-quality-screens.md`.
-- For buyback, dividend, equity-raise, or M&A events, read `../references/capital-allocation-record.md` and price the announcement against the company own allocation record rather than its headline size.
+- For buyback, dividend, equity-raise, or M&A events, read `../references/capital-allocation-record.md` and price it against the company's own allocation record, not its headline size.
 
 ## Evidence Standard
 

@@ -112,9 +112,9 @@ Use $trade-plan-risk-manager 复盘一笔交易属于 thesis 错误、时机错�
 
 每个 skill 还各自带一张降级矩阵，把“缺失或过期的输入”映射到“必须采取的处理方式”，让数据缺口以确定方式改变输出，而不是写一句备注就过。
 
-skill 在不同会话之间没有记忆，所以 `references/review-and-calibration.md` 定义了 `research-log/` 追加式记录：下结论时就写入日志，1 周 / 1 个月 / 3 个月的复盘节奏才能真正闭环。该目录已 gitignore，首次创建前必须先询问用户。
+skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定义了默认开启的 `research-log/`：每次产出研究标签的运行，在给出输出之前先把状态卡写入 `research-log/runs/<run_id>.json`，1 周 / 1 个月 / 3 个月的复盘节奏才能真正闭环。状态卡是唯一事实来源，不再维护按公司分的叙述文件；需要人读时用 `scripts/lens_log.py render <run_id>` 生成 Markdown 视图。该目录已 gitignore，首次创建时在输出里用一句话说明；用户可以只跳过某一次运行；存在 `research-log/disabled` 文件则整个日志关闭。日志只存标的代码、日期、问题、模式、层读数、标签、边界、触发器、来源池、核心数字，以及组合层的聚合暴露（前三大权重、簇数量、最大簇），不存权重明细、成本基础、账户信息或个人数据。`scripts/lens_log.py` 用 `init`、`write`、`validate`、`append`、`close`、`due`、`report`、`render` 维护它：派生的校准行写入 `research-log/calibration.jsonl`，季度报告给出按 stance 的命中率、conviction 单调性、证据缺口闭合率、contingency 结果、错误归因、衰减动作和规则变更提案。
 
-同一份文件还定义了 `Thesis Decay`（论点衰减）：未重新确认的标签不默认仍然成立；价格向论点方向运动但基本面证据没有跟上时，应该降低而不是提高确信度。它还定义了发布前审稿闸门：六个内容维度、`PASS` 或 `REVISE`、七条阻塞条件、作者/审稿人/修订人/发布人的职责分离、强标签的红队检查，以及输出定稿前的有限轮修订。
+同一份文件还定义了 `Thesis Decay`（论点衰减）：未重新确认的标签不默认仍然成立；价格向论点方向运动但基本面证据没有跟上时，应该降低而不是提高确信度。`references/review-and-calibration.md` 保留发布前审稿闸门：六个内容维度、`PASS` 或 `REVISE`、七条阻塞条件、作者/审稿人/修订人/发布人的职责分离、满足红队触发条件时的红队检查，以及输出定稿前的有限轮修订。
 
 ## 跨层覆盖
 

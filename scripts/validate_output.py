@@ -1,0 +1,1716 @@
+#!/usr/bin/env python3
+"""Validate a lens research state card and the output it produced.
+
+Usage:
+
+    python3 scripts/validate_output.py <state-card.json> <output.md|output.html> [--skill NAME] [--json]
+
+Exit codes: 0 when every check passes, 1 when any check fails (one
+`FAIL [ID] message` line per failed check on stdout), 2 when an input cannot be read
+or parsed. Nothing printed by this tool carries a timestamp or a path that varies
+between runs of the same inputs, so the output is comparable in CI.
+
+The checklist in `docs/implementation-plan.md` section 4.4 is the contract. Semantic
+checks run on the card; the output text is checked only for the presence of required
+blocks, tables, and strings. Where the checklist is underspecified, this module
+applies the operational rules below, and each rule is stated here so a reader of a
+failure knows which reading produced it.
+
+Inputs
+------
+* The card is validated against `references/state-card.schema.json` with the shared
+  `scripts/mini_schema.py`; every violation is its own `FAIL [SCHEMA] <message>` line.
+  A schema failure does not stop the semantic checks: each one is defensive and
+  reports what it can from the parts of the card that are present. A schema this
+  module cannot use is exit 2, not a failed check.
+* The label vocabulary is read from `references/label-vocabulary.json` and the chain
+  constraint rows from `references/scoring-standard.md`. A missing or unreadable
+  repository file, an unparseable card, or an unreadable output is exit 2.
+* The output is read as text. Markdown ATX headings, HTML `<h1>`-`<h6>` headings, and
+  the text segments of an HTML `<footer>` are all heading candidates; Markdown pipe
+  tables and HTML `<table>` elements are both tables. A footer candidate also matches
+  when it starts with the required heading text, so a footer may read
+  `Evidence Sources: S1, S2`.
+* String checks run on a plain-text rendering: HTML tags removed, block-level tags
+  turned into line breaks, `<br>` turned into a space, entities unescaped. Headings
+  and header cells are compared case-insensitively after whitespace is collapsed and
+  emphasis markers are stripped.
+
+Structure
+---------
+* S1: the six required blocks must appear in the contract order. The first occurrence
+  of each heading text decides the position; the six must be strictly increasing.
+* S2: the disclaimer sentence must appear verbatim. It is also accepted when it is
+  broken across lines, because whitespace inside a sentence is a rendering artifact.
+* S3: a table whose header cell is exactly `Score` requires a `Score Summary`,
+  `Setup Quality`, or `Regime Axes` heading. An output with no `Score` header cell
+  needs none of them.
+* S4: only for `profile: condensed`. The must-contain list of section 4.2 is read as:
+  a label line carrying `horizon`, `review`, and `binding constraint`; a table whose
+  header has `Status`, `Provenance`, and `Bounds`; a table carrying `T1` to `T4` when
+  the card has a `valuation` object; the WACC component words when
+  `valuation.tests.T3.status` is not `Missing`; the denominator grade and the word
+  `bridge` when the grade is not `Clean`; a breach count (`breach` or `breaches`); a
+  table whose header has `Cross-check` and `Treatment`; a table whose header has `ID`,
+  `Tier`, `Locator`, and `Used in`; and 2-4 triggers counted on the card.
+
+Label
+-----
+* L1: `label.stance`, `conviction`, `evidence`, and `contingency` must be values of
+  `references/label-vocabulary.json`; `label.short` must be `short-candidate` or null.
+* L2: the grammar G1-G7 of `references/scoring-standard.md`, read as:
+  G1, G2, and G3 are checked in full for the parts a card can carry. G3's
+  short-feasibility record (borrow, float, crowding, dated catalyst) has no field in
+  the schema and is not checked. G4 and G5 constrain a move from a prior label and a
+  prior card carries no prior label, so they are not checked. G6 requires the event
+  name and `event_date` on the label, `review_due` on the event date or within three
+  calendar days after it (no trading calendar is available offline), and an event date
+  not before `as_of`; the "provisional before the event" wording is prose and is not
+  checked. G7 is a card-level property and passes whenever the card carries exactly
+  one `label` object.
+* L3: `binding_constraint` must resolve. `CC-nn` must be a row of the chain constraint
+  table; `T1`-`T4` require a `valuation` object; `RED-FLAG:<name>` must appear in the
+  output text; `GAP:<name>` must appear in `open_questions` or in the output text.
+  A grammar id (`G1`-`G7`) is rejected: the standard defines the binding constraint as
+  a chain row, a red flag, or an evidence gap.
+* L4: every entry of `bounds` must be satisfied by the label, dimension by dimension.
+  The orders are the vocabulary orders, strongest first, so `stance <= hold` is
+  satisfied by `hold`, `trim-review`, `exit-review`, and `avoid`. Contingency has no
+  order, so only `=` and `!=` are meaningful there and a `contingency <=` bound fails
+  as unenforceable. Every string in a layer's `bounds` must also appear in the
+  top-level `bounds` with that layer as `from_layer`.
+* L5: `label.evidence` equals the weakest status among the layers that are not
+  `skipped`. A card whose every layer is skipped has no evidence to derive and fails.
+* L6: `review_due` is not before `as_of`.
+* L7: `horizon_days` is a positive integer. The schema enforces it; the check is
+  repeated so the id has its own result.
+* L8: the red-team pass is required when the stance is not `hold`, or the contingency
+  is `event-dated`, or `short` is set; then `review.red_team.ran` must be true and
+  `opposing_case` and `answer` must be non-empty.
+
+Evidence
+--------
+* E1: every core figure carries at least one `source_id`.
+* E2: every `source_ids` entry in the card (core figures, layers, valuation tests, and
+  the valuation real-yield series), every `freshness[].source_id`, and every `S<n>`
+  token cited in the output text must resolve against `source_pool`.
+* E3: every pool entry carries `tier`, `as_of`, `retrieved_at`, and `locator`.
+* E4: a core figure treated as `Use` or `Use with caveat` must resolve to at least one
+  Tier 1 or Tier 2 source, or carry provenance `estimated` or `derived` with a
+  non-empty `estimate_method`.
+* E5: no two pool entries share a `locator`, or the same `publisher` + `title` + `as_of`.
+* E6 and E7: the freshness grade and the provenance value are in their closed enums.
+  The schema enforces both; the checks are repeated so the ids have their own results.
+* E8: a freshness row with provenance `illustrative` may not be graded `Fresh` or
+  `Lagged`, and an output whose card carries any `illustrative` freshness row or core
+  figure must show the word `illustrative` within its first 400 characters.
+
+Data
+----
+* D1: every freshness row carries `as_of`, `published_at` or `event_date`, and
+  `retrieved_at`; a row graded `Undated` may leave `as_of` null, and a row graded
+  `Unavailable` may leave all three null.
+* D2: a card with core figures requires a table whose header has `Cross-check` and
+  `Treatment`.
+* D3: `treatment` is in its closed enum.
+* D4: a core figure that carries a `consensus` object must have `consensus_date` and
+  `contributors`, and the output must state the consensus date.
+* D5: a core figure with a numeric `value` and a numeric `cross_check_value` whose
+  magnitudes differ by a factor of five or more fails unless the treatment is
+  `Use with caveat`, `Proxy only`, or `Exclude`. The comparison uses magnitudes, so a
+  sign difference is not read as a scale anomaly, and a zero against a non-zero value
+  is an anomaly.
+
+Triggers
+--------
+* T1: 2-4 triggers. T2: each carries `metric`, `threshold`, `window`, `direction`, and
+  `tests`. T3: at least one trigger's `tests` contains the `binding_constraint` string.
+  T4: `direction` is in its closed enum.
+
+Valuation
+---------
+* The V group runs only when the card carries a `valuation` object; a card without one
+  passes V1-V8 because there is nothing to read.
+* V1: each test status is `Full`, `Partial`, or `Missing`.
+* V2: four Full tests allow any aggregate read except `not solvable`; three allow any read
+  and bound conviction at `medium`; two require `valuation.evidence` `partial` and
+  `supports_action_stance` false; one or none require `aggregate_read` `not solvable`
+  and `valuation.evidence` `gap`. At any count `not solvable` requires
+  `valuation.evidence` `gap`, which is the effect the domain-read table gives that read.
+  The four-Full exclusion follows the failure boundaries of the valuation framework: a
+  read is `not solvable` when T3 cannot be built or the denominator is `Unverified`, and
+  in both cases the test that failed is not `Full`.
+* V3: T3 not `Missing` requires a `valuation.wacc` object.
+* V4: T2 `Full` requires `valuation.real_yield` with the same `currency` as
+  `valuation.currency`, at least 250 observations, and a non-empty `g_basis`.
+* V5: `level_wording` `cheap` requires a denominator grade of `Clean` or `Watch`, a
+  `cycle_position` other than `peak`, and a `quality_read` other than
+  `Suspected quality problem` or `Quality failure`; `expensive` requires a grade of
+  `Clean` or `Watch` and a `cycle_position` other than `trough`.
+* V6: the denominator grade exists and is in its closed enum.
+* V7: a `Watch` grade requires a non-empty `bridge_summary` and a `normalized_multiple`.
+* V8: T1 `Full` requires a `valuation.band` object.
+
+Chain
+-----
+* C1: `mode` is declared and in its closed enum.
+* C2: the required layers of the mode must not be `skipped`. `full` requires regime,
+  sector, company, valuation, catalyst, and portfolio; `event` requires regime,
+  company, valuation, and catalyst; `portfolio` requires portfolio, regime, and
+  company; `quick` requires the layer of the skill named with `--skill`, and without
+  `--skill` requires at least one layer that is not `skipped`.
+* C3: a required layer with status `gap` requires `label.evidence` `gap`, and an
+  `add-candidate` stance with `conviction` `low`.
+* C4: a portfolio read of `risk-concentrated` requires a stance of `trim-review`,
+  `exit-review`, or `avoid`.
+* C5: a trade plan read of `tradable setup` requires the stance `add-candidate`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import date
+from html import unescape
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:  # so the helper imports when this file is imported
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import mini_schema  # noqa: E402  (shared helper, standard library only)
+
+ROOT = SCRIPT_DIR.parent
+SCHEMA_PATH = ROOT / "references" / "state-card.schema.json"
+VOCABULARY_PATH = ROOT / "references" / "label-vocabulary.json"
+SCORING_PATH = ROOT / "references" / "scoring-standard.md"
+
+REQUIRED_BLOCKS = (
+    "Red Flags",
+    "Decision Impact",
+    "What Would Change The View",
+    "Data Freshness",
+    "Evidence Sources",
+    "Disclaimer",
+)
+DISCLAIMER = (
+    "This is public-market research for reference only and does not constitute investment advice."
+)
+SCORE_SUBSTITUTES = ("Score Summary", "Setup Quality", "Regime Axes")
+
+FRESHNESS_GRADES = ("Fresh", "Lagged", "Stale", "Undated", "Unavailable")
+PROVENANCE_VALUES = ("reported", "vendor-derived", "derived", "estimated", "illustrative")
+TREATMENTS = ("Use", "Use with caveat", "Proxy only", "Exclude")
+DIRECTIONS = ("upgrade", "downgrade", "exit-review")
+TEST_STATUSES = ("Full", "Partial", "Missing")
+AGGREGATE_READS = (
+    "undemanding",
+    "reasonable",
+    "demanding",
+    "priced for perfection",
+    "not solvable",
+)
+DENOMINATOR_GRADES = ("Clean", "Watch", "Unverified")
+MODES = ("quick", "full", "event", "portfolio")
+LAYER_NAMES = (
+    "regime",
+    "sector",
+    "company",
+    "valuation",
+    "catalyst",
+    "portfolio",
+    "trade_plan",
+)
+MODE_LAYERS = {
+    "full": ("regime", "sector", "company", "valuation", "catalyst", "portfolio"),
+    "event": ("regime", "company", "valuation", "catalyst"),
+    "portfolio": ("portfolio", "regime", "company"),
+}
+SKILL_LAYER = {
+    "equity-research": "company",
+    "market-regime-monitor": "regime",
+    "sector-industry-research": "sector",
+    "catalyst-event-monitor": "catalyst",
+    "portfolio-risk-monitor": "portfolio",
+    "trade-plan-risk-manager": "trade_plan",
+}
+# the words a condensed output must carry for the WACC component line
+WACC_COMPONENTS = (
+    ("the risk-free rate", ("risk free rate", "risk free")),
+    ("the ERP family", ("erp",)),
+    ("beta", ("beta", "β")),
+    ("the cost of debt", ("cost of debt",)),
+    ("the tax rate", ("tax rate",)),
+    ("the weights", ("weights", "weight")),
+)
+
+BOUND_RE = re.compile(r"^(stance|conviction|evidence|contingency)(<=|!=|=)([a-z-]+)$")
+CC_RE = re.compile(r"^CC-\d{2}$")
+TEST_ID_RE = re.compile(r"^T[1-4]$")
+GRAMMAR_ID_RE = re.compile(r"^G[1-7]$")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+SOURCE_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])S\d+(?![A-Za-z0-9])")
+
+HTML_LIKE_RE = re.compile(
+    r"(?i)<(?:h[1-6]|table|div|p|html|body|footer|section|article|tr|td|th|br|ul|ol|li)\b"
+)
+TAG_RE = re.compile(r"<[^>]*>")
+FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
+ATX_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+HTML_HEADING_RE = re.compile(r"(?is)<h([1-6])\b[^>]*>(.*?)</h\1\s*>")
+FOOTER_RE = re.compile(r"(?is)<footer\b[^>]*>(.*?)</footer\s*>")
+FOOTER_BREAK_RE = re.compile(
+    r"(?i)<br\s*/?>|</(?:p|div|h[1-6]|li|tr|section|article)\s*>|\n"
+)
+BLOCK_TAG_RE = re.compile(
+    r"(?i)</?(?:p|div|tr|li|h[1-6]|table|section|article|footer|thead|tbody|td|th|blockquote|ul|ol)\b[^>]*>"
+)
+
+
+class InputError(Exception):
+    """An input file could not be read or parsed."""
+
+
+class Result:
+    """One check outcome."""
+
+    __slots__ = ("id", "ok", "message")
+
+    def __init__(self, check_id: str, ok: bool, message: str = "") -> None:
+        self.id = check_id
+        self.ok = ok
+        self.message = message
+
+    def line(self) -> str:
+        return "FAIL [" + self.id + "] " + self.message
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {"id": self.id, "ok": self.ok, "message": self.message}
+
+
+class RepoInputs:
+    """The repository files the validator reads, loaded once."""
+
+    def __init__(self, root: Path = ROOT) -> None:
+        schema_path = root / "references" / "state-card.schema.json"
+        try:
+            self.schema = mini_schema.load_schema(schema_path)
+        except (OSError, ValueError) as exc:
+            raise InputError("cannot use " + str(schema_path) + ": " + str(exc)) from exc
+        self.vocabulary = _read_json(root / "references" / "label-vocabulary.json")
+        scoring_path = root / "references" / "scoring-standard.md"
+        try:
+            scoring_text = scoring_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise InputError("cannot read " + str(scoring_path) + ": " + str(exc)) from exc
+        self.chain_ids = _parse_chain_ids(scoring_text)
+        label = self.vocabulary.get("label")
+        if not isinstance(label, dict):
+            raise InputError("references/label-vocabulary.json has no label object")
+        for dimension in ("stance", "conviction", "evidence", "contingency", "short"):
+            if not isinstance(label.get(dimension), list):
+                raise InputError(
+                    "references/label-vocabulary.json has no list for label." + dimension
+                )
+        self.label_values = {key: list(value) for key, value in label.items()}
+        self.orders = {
+            "stance": self.label_values["stance"],
+            "conviction": self.label_values["conviction"],
+            "evidence": self.label_values["evidence"],
+        }
+
+
+def _read_json(path: Path) -> Any:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise InputError("cannot read " + str(path) + ": " + str(exc)) from exc
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise InputError(str(path) + " is not valid JSON: " + str(exc)) from exc
+
+
+def _parse_chain_ids(text: str) -> List[str]:
+    """The `CC-nn` ids of the chain constraint table, in file order."""
+    body = text
+    start = text.find("## Chain Constraints")
+    if start != -1:
+        rest = text[start + len("## Chain Constraints") :]
+        end = rest.find("\n## ")
+        body = rest if end == -1 else rest[:end]
+    ids = re.findall(r"^\|\s*(CC-\d{2})\s*\|", body, re.M)
+    if not ids:
+        raise InputError("references/scoring-standard.md has no chain constraint rows")
+    return ids
+
+
+def load_repo_inputs(root: Path = ROOT) -> RepoInputs:
+    return RepoInputs(root)
+
+
+# --------------------------------------------------------------------------------------
+# output text parsing
+# --------------------------------------------------------------------------------------
+
+
+def normalize_heading(text: str) -> str:
+    cleaned = TAG_RE.sub(" ", text)
+    cleaned = unescape(cleaned)
+    cleaned = " ".join(cleaned.split())
+    cleaned = cleaned.strip("#*`_ ").rstrip(":")
+    return cleaned.lower()
+
+
+def normalize_cell(cell: Any) -> str:
+    text = " ".join(str(cell).split())
+    text = text.strip("*`_ ")
+    text = text.replace("–", "-").replace("—", "-")
+    return text.lower()
+
+
+def to_plain_text(text: str) -> str:
+    """A tag-free rendering of the output; Markdown is returned unchanged."""
+    if not HTML_LIKE_RE.search(text):
+        return text
+    out = re.sub(r"(?is)<(script|style)\b.*?</\1\s*>", " ", text)
+    out = re.sub(r"(?i)<br\s*/?>", " ", out)
+    out = BLOCK_TAG_RE.sub("\n", out)
+    out = TAG_RE.sub("", out)
+    return unescape(out)
+
+
+def search_text(text: str) -> str:
+    """Lowercase text with dashes turned into spaces, for phrase search."""
+    lowered = text.lower()
+    for dash in ("–", "—", "−"):
+        lowered = lowered.replace(dash, "-")
+    lowered = lowered.replace("-", " ")
+    return " ".join(lowered.split())
+
+
+def has_word(haystack: str, *words: str) -> bool:
+    for word in words:
+        pattern = r"(?<![a-z0-9])" + re.escape(word) + r"(?![a-z0-9])"
+        if re.search(pattern, haystack):
+            return True
+    return False
+
+
+def heading_candidates(text: str) -> List[Tuple[int, str, bool]]:
+    """(offset, normalized text, from a footer) for every heading-like span."""
+    candidates: List[Tuple[int, str, bool]] = []
+
+    offset = 0
+    in_fence = False
+    for line in text.splitlines(keepends=True):
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+        elif not in_fence:
+            match = ATX_RE.match(line)
+            if match:
+                candidates.append((offset, normalize_heading(match.group(2)), False))
+        offset += len(line)
+
+    for match in HTML_HEADING_RE.finditer(text):
+        candidates.append((match.start(), normalize_heading(match.group(2)), False))
+
+    for match in FOOTER_RE.finditer(text):
+        inner = match.group(1)
+        base = match.start(1)
+        boundaries = [0]
+        boundaries.extend(item.end() for item in FOOTER_BREAK_RE.finditer(inner))
+        boundaries.append(len(inner))
+        for index in range(len(boundaries) - 1):
+            start, end = boundaries[index], boundaries[index + 1]
+            candidate = normalize_heading(inner[start:end])
+            if candidate:
+                candidates.append((base + start, candidate, True))
+
+    candidates.sort(key=lambda item: item[0])
+    return candidates
+
+
+def first_heading_position(
+    headings: Sequence[Tuple[int, str, bool]], wanted: str
+) -> Optional[int]:
+    target = normalize_heading(wanted)
+    for offset, text, from_footer in headings:
+        if text == target or (from_footer and text.startswith(target)):
+            return offset
+    return None
+
+
+def split_markdown_row(line: str) -> List[str]:
+    body = line.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if body.endswith("|"):
+        body = body[:-1]
+    parts = body.replace("\\|", "\u0000").split("|")
+    return [part.replace("\u0000", "|").strip() for part in parts]
+
+
+def _is_separator_row(cells: Sequence[str]) -> bool:
+    return bool(cells) and all(cell and set(cell) <= set("-: ") for cell in cells)
+
+
+def markdown_tables(text: str) -> List[Dict[str, Any]]:
+    tables: List[Dict[str, Any]] = []
+    lines = text.splitlines()
+    index = 0
+    in_fence = False
+    while index < len(lines):
+        line = lines[index]
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+            index += 1
+            continue
+        if not in_fence and line.strip().startswith("|"):
+            block: List[str] = []
+            while index < len(lines) and lines[index].strip().startswith("|"):
+                block.append(lines[index])
+                index += 1
+            rows = [split_markdown_row(item) for item in block]
+            rows = [row for row in rows if not _is_separator_row(row)]
+            if rows:
+                tables.append({"header": rows[0], "rows": rows[1:]})
+            continue
+        index += 1
+    return tables
+
+
+class _TableParser(HTMLParser):
+    """Collect `<table>` rows as (text, is_header_cell) pairs."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tables: List[List[List[Tuple[str, bool]]]] = []
+        self._stack: List[Dict[str, Any]] = []
+
+    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        if tag == "table":
+            self._stack.append({"rows": [], "row": None, "cell": None})
+        elif not self._stack:
+            return
+        elif tag == "tr":
+            self._stack[-1]["row"] = []
+        elif tag in ("td", "th"):
+            self._stack[-1]["cell"] = {"text": [], "header": tag == "th"}
+
+    def handle_endtag(self, tag: str) -> None:
+        if not self._stack:
+            return
+        table = self._stack[-1]
+        if tag in ("td", "th"):
+            cell = table["cell"]
+            if cell is not None:
+                if table["row"] is None:
+                    table["row"] = []
+                table["row"].append((" ".join("".join(cell["text"]).split()), cell["header"]))
+                table["cell"] = None
+        elif tag == "tr":
+            if table["row"] is not None:
+                table["rows"].append(table["row"])
+                table["row"] = None
+        elif tag == "table":
+            self.tables.append(self._stack.pop()["rows"])
+
+    def handle_data(self, data: str) -> None:
+        if self._stack and self._stack[-1]["cell"] is not None:
+            self._stack[-1]["cell"]["text"].append(data)
+
+
+def html_tables(text: str) -> List[Dict[str, Any]]:
+    if not HTML_LIKE_RE.search(text):
+        return []
+    parser = _TableParser()
+    try:
+        parser.feed(text)
+        parser.close()
+    except Exception:  # a malformed document yields no HTML tables, not a crash
+        return []
+    tables: List[Dict[str, Any]] = []
+    for rows in parser.tables:
+        if not rows:
+            continue
+        header_row = rows[0]
+        for row in rows:
+            if any(is_header for _, is_header in row):
+                header_row = row
+                break
+        tables.append(
+            {
+                "header": [cell for cell, _ in header_row],
+                "rows": [[cell for cell, _ in row] for row in rows if row is not header_row],
+            }
+        )
+    return tables
+
+
+def table_has_headers(table: Dict[str, Any], wanted: Sequence[str]) -> bool:
+    header = {normalize_cell(cell) for cell in table["header"]}
+    return all(normalize_cell(token) in header for token in wanted)
+
+
+def any_table_has_headers(tables: Sequence[Dict[str, Any]], wanted: Sequence[str]) -> bool:
+    return any(table_has_headers(table, wanted) for table in tables)
+
+
+def cell_mentions(cell: Any, token: str) -> bool:
+    text = normalize_cell(cell)
+    lowered = token.lower()
+    if text == lowered:
+        return True
+    return re.match(r"^" + re.escape(lowered) + r"[\s:.\-—]", text) is not None
+
+
+def table_carries_tests(table: Dict[str, Any]) -> bool:
+    cells = list(table["header"])
+    for row in table["rows"]:
+        cells.extend(row)
+    return all(any(cell_mentions(cell, "T" + str(index)) for cell in cells) for index in range(1, 5))
+
+
+# --------------------------------------------------------------------------------------
+# card access helpers
+# --------------------------------------------------------------------------------------
+
+
+def _layers(card: Dict[str, Any]) -> Dict[str, Any]:
+    layers = card.get("layers")
+    return layers if isinstance(layers, dict) else {}
+
+
+def _label(card: Dict[str, Any]) -> Dict[str, Any]:
+    label = card.get("label")
+    return label if isinstance(label, dict) else {}
+
+
+def _list(card: Dict[str, Any], key: str) -> List[Any]:
+    value = card.get(key)
+    return value if isinstance(value, list) else []
+
+
+def _dict(value: Any) -> Dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _valuation(card: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    valuation = card.get("valuation")
+    return valuation if isinstance(valuation, dict) else None
+
+
+def _parse_date(value: Any) -> Optional[date]:
+    if not isinstance(value, str) or not DATE_RE.match(value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _non_empty_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _test_status(valuation: Dict[str, Any], name: str) -> Optional[str]:
+    tests = _dict(valuation.get("tests"))
+    test = _dict(tests.get(name))
+    status = test.get("status")
+    return status if isinstance(status, str) else None
+
+
+def _full_test_count(valuation: Dict[str, Any]) -> int:
+    tests = _dict(valuation.get("tests"))
+    count = 0
+    for name in ("T1", "T2", "T3", "T4"):
+        if _test_status(valuation, name) == "Full":
+            count += 1
+    return count
+
+
+def _collect_source_refs(card: Dict[str, Any]) -> List[Tuple[str, str]]:
+    refs: List[Tuple[str, str]] = []
+    for index, figure in enumerate(_list(card, "core_figures")):
+        for source_id in _dict(figure).get("source_ids", []) or []:
+            refs.append(("core_figures[" + str(index) + "]", source_id))
+    for name, layer in sorted(_layers(card).items()):
+        for source_id in _dict(layer).get("source_ids", []) or []:
+            refs.append(("layers." + name, source_id))
+    valuation = _valuation(card)
+    if valuation is not None:
+        tests = _dict(valuation.get("tests"))
+        for name in sorted(tests):
+            for source_id in _dict(tests[name]).get("source_ids", []) or []:
+                refs.append(("valuation.tests." + name, source_id))
+        real_yield = _dict(valuation.get("real_yield"))
+        for source_id in real_yield.get("source_ids", []) or []:
+            refs.append(("valuation.real_yield", source_id))
+    for index, row in enumerate(_list(card, "freshness")):
+        source_id = _dict(row).get("source_id")
+        if source_id is not None:
+            refs.append(("freshness[" + str(index) + "]", source_id))
+    return refs
+
+
+def _required_layers(ctx: "Context") -> List[str]:
+    mode = ctx.card.get("mode")
+    if mode == "quick":
+        if ctx.skill:
+            return [SKILL_LAYER[ctx.skill]]
+        return []
+    return list(MODE_LAYERS.get(mode, ())) if isinstance(mode, str) else []
+
+
+class Context:
+    """Everything a check needs, parsed once."""
+
+    def __init__(
+        self,
+        card: Any,
+        text: str,
+        skill: Optional[str] = None,
+        repo: Optional[RepoInputs] = None,
+    ) -> None:
+        self.raw_card = card
+        self.card: Dict[str, Any] = card if isinstance(card, dict) else {}
+        self.text = text
+        self.plain = to_plain_text(text)
+        self.search = search_text(self.plain)
+        self.headings = heading_candidates(text)
+        self.tables = markdown_tables(text) + html_tables(text)
+        self.skill = skill
+        self.repo = repo if repo is not None else load_repo_inputs()
+
+
+# --------------------------------------------------------------------------------------
+# structure
+# --------------------------------------------------------------------------------------
+
+
+def check_s1(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    found: List[Tuple[int, str]] = []
+    for block in REQUIRED_BLOCKS:
+        position = first_heading_position(ctx.headings, block)
+        if position is None:
+            problems.append("missing required block heading " + repr(block))
+        else:
+            found.append((position, block))
+    if len(found) == len(REQUIRED_BLOCKS):
+        order = [block for _, block in sorted(found, key=lambda item: item[0])]
+        if order != list(REQUIRED_BLOCKS):
+            problems.append("required blocks are out of order: " + " -> ".join(order))
+    return problems
+
+
+def check_s2(ctx: Context) -> List[str]:
+    if DISCLAIMER in ctx.text:
+        return []
+    squeezed = " ".join(ctx.plain.split())
+    if " ".join(DISCLAIMER.split()) in squeezed:
+        return []
+    return ["the exact disclaimer sentence is missing"]
+
+
+def check_s3(ctx: Context) -> List[str]:
+    scored = any(
+        normalize_cell(cell) == "score" for table in ctx.tables for cell in table["header"]
+    )
+    if not scored:
+        return []
+    for name in SCORE_SUBSTITUTES:
+        if first_heading_position(ctx.headings, name) is not None:
+            return []
+    return [
+        "a table has a Score header cell but no Score Summary, Setup Quality, or Regime Axes heading"
+    ]
+
+
+def check_s4(ctx: Context) -> List[str]:
+    if ctx.card.get("profile") != "condensed":
+        return []
+    problems: List[str] = []
+
+    label_line = False
+    for line in ctx.plain.splitlines():
+        haystack = search_text(line)
+        if (
+            has_word(haystack, "horizon")
+            and has_word(haystack, "review")
+            and has_word(haystack, "binding constraint")
+        ):
+            label_line = True
+            break
+    if not label_line:
+        problems.append("no label line carrying horizon, review, and binding constraint")
+
+    if not any_table_has_headers(ctx.tables, ("Status", "Provenance", "Bounds")):
+        problems.append("no layer table whose header has Status, Provenance, and Bounds")
+
+    valuation = _valuation(ctx.card)
+    if valuation is not None:
+        if not any(table_carries_tests(table) for table in ctx.tables):
+            problems.append("no four-test table carrying T1, T2, T3, and T4")
+        if _test_status(valuation, "T3") != "Missing":
+            missing = [
+                name for name, words in WACC_COMPONENTS if not has_word(ctx.search, *words)
+            ]
+            if missing:
+                problems.append("the WACC component line is missing " + ", ".join(missing))
+        grade = _dict(valuation.get("denominator")).get("grade")
+        if isinstance(grade, str) and grade != "Clean":
+            if not has_word(ctx.search, grade.lower()):
+                problems.append("the denominator grade " + grade + " is not stated")
+            if not has_word(ctx.search, "bridge"):
+                problems.append("no bridge summary for a denominator graded " + grade)
+
+    if not has_word(ctx.search, "breach", "breaches"):
+        problems.append("no breach count")
+
+    if not any_table_has_headers(ctx.tables, ("Cross-check", "Treatment")):
+        problems.append("no core figure table whose header has Cross-check and Treatment")
+
+    if not any_table_has_headers(ctx.tables, ("ID", "Tier", "Locator", "Used in")):
+        problems.append("no source pool table whose header has ID, Tier, Locator, and Used in")
+
+    triggers = _list(ctx.card, "triggers")
+    if not 2 <= len(triggers) <= 4:
+        problems.append("a condensed output needs 2-4 triggers, the card has " + str(len(triggers)))
+
+    return problems
+
+
+# --------------------------------------------------------------------------------------
+# label
+# --------------------------------------------------------------------------------------
+
+
+def check_l1(ctx: Context) -> List[str]:
+    label = _label(ctx.card)
+    if not label:
+        return ["the card has no label object"]
+    problems: List[str] = []
+    for dimension in ("stance", "conviction", "evidence", "contingency", "short"):
+        allowed = ctx.repo.label_values.get(dimension, [])
+        value = label.get(dimension)
+        if dimension == "short" and value is None:
+            continue
+        if value not in allowed:
+            problems.append(
+                "label." + dimension + " " + repr(value) + " is not in the vocabulary " + repr(allowed)
+            )
+    return problems
+
+
+def check_l2(ctx: Context) -> List[str]:
+    label = _label(ctx.card)
+    if not label:
+        return ["the card has no label object"]
+    problems: List[str] = []
+    stance = label.get("stance")
+    conviction = label.get("conviction")
+    evidence = label.get("evidence")
+    contingency = label.get("contingency")
+    short = label.get("short")
+
+    if stance == "add-candidate":
+        if conviction not in ("medium", "high"):
+            problems.append("G1: add-candidate requires conviction medium or high")
+        if evidence == "gap":
+            problems.append("G1: add-candidate requires evidence other than gap")
+
+    if evidence == "gap":
+        if conviction != "low":
+            problems.append("G2: evidence gap requires conviction low")
+        if stance == "add-candidate":
+            problems.append("G2: evidence gap cannot carry add-candidate")
+
+    if short == "short-candidate":
+        if conviction not in ("medium", "high"):
+            problems.append("G3: short-candidate requires conviction medium or high")
+        if evidence == "gap":
+            problems.append("G3: short-candidate requires evidence other than gap")
+        if stance not in ("avoid", "exit-review"):
+            problems.append("G3: short-candidate requires the stance avoid or exit-review")
+
+    if contingency == "event-dated":
+        event = label.get("event")
+        if not _non_empty_text(event):
+            problems.append("G6: an event-dated label must name the event")
+        event_date = _parse_date(label.get("event_date"))
+        if event_date is None:
+            problems.append("G6: an event-dated label must carry event_date")
+        else:
+            review_due = _parse_date(label.get("review_due"))
+            if review_due is None:
+                problems.append("G6: review_due is missing or not a date")
+            else:
+                delta = (review_due - event_date).days
+                if delta < 0 or delta > 3:
+                    problems.append(
+                        "G6: review_due "
+                        + label.get("review_due", "")
+                        + " must be the event date "
+                        + label.get("event_date", "")
+                        + " or within three calendar days after it"
+                    )
+            as_of = _parse_date(ctx.card.get("as_of"))
+            if as_of is not None and event_date < as_of:
+                problems.append("G6: the event date is before as_of")
+
+    if not isinstance(ctx.raw_card, dict) or not isinstance(ctx.raw_card.get("label"), dict):
+        problems.append("G7: the card must carry exactly one label object")
+
+    return problems
+
+
+def check_l3(ctx: Context) -> List[str]:
+    label = _label(ctx.card)
+    token = label.get("binding_constraint")
+    if not _non_empty_text(token):
+        return ["binding_constraint is empty"]
+    token = token.strip()
+
+    if CC_RE.match(token):
+        if token not in ctx.repo.chain_ids:
+            return [
+                "binding_constraint "
+                + token
+                + " is not a chain constraint row in references/scoring-standard.md"
+            ]
+        return []
+    if TEST_ID_RE.match(token):
+        if _valuation(ctx.card) is None:
+            return [
+                "binding_constraint "
+                + token
+                + " names a valuation test but the card has no valuation object"
+            ]
+        return []
+    if token.startswith("RED-FLAG:"):
+        if token.lower() in ctx.plain.lower():
+            return []
+        return ["binding_constraint " + token + " does not appear in the output text"]
+    if token.startswith("GAP:"):
+        questions = [item for item in _list(ctx.card, "open_questions") if isinstance(item, str)]
+        if any(token.lower() in item.lower() for item in questions):
+            return []
+        if token.lower() in ctx.plain.lower():
+            return []
+        return ["binding_constraint " + token + " appears in neither open_questions nor the output"]
+    if GRAMMAR_ID_RE.match(token):
+        return [
+            "binding_constraint "
+            + token
+            + " is a grammar rule; the binding constraint must be a chain row, a red flag, or an evidence gap"
+        ]
+    return ["binding_constraint " + token + " is not a recognised rule id"]
+
+
+def check_l4(ctx: Context) -> List[str]:
+    label = _label(ctx.card)
+    bounds = _list(ctx.card, "bounds")
+    problems: List[str] = []
+
+    for index, entry in enumerate(bounds):
+        entry = _dict(entry)
+        text = entry.get("bound")
+        match = BOUND_RE.match(text) if isinstance(text, str) else None
+        if match is None:
+            problems.append("bounds[" + str(index) + "] " + repr(text) + " is not a bound string")
+            continue
+        dimension, operator, value = match.groups()
+        actual = label.get(dimension)
+        origin = str(entry.get("from_layer")) + " via " + str(entry.get("rule"))
+
+        if dimension == "contingency":
+            if operator == "<=":
+                problems.append(
+                    "bound " + repr(text) + " from " + origin + " is unenforceable: contingency has no order"
+                )
+            elif operator == "=" and actual != value:
+                problems.append(
+                    "bound " + repr(text) + " from " + origin + " is not satisfied by label.contingency " + repr(actual)
+                )
+            elif operator == "!=" and actual == value:
+                problems.append(
+                    "bound " + repr(text) + " from " + origin + " is not satisfied by label.contingency " + repr(actual)
+                )
+            continue
+
+        order = ctx.repo.orders.get(dimension, [])
+        if value not in order:
+            problems.append("bound " + repr(text) + " names a value outside the " + dimension + " vocabulary")
+            continue
+        if actual not in order:
+            problems.append("label." + dimension + " " + repr(actual) + " is not in the vocabulary")
+            continue
+        satisfied = True
+        if operator == "<=":
+            satisfied = order.index(actual) >= order.index(value)
+        elif operator == "=":
+            satisfied = actual == value
+        elif operator == "!=":
+            satisfied = actual != value
+        if not satisfied:
+            problems.append(
+                "bound "
+                + repr(text)
+                + " from "
+                + origin
+                + " is not satisfied by label."
+                + dimension
+                + " "
+                + repr(actual)
+            )
+
+    top_level = {
+        (entry.get("bound"), entry.get("from_layer"))
+        for entry in bounds
+        if isinstance(entry, dict)
+    }
+    for name, layer in sorted(_layers(ctx.card).items()):
+        for text in _dict(layer).get("bounds", []) or []:
+            if (text, name) not in top_level:
+                problems.append(
+                    "layers."
+                    + name
+                    + " bound "
+                    + repr(text)
+                    + " has no top-level bounds entry with from_layer "
+                    + repr(name)
+                )
+    return problems
+
+
+def check_l5(ctx: Context) -> List[str]:
+    order = ctx.repo.orders["evidence"]
+    statuses: List[Tuple[str, str]] = []
+    problems: List[str] = []
+    for name, layer in sorted(_layers(ctx.card).items()):
+        status = _dict(layer).get("status")
+        if status == "skipped":
+            continue
+        if status not in order:
+            problems.append("layers." + name + ".status " + repr(status) + " is not a layer status")
+            continue
+        statuses.append((name, status))
+    if not statuses:
+        problems.append("no layer that is not skipped, so label evidence cannot be derived")
+        return problems
+    weakest = max(statuses, key=lambda item: order.index(item[1]))
+    actual = _label(ctx.card).get("evidence")
+    if actual != weakest[1]:
+        problems.append(
+            "label.evidence "
+            + repr(actual)
+            + " is not the weakest layer status "
+            + repr(weakest[1])
+            + " (layers."
+            + weakest[0]
+            + ")"
+        )
+    return problems
+
+
+def check_l6(ctx: Context) -> List[str]:
+    as_of = _parse_date(ctx.card.get("as_of"))
+    review_due = _parse_date(_label(ctx.card).get("review_due"))
+    if as_of is None or review_due is None:
+        return ["as_of or review_due is missing or not a date"]
+    if review_due < as_of:
+        return ["review_due " + _label(ctx.card).get("review_due", "") + " is before as_of " + ctx.card.get("as_of", "")]
+    return []
+
+
+def check_l7(ctx: Context) -> List[str]:
+    horizon = _label(ctx.card).get("horizon_days")
+    if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon < 1:
+        return ["label.horizon_days " + repr(horizon) + " is not a positive integer"]
+    return []
+
+
+def check_l8(ctx: Context) -> List[str]:
+    label = _label(ctx.card)
+    triggers = []
+    if label.get("stance") != "hold":
+        triggers.append("a stance other than hold")
+    if label.get("contingency") == "event-dated":
+        triggers.append("an event-dated contingency")
+    if label.get("short") is not None:
+        triggers.append("the short-candidate flag")
+    if not triggers:
+        return []
+    red_team = _dict(_dict(ctx.card.get("review")).get("red_team"))
+    problems: List[str] = []
+    if red_team.get("ran") is not True:
+        problems.append(
+            "review.red_team.ran must be true because the label carries " + ", ".join(triggers)
+        )
+    if not _non_empty_text(red_team.get("opposing_case")):
+        problems.append("review.red_team.opposing_case is empty")
+    if not _non_empty_text(red_team.get("answer")):
+        problems.append("review.red_team.answer is empty")
+    return problems
+
+
+# --------------------------------------------------------------------------------------
+# evidence
+# --------------------------------------------------------------------------------------
+
+
+def check_e1(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, figure in enumerate(_list(ctx.card, "core_figures")):
+        source_ids = _dict(figure).get("source_ids")
+        if not isinstance(source_ids, list) or not source_ids:
+            problems.append("core_figures[" + str(index) + "] has no source_id")
+    return problems
+
+
+def check_e2(ctx: Context) -> List[str]:
+    pool_ids = {
+        _dict(entry).get("id")
+        for entry in _list(ctx.card, "source_pool")
+        if _dict(entry).get("id") is not None
+    }
+    problems: List[str] = []
+    for where, source_id in _collect_source_refs(ctx.card):
+        if source_id not in pool_ids:
+            problems.append(where + " cites " + repr(source_id) + ", which is not in source_pool")
+    for token in sorted(set(SOURCE_TOKEN_RE.findall(ctx.plain))):
+        if token not in pool_ids:
+            problems.append("the output cites " + token + ", which is not in source_pool")
+    return problems
+
+
+def check_e3(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, entry in enumerate(_list(ctx.card, "source_pool")):
+        entry = _dict(entry)
+        for field in ("tier", "as_of", "retrieved_at", "locator"):
+            if not _non_empty_text(entry.get(field)):
+                problems.append("source_pool[" + str(index) + "] has no " + field)
+    return problems
+
+
+def check_e4(ctx: Context) -> List[str]:
+    tiers = {
+        _dict(entry).get("id"): _dict(entry).get("tier")
+        for entry in _list(ctx.card, "source_pool")
+    }
+    problems: List[str] = []
+    for index, figure in enumerate(_list(ctx.card, "core_figures")):
+        figure = _dict(figure)
+        if figure.get("treatment") not in ("Use", "Use with caveat"):
+            continue
+        source_ids = figure.get("source_ids")
+        source_ids = source_ids if isinstance(source_ids, list) else []
+        supported = any(tiers.get(source_id) in ("Tier 1", "Tier 2") for source_id in source_ids)
+        estimated = figure.get("provenance") in ("estimated", "derived") and _non_empty_text(
+            figure.get("estimate_method")
+        )
+        if not (supported or estimated):
+            problems.append(
+                "core_figures["
+                + str(index)
+                + "] is treated as "
+                + str(figure.get("treatment"))
+                + " but has no Tier 1 or Tier 2 source and no estimated or derived provenance with an estimate_method"
+            )
+    return problems
+
+
+def check_e5(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    by_locator: Dict[str, str] = {}
+    by_record: Dict[Tuple[str, str, str], str] = {}
+    for entry in _list(ctx.card, "source_pool"):
+        entry = _dict(entry)
+        identifier = str(entry.get("id"))
+        locator = entry.get("locator")
+        if isinstance(locator, str):
+            if locator in by_locator:
+                problems.append(
+                    "source_pool entries " + by_locator[locator] + " and " + identifier + " share the locator " + repr(locator)
+                )
+            else:
+                by_locator[locator] = identifier
+        record = (
+            str(entry.get("publisher")),
+            str(entry.get("title")),
+            str(entry.get("as_of")),
+        )
+        if record in by_record:
+            problems.append(
+                "source_pool entries "
+                + by_record[record]
+                + " and "
+                + identifier
+                + " share publisher, title, and as_of"
+            )
+        else:
+            by_record[record] = identifier
+    return problems
+
+
+def check_e6(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, row in enumerate(_list(ctx.card, "freshness")):
+        grade = _dict(row).get("freshness")
+        if grade not in FRESHNESS_GRADES:
+            problems.append("freshness[" + str(index) + "].freshness " + repr(grade) + " is not one of the five grades")
+    return problems
+
+
+def check_e7(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, row in enumerate(_list(ctx.card, "freshness")):
+        value = _dict(row).get("provenance")
+        if value not in PROVENANCE_VALUES:
+            problems.append("freshness[" + str(index) + "].provenance " + repr(value) + " is not a provenance value")
+    for index, figure in enumerate(_list(ctx.card, "core_figures")):
+        value = _dict(figure).get("provenance")
+        if value not in PROVENANCE_VALUES:
+            problems.append("core_figures[" + str(index) + "].provenance " + repr(value) + " is not a provenance value")
+    return problems
+
+
+def check_e8(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    illustrative = False
+    for index, row in enumerate(_list(ctx.card, "freshness")):
+        row = _dict(row)
+        if row.get("provenance") != "illustrative":
+            continue
+        illustrative = True
+        if row.get("freshness") in ("Fresh", "Lagged"):
+            problems.append(
+                "freshness["
+                + str(index)
+                + "] is illustrative but graded "
+                + str(row.get("freshness"))
+                + "; an illustrative row may only be Undated or Unavailable"
+            )
+    for figure in _list(ctx.card, "core_figures"):
+        if _dict(figure).get("provenance") == "illustrative":
+            illustrative = True
+    if illustrative and "illustrative" not in ctx.plain[:400].lower():
+        problems.append("the card carries illustrative data but the output has no illustrative banner in its first 400 characters")
+    return problems
+
+
+# --------------------------------------------------------------------------------------
+# data
+# --------------------------------------------------------------------------------------
+
+
+def check_d1(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, row in enumerate(_list(ctx.card, "freshness")):
+        row = _dict(row)
+        grade = row.get("freshness")
+        if grade == "Unavailable":
+            continue
+        prefix = "freshness[" + str(index) + "]"
+        if not _non_empty_text(row.get("retrieved_at")):
+            problems.append(prefix + " has no retrieved_at")
+        if not (_non_empty_text(row.get("published_at")) or _non_empty_text(row.get("event_date"))):
+            problems.append(prefix + " has neither published_at nor event_date")
+        if grade not in ("Undated", "Unavailable") and not _non_empty_text(row.get("as_of")):
+            problems.append(prefix + " has no as_of")
+    return problems
+
+
+def check_d2(ctx: Context) -> List[str]:
+    if not _list(ctx.card, "core_figures"):
+        return []
+    if any_table_has_headers(ctx.tables, ("Cross-check", "Treatment")):
+        return []
+    return ["core_figures is not empty but no table header carries Cross-check and Treatment"]
+
+
+def check_d3(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, figure in enumerate(_list(ctx.card, "core_figures")):
+        treatment = _dict(figure).get("treatment")
+        if treatment not in TREATMENTS:
+            problems.append("core_figures[" + str(index) + "].treatment " + repr(treatment) + " is not a treatment")
+    return problems
+
+
+def check_d4(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, figure in enumerate(_list(ctx.card, "core_figures")):
+        consensus = _dict(figure).get("consensus")
+        if not isinstance(consensus, dict):
+            continue
+        prefix = "core_figures[" + str(index) + "].consensus"
+        consensus_date = consensus.get("consensus_date")
+        if not _non_empty_text(consensus_date):
+            problems.append(prefix + " has no consensus_date")
+        contributors = consensus.get("contributors")
+        if isinstance(contributors, bool) or not isinstance(contributors, int) or contributors < 1:
+            problems.append(prefix + " has no contributors")
+        if _non_empty_text(consensus_date) and consensus_date not in ctx.plain:
+            problems.append(prefix + " date " + consensus_date + " is not stated in the output")
+    return problems
+
+
+def _scale_anomaly(left: float, right: float) -> bool:
+    big = max(abs(left), abs(right))
+    small = min(abs(left), abs(right))
+    if small == 0:
+        return big != 0
+    return big >= 5 * small
+
+
+def check_d5(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, figure in enumerate(_list(ctx.card, "core_figures")):
+        figure = _dict(figure)
+        value = figure.get("value")
+        cross = figure.get("cross_check_value")
+        if not (_is_number(value) and _is_number(cross)):
+            continue
+        if not _scale_anomaly(value, cross):
+            continue
+        if figure.get("treatment") in ("Use with caveat", "Proxy only", "Exclude"):
+            continue
+        problems.append(
+            "core_figures["
+            + str(index)
+            + "] value "
+            + repr(value)
+            + " and cross_check_value "
+            + repr(cross)
+            + " differ by a factor of five or more but the treatment is "
+            + str(figure.get("treatment"))
+        )
+    return problems
+
+
+# --------------------------------------------------------------------------------------
+# triggers
+# --------------------------------------------------------------------------------------
+
+
+def check_t1(ctx: Context) -> List[str]:
+    count = len(_list(ctx.card, "triggers"))
+    if not 2 <= count <= 4:
+        return ["the card carries " + str(count) + " triggers, the contract requires 2-4"]
+    return []
+
+
+def check_t2(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, trigger in enumerate(_list(ctx.card, "triggers")):
+        trigger = _dict(trigger)
+        for field in ("metric", "threshold", "window", "direction", "tests"):
+            if not _non_empty_text(trigger.get(field)):
+                problems.append("triggers[" + str(index) + "] has no " + field)
+    return problems
+
+
+def check_t3(ctx: Context) -> List[str]:
+    binding = _label(ctx.card).get("binding_constraint")
+    if not _non_empty_text(binding):
+        return ["binding_constraint is empty, so no trigger can test it"]
+    needle = binding.strip().lower()
+    for trigger in _list(ctx.card, "triggers"):
+        tests = _dict(trigger).get("tests")
+        if isinstance(tests, str) and needle in tests.lower():
+            return []
+    return ["no trigger tests the binding constraint " + binding.strip()]
+
+
+def check_t4(ctx: Context) -> List[str]:
+    problems: List[str] = []
+    for index, trigger in enumerate(_list(ctx.card, "triggers")):
+        direction = _dict(trigger).get("direction")
+        if direction not in DIRECTIONS:
+            problems.append("triggers[" + str(index) + "].direction " + repr(direction) + " is not a direction")
+    return problems
+
+
+# --------------------------------------------------------------------------------------
+# valuation
+# --------------------------------------------------------------------------------------
+
+
+def check_v1(ctx: Context) -> List[str]:
+    valuation = _valuation(ctx.card)
+    if valuation is None:
+        return []
+    problems: List[str] = []
+    tests = _dict(valuation.get("tests"))
+    for name in sorted(tests):
+        status = _dict(tests[name]).get("status")
+        if status not in TEST_STATUSES:
+            problems.append("valuation.tests." + name + ".status " + repr(status) + " is not a test status")
+    return problems
+
+
+def check_v2(ctx: Context) -> List[str]:
+    valuation = _valuation(ctx.card)
+    if valuation is None:
+        return []
+    full = _full_test_count(valuation)
+    aggregate = valuation.get("aggregate_read")
+    evidence = valuation.get("evidence")
+    conviction = _label(ctx.card).get("conviction")
+    problems: List[str] = []
+
+    if aggregate not in AGGREGATE_READS:
+        problems.append("valuation.aggregate_read " + repr(aggregate) + " is not one of the five reads")
+
+    if aggregate == "not solvable" and evidence != "gap":
+        problems.append(
+            "aggregate read not solvable requires valuation.evidence gap, the card has " + repr(evidence)
+        )
+
+    if full >= 4:
+        if aggregate == "not solvable":
+            problems.append(
+                "four Full tests cannot produce the aggregate read not solvable; a read that "
+                "cannot be solved means at least one test did not run"
+            )
+    elif full == 3:
+        order = ctx.repo.orders["conviction"]
+        if conviction not in order or order.index(conviction) < order.index("medium"):
+            problems.append("three Full tests bound conviction at medium, the label carries " + repr(conviction))
+    elif full == 2:
+        if evidence != "partial":
+            problems.append("two Full tests require valuation.evidence partial, the card has " + repr(evidence))
+        if valuation.get("supports_action_stance") is not False:
+            problems.append("two Full tests require supports_action_stance false")
+    else:
+        if aggregate != "not solvable":
+            problems.append(
+                str(full) + " Full test(s) require the aggregate read not solvable, the card has " + repr(aggregate)
+            )
+        if evidence != "gap":
+            problems.append(str(full) + " Full test(s) require valuation.evidence gap, the card has " + repr(evidence))
+    return problems
+
+
+def check_v3(ctx: Context) -> List[str]:
+    valuation = _valuation(ctx.card)
+    if valuation is None:
+        return []
+    if _test_status(valuation, "T3") == "Missing":
+        return []
+    if not isinstance(valuation.get("wacc"), dict):
+        return ["T3 is not Missing, so valuation.wacc must be an object"]
+    return []
+
+
+def check_v4(ctx: Context) -> List[str]:
+    valuation = _valuation(ctx.card)
+    if valuation is None:
+        return []
+    if _test_status(valuation, "T2") != "Full":
+        return []
+    real_yield = valuation.get("real_yield")
+    if not isinstance(real_yield, dict):
+        return ["T2 is Full, so valuation.real_yield must be an object"]
+    problems: List[str] = []
+    if real_yield.get("currency") != valuation.get("currency"):
+        problems.append(
+            "the real-yield currency "
+            + repr(real_yield.get("currency"))
+            + " is not the valuation currency "
+            + repr(valuation.get("currency"))
+        )
+    observations = real_yield.get("observations")
+    if isinstance(observations, bool) or not isinstance(observations, int) or observations < 250:
+        problems.append("the real-yield series has " + repr(observations) + " observations, T2 Full needs at least 250")
+    if not _non_empty_text(real_yield.get("g_basis")):
+        problems.append("the real-yield series has no g_basis")
+    return problems
+
+
+def check_v5(ctx: Context) -> List[str]:
+    valuation = _valuation(ctx.card)
+    if valuation is None:
+        return []
+    wording = valuation.get("level_wording")
+    if wording not in ("cheap", "expensive"):
+        return []
+    denominator = _dict(valuation.get("denominator"))
+    grade = denominator.get("grade")
+    cycle = denominator.get("cycle_position")
+    quality = valuation.get("quality_read")
+    problems: List[str] = []
+    if grade not in ("Clean", "Watch"):
+        problems.append("level_wording " + wording + " requires a denominator grade of Clean or Watch, the card has " + repr(grade))
+    if wording == "cheap":
+        if cycle == "peak":
+            problems.append("the word cheap cannot rest on peak-cycle earnings")
+        if quality in ("Suspected quality problem", "Quality failure"):
+            problems.append("the word cheap cannot rest on a " + str(quality) + " earnings quality read")
+    else:
+        if cycle == "trough":
+            problems.append("the word expensive cannot rest on trough-cycle earnings")
+    return problems
+
+
+def check_v6(ctx: Context) -> List[str]:
+    valuation = _valuation(ctx.card)
+    if valuation is None:
+        return []
+    grade = _dict(valuation.get("denominator")).get("grade")
+    if grade not in DENOMINATOR_GRADES:
+        return ["valuation.denominator.grade " + repr(grade) + " is not a denominator grade"]
+    return []
+
+
+def check_v7(ctx: Context) -> List[str]:
+    valuation = _valuation(ctx.card)
+    if valuation is None:
+        return []
+    denominator = _dict(valuation.get("denominator"))
+    if denominator.get("grade") != "Watch":
+        return []
+    problems: List[str] = []
+    if not _non_empty_text(denominator.get("bridge_summary")):
+        problems.append("a Watch denominator needs a bridge_summary")
+    if denominator.get("normalized_multiple") is None:
+        problems.append("a Watch denominator needs a normalized_multiple")
+    return problems
+
+
+def check_v8(ctx: Context) -> List[str]:
+    valuation = _valuation(ctx.card)
+    if valuation is None:
+        return []
+    if _test_status(valuation, "T1") != "Full":
+        return []
+    if not isinstance(valuation.get("band"), dict):
+        return ["T1 is Full, so valuation.band must be an object"]
+    return []
+
+
+# --------------------------------------------------------------------------------------
+# chain
+# --------------------------------------------------------------------------------------
+
+
+def check_c1(ctx: Context) -> List[str]:
+    mode = ctx.card.get("mode")
+    if mode not in MODES:
+        return ["mode " + repr(mode) + " is not declared as one of " + ", ".join(MODES)]
+    return []
+
+
+def check_c2(ctx: Context) -> List[str]:
+    mode = ctx.card.get("mode")
+    layers = _layers(ctx.card)
+    problems: List[str] = []
+    required = _required_layers(ctx)
+    if mode == "quick" and not required:
+        if not any(_dict(layer).get("status") != "skipped" for layer in layers.values()):
+            problems.append("quick mode without --skill needs at least one layer that is not skipped")
+        return problems
+    for name in required:
+        layer = layers.get(name)
+        if not isinstance(layer, dict):
+            problems.append("mode " + str(mode) + " requires the " + name + " layer, which is missing")
+        elif _dict(layer).get("status") == "skipped":
+            problems.append("mode " + str(mode) + " requires the " + name + " layer, which is skipped")
+    return problems
+
+
+def check_c3(ctx: Context) -> List[str]:
+    layers = _layers(ctx.card)
+    label = _label(ctx.card)
+    problems: List[str] = []
+    gapped = [
+        name
+        for name in _required_layers(ctx)
+        if isinstance(layers.get(name), dict) and _dict(layers[name]).get("status") == "gap"
+    ]
+    if not gapped:
+        return []
+    if label.get("evidence") != "gap":
+        problems.append(
+            "required layer " + ", ".join(gapped) + " is a gap, so label.evidence must be gap, not " + repr(label.get("evidence"))
+        )
+    if label.get("stance") == "add-candidate" and label.get("conviction") != "low":
+        problems.append("a required layer is a gap, so an add-candidate stance needs conviction low")
+    return problems
+
+
+def check_c4(ctx: Context) -> List[str]:
+    read = _dict(_layers(ctx.card).get("portfolio")).get("read")
+    if read != "risk-concentrated":
+        return []
+    stance = _label(ctx.card).get("stance")
+    if stance not in ("trim-review", "exit-review", "avoid"):
+        return [
+            "the portfolio read is risk-concentrated, so the stance must be trim-review, exit-review, or avoid, not "
+            + repr(stance)
+        ]
+    return []
+
+
+def check_c5(ctx: Context) -> List[str]:
+    read = _dict(_layers(ctx.card).get("trade_plan")).get("read")
+    if read != "tradable setup":
+        return []
+    stance = _label(ctx.card).get("stance")
+    if stance != "add-candidate":
+        return ["the trade plan read is tradable setup, so the stance must be add-candidate, not " + repr(stance)]
+    return []
+
+
+CHECKS: List[Tuple[str, Callable[[Context], List[str]]]] = [
+    ("S1", check_s1),
+    ("S2", check_s2),
+    ("S3", check_s3),
+    ("S4", check_s4),
+    ("L1", check_l1),
+    ("L2", check_l2),
+    ("L3", check_l3),
+    ("L4", check_l4),
+    ("L5", check_l5),
+    ("L6", check_l6),
+    ("L7", check_l7),
+    ("L8", check_l8),
+    ("E1", check_e1),
+    ("E2", check_e2),
+    ("E3", check_e3),
+    ("E4", check_e4),
+    ("E5", check_e5),
+    ("E6", check_e6),
+    ("E7", check_e7),
+    ("E8", check_e8),
+    ("D1", check_d1),
+    ("D2", check_d2),
+    ("D3", check_d3),
+    ("D4", check_d4),
+    ("D5", check_d5),
+    ("T1", check_t1),
+    ("T2", check_t2),
+    ("T3", check_t3),
+    ("T4", check_t4),
+    ("V1", check_v1),
+    ("V2", check_v2),
+    ("V3", check_v3),
+    ("V4", check_v4),
+    ("V5", check_v5),
+    ("V6", check_v6),
+    ("V7", check_v7),
+    ("V8", check_v8),
+    ("C1", check_c1),
+    ("C2", check_c2),
+    ("C3", check_c3),
+    ("C4", check_c4),
+    ("C5", check_c5),
+]
+
+CHECK_IDS = tuple(check_id for check_id, _ in CHECKS)
+
+
+def run_checks(
+    card: Any,
+    text: str,
+    skill: Optional[str] = None,
+    repo: Optional[RepoInputs] = None,
+) -> List[Result]:
+    """Run the schema check and every semantic check; one result per check id."""
+    repo = repo if repo is not None else load_repo_inputs()
+    results: List[Result] = []
+    for message in mini_schema.validate(card, repo.schema):
+        results.append(Result("SCHEMA", False, message))
+    ctx = Context(card, text, skill=skill, repo=repo)
+    for check_id, function in CHECKS:
+        try:
+            problems = function(ctx)
+        except Exception as exc:  # a check must never take the run down
+            problems = ["could not be evaluated: " + exc.__class__.__name__ + ": " + str(exc)]
+        results.append(Result(check_id, not problems, "; ".join(problems)))
+    return results
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="validate_output.py",
+        description="Validate a lens research state card and the output it produced.",
+    )
+    parser.add_argument("card", help="path to the state card JSON")
+    parser.add_argument("output", help="path to the output Markdown or HTML")
+    parser.add_argument(
+        "--skill",
+        choices=sorted(SKILL_LAYER),
+        help="the owning skill, used by C2 in quick mode",
+    )
+    parser.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        help="print one JSON report instead of text lines",
+    )
+    return parser
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    try:
+        repo = load_repo_inputs()
+        card = _read_json(Path(args.card))
+        text = Path(args.output).read_text(encoding="utf-8")
+    except (InputError, OSError) as exc:
+        print("ERROR: " + str(exc), file=sys.stderr)
+        return 2
+
+    try:
+        results = run_checks(card, text, skill=args.skill, repo=repo)
+    except mini_schema.UnsupportedSchema as exc:
+        print("ERROR: the state card schema cannot be used: " + str(exc), file=sys.stderr)
+        return 2
+
+    failures = [result for result in results if not result.ok]
+    exit_code = 1 if failures else 0
+
+    if args.as_json:
+        report = {
+            "card": args.card,
+            "output": args.output,
+            "skill": args.skill,
+            "ok": not failures,
+            "exit_code": exit_code,
+            "checks": len(CHECKS),
+            "failed": [result.id for result in failures],
+            "results": [result.as_dict() for result in results],
+        }
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return exit_code
+
+    for result in failures:
+        print(result.line())
+    print(
+        "SUMMARY: "
+        + str(len(failures))
+        + " failed of "
+        + str(len(CHECKS))
+        + " checks"
+        + (" and " + str(sum(1 for r in results if r.id == "SCHEMA")) + " schema errors" if any(r.id == "SCHEMA" for r in results) else "")
+    )
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

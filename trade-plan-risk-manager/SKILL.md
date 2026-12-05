@@ -41,6 +41,7 @@ Read only the references needed:
 
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For the research log, review cadence, and calibration, read `../references/calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For setup quality, edge tests, and the setup read, read `references/setup-quality.md`.
 - For entry, stop, review, and invalidation triggers, read `references/trigger-framework.md`.

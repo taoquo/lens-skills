@@ -1,0 +1,326 @@
+{
+  "schema": 1,
+  "run_id": "2026-11-24-FICT-full",
+  "ticker": "FICT",
+  "question": "Fixture only: what research label does the fictional issuer Fictitious Industries (FICT) carry on 2026-11-24?",
+  "as_of": "2026-11-24",
+  "mode": "full",
+  "profile": "full",
+  "layers": {
+    "regime": {
+      "status": "complete",
+      "read": "balanced",
+      "conviction": "medium",
+      "as_of": "2026-11-19",
+      "provenance": "this-run",
+      "source_ids": ["S1"],
+      "bounds": [],
+      "notes": "Fixture read. Every figure behind it is estimated, not observed."
+    },
+    "sector": {
+      "status": "complete",
+      "read": "resilient",
+      "conviction": "medium",
+      "as_of": "2026-11-20",
+      "provenance": "this-run",
+      "source_ids": ["S2"],
+      "bounds": []
+    },
+    "company": {
+      "status": "complete",
+      "read": "B",
+      "conviction": "medium",
+      "as_of": "2026-10-25",
+      "provenance": "this-run",
+      "source_ids": ["S3", "S4"],
+      "bounds": []
+    },
+    "valuation": {
+      "status": "partial",
+      "read": "reasonable",
+      "conviction": "low",
+      "as_of": "2026-11-21",
+      "provenance": "this-run",
+      "source_ids": ["S5"],
+      "bounds": ["evidence<=partial"],
+      "notes": "Two of the four tests are Full and T2 is Partial, so the level read is history-relative only."
+    },
+    "catalyst": {
+      "status": "complete",
+      "read": "watchlist only",
+      "conviction": "low",
+      "as_of": "2026-11-22",
+      "provenance": "this-run",
+      "source_ids": ["S6"],
+      "bounds": []
+    },
+    "portfolio": {
+      "status": "complete",
+      "read": "balanced",
+      "conviction": "medium",
+      "as_of": "2026-11-23",
+      "provenance": "user-provided",
+      "source_ids": [],
+      "bounds": [],
+      "exposure": {
+        "top3_weight_pct": 18.0,
+        "cluster_count": 2,
+        "largest_cluster": "fictional industrial software"
+      }
+    },
+    "trade_plan": {
+      "status": "skipped",
+      "read": null,
+      "conviction": null,
+      "as_of": null,
+      "provenance": null,
+      "source_ids": [],
+      "bounds": [],
+      "notes": "Not requested. A research label does not require a trade plan."
+    }
+  },
+  "label": {
+    "stance": "hold",
+    "conviction": "medium",
+    "evidence": "partial",
+    "contingency": "standing",
+    "short": null,
+    "horizon_days": 180,
+    "review_due": "2027-02-23",
+    "binding_constraint": "CC-13"
+  },
+  "valuation": {
+    "currency": "USD",
+    "tests": {
+      "T1": {
+        "status": "Full",
+        "verdict": "The trailing multiple sits inside the fixture band",
+        "reason": "512 effective observations and no pinned segment.",
+        "source_ids": ["S5"]
+      },
+      "T2": {
+        "status": "Partial",
+        "verdict": "History-relative only",
+        "reason": "The fixture real-yield series is shorter than 250 observations.",
+        "source_ids": ["S1"]
+      },
+      "T3": {
+        "status": "Full",
+        "verdict": "The implied requirement is above the fixture WACC base",
+        "reason": "Solved on the fixture WACC components below.",
+        "source_ids": ["S5"]
+      },
+      "T4": {
+        "status": "Partial",
+        "verdict": "One fictional peer only",
+        "reason": "A second peer would be needed for a cross-section read.",
+        "source_ids": ["S2"]
+      }
+    },
+    "aggregate_read": "reasonable",
+    "evidence": "partial",
+    "supports_action_stance": false,
+    "level_wording": "neither",
+    "denominator": {
+      "grade": "Clean",
+      "cycle_position": "mid-cycle",
+      "bridge_summary": null,
+      "normalized_multiple": null
+    },
+    "quality_read": "Clean",
+    "quality_breaches": 1,
+    "wacc": {
+      "risk_free_rate": 0.042,
+      "risk_free_date": "2026-11-19",
+      "erp_family": "fixture implied equity risk premium",
+      "erp_date": "2026-11-19",
+      "beta": 1.05,
+      "beta_source": "fixture regression on 60 fictional monthly observations",
+      "cost_of_debt": 0.055,
+      "tax_rate": 0.21,
+      "weights": "60 percent equity and 40 percent debt",
+      "low": 0.075,
+      "base": 0.083,
+      "high": 0.091
+    },
+    "real_yield": null,
+    "band": {
+      "effective_sample": 512,
+      "pinned_segment": false,
+      "eps_pe_decomposition": "Fixture arithmetic: the band moved on the earnings base, not on the multiple."
+    }
+  },
+  "bounds": [
+    {"rule": "CC-12", "bound": "evidence<=partial", "from_layer": "valuation"},
+    {"rule": "CC-13", "bound": "evidence<=partial", "from_layer": "valuation"}
+  ],
+  "source_pool": [
+    {
+      "id": "S1",
+      "tier": "Tier 2",
+      "publisher": "Fictional Exchange Data",
+      "title": "FICT daily price and turnover file (fictional)",
+      "as_of": "2026-11-19",
+      "published_at": "2026-11-19",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://exchange/FICT/daily/2026-11-19",
+      "used_in": ["regime", "valuation.T2"]
+    },
+    {
+      "id": "S2",
+      "tier": "Tier 3",
+      "publisher": "Fictional Sector Association",
+      "title": "Quarterly capacity survey (fictional)",
+      "as_of": "2026-09-30",
+      "published_at": "2026-10-20",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://sector/capacity/2026Q3",
+      "used_in": ["sector", "valuation.T4"]
+    },
+    {
+      "id": "S3",
+      "tier": "Tier 1",
+      "publisher": "Fictitious Industries",
+      "title": "Q3 FY26 results release (fictional)",
+      "as_of": "2026-10-25",
+      "published_at": "2026-11-17",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://fict/ir/2026Q3-results",
+      "used_in": ["company.quality", "core_figures"]
+    },
+    {
+      "id": "S4",
+      "tier": "Tier 1",
+      "publisher": "Fictitious Industries",
+      "title": "Q3 FY26 cash flow statement (fictional)",
+      "as_of": "2026-10-25",
+      "published_at": "2026-11-17",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://fict/ir/2026Q3-cashflow",
+      "used_in": ["company.quality"]
+    },
+    {
+      "id": "S5",
+      "tier": "Tier 2",
+      "publisher": "Fictional Index Service",
+      "title": "FICT trailing multiple history (fictional)",
+      "as_of": "2026-11-21",
+      "published_at": "2026-11-21",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://index/FICT/multiples",
+      "used_in": ["valuation.T1", "valuation.T3"]
+    },
+    {
+      "id": "S6",
+      "tier": "Tier 3",
+      "publisher": "Fictional Broker Research",
+      "title": "FICT event preview note (fictional)",
+      "as_of": "2026-11-22",
+      "published_at": "2026-11-22",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "locator": "fixture://broker/FICT/event-preview",
+      "used_in": ["catalyst", "consensus"]
+    }
+  ],
+  "core_figures": [
+    {
+      "figure": "TTM diluted EPS",
+      "original_wording": "Fixture wording: diluted earnings per share for the trailing twelve months",
+      "value": 4.1,
+      "unit": "USD/share",
+      "period": "TTM to 2026-10-25",
+      "source_ids": ["S3"],
+      "cross_check": "No independent record exists for a fictional issuer; the check is the arithmetic of the four fixture quarters, which sum to 4.10.",
+      "cross_check_value": 4.05,
+      "treatment": "Use with caveat",
+      "provenance": "estimated",
+      "estimate_method": "Fixture arithmetic: four fictional quarterly EPS values summed. Not an observation of any real issuer.",
+      "consensus": {
+        "consensus_date": "2026-11-18",
+        "contributors": 12,
+        "revision_30d": 0.02,
+        "revision_90d": -0.05,
+        "dispersion": 0.11
+      }
+    }
+  ],
+  "freshness": [
+    {
+      "data": "FICT closing price",
+      "value": "USD 62.40",
+      "as_of": "2026-11-19",
+      "published_at": "2026-11-19",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S1",
+      "freshness": "Fresh",
+      "provenance": "estimated",
+      "estimate_method": "Fixture value for a fictional issuer."
+    },
+    {
+      "data": "TTM diluted EPS",
+      "value": "USD 4.10",
+      "as_of": "2026-10-25",
+      "published_at": "2026-11-17",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S3",
+      "freshness": "Lagged",
+      "provenance": "estimated",
+      "estimate_method": "Fixture arithmetic on four fictional quarters."
+    },
+    {
+      "data": "Sector capacity utilisation",
+      "value": "77 percent",
+      "as_of": "2026-09-30",
+      "published_at": "2026-10-20",
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S2",
+      "freshness": "Stale",
+      "provenance": "estimated",
+      "estimate_method": "Fixture survey value for a fictional sector."
+    },
+    {
+      "data": "Q4 FY26 guidance range",
+      "value": null,
+      "as_of": null,
+      "event_date": "2026-12-10",
+      "published_at": null,
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": "S6",
+      "freshness": "Undated",
+      "provenance": "illustrative",
+      "estimate_method": "Placeholder for a fictional event that has not happened; no value exists."
+    }
+  ],
+  "triggers": [
+    {
+      "metric": "Rate-adjusted earnings yield spread against the real yield",
+      "threshold": "spread below 1.5 percentage points",
+      "window": "by 2027-01-31",
+      "direction": "downgrade",
+      "tests": "valuation.T2 and CC-13"
+    },
+    {
+      "metric": "Q4 FY26 reported diluted EPS against the fixture base",
+      "threshold": "reported EPS below USD 3.60",
+      "window": "within ten days of the 2026-12-10 release",
+      "direction": "downgrade",
+      "tests": "company.quality"
+    },
+    {
+      "metric": "Sector capacity utilisation",
+      "threshold": "utilisation above 82 percent for two consecutive quarters",
+      "window": "through 2027-02-23",
+      "direction": "upgrade",
+      "tests": "sector"
+    }
+  ],
+  "open_questions": [
+    "The rate-adjusted test needs a same-currency real-yield series with at least 250 observations before T2 can be Full.",
+    "The cross-section test has one fictional peer; a second peer would let T4 run."
+  ],
+  "review": {
+    "verdict": "PASS",
+    "blocking": [],
+    "red_team": {"ran": false, "opposing_case": null, "answer": null}
+  }
+}

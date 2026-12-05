@@ -17,7 +17,7 @@ needs one routing entry instead of an edit in every other SKILL.md.
 
 ## Cross-Cutting References
 
-Nine shared files are not owned by any single skill because they change the
+Ten shared files are not owned by any single skill because they change the
 conclusion in more than one layer. Load them by trigger rather than by skill.
 
 | File | Load when |
@@ -31,6 +31,7 @@ conclusion in more than one layer. Load them by trigger rather than by skill.
 | `references/capital-allocation-record.md` | The question is long-term holding quality or management assessment; an acquisition, buyback, dividend policy, or equity issuance is part of the thesis; the valuation credits future reinvestment and needs an ROIIC input; or a capital-allocation red flag needs to be measured. Not needed for a quick multiple check or a pure event-timing question |
 | `references/market-data-feeds.md` | Any price, quote, OHLCV series, valuation percentile, flow, or macro series comes from a vendor endpoint; a historical multiple is rebuilt from a series; or an empty, failed, or unrecognized response has to be classified before it is reported |
 | `references/label-migration.md` | An output, log entry, or example written before v0.15 is being read, or a retired label has to be interpreted |
+| `references/calibration.md` | A run produces a research label and writes its state card to the research log, a review is due, a thesis is being decayed, or a calibration entry or quarterly report is written |
 
 ## Routing Rules
 
@@ -60,7 +61,7 @@ does not add a new owner, a new skill, or a new output contract.
 ### Mode Matrix
 
 The matrix names the layers each mode requires, the layers it may skip, and what a gap in
-a required layer costs. The output validator checks C1-C3 against it.
+a required layer costs. `scripts/validate_output.py` checks C1-C3 against it.
 
 | Mode | Required layers | Optional layers | When a required layer is `gap` |
 |---|---|---|---|
