@@ -134,7 +134,7 @@ def build_data_and_chart() -> dict:
 
 
 def build_case(summary: dict) -> None:
-    figure_html = '<figure data-folio-diagram-slot="pe-band"><p>PE(TTM) percentile chart</p></figure>'
+    figure_html = '<figure data-folio-diagram-slot="pe-band"><p>PE(TTM) band chart</p></figure>'
     extra_css = """
 figure[data-folio-diagram-slot="pe-band"], .folio-figure { margin: 4pt 0 6pt; break-inside: avoid; }
 figure[data-folio-diagram-slot="pe-band"] svg, .folio-figure svg { width: 100%; height: auto; display: block; }
@@ -142,7 +142,7 @@ figure[data-folio-diagram-slot="pe-band"] figcaption, .folio-figure figcaption {
 .folio-data-summary { font-size: 7pt !important; margin-bottom: 2pt !important; }
 .folio-data-fallback { margin-top: 4pt !important; }
 .folio-data-fallback table { font-size: 6.8pt !important; }
-.folio-data-fallback th, .folio-data-fallback td { padding: 0.5pt 4pt !important; }
+.folio-data-fallback th, .folio-data-fallback td { padding: 0.5pt 4pt !important; font-size: 6.8pt !important; line-height: 1.25 !important; }
 .lead { font-size: 10.5pt; line-height: 1.4; margin-bottom: 6pt; }
 .decision-strip { margin-bottom: 6pt; }
 section { margin-bottom: 3pt; }
@@ -221,7 +221,7 @@ table.tests td:nth-child(4) { color: var(--color-text-secondary); }
     )
 
 
-def build_folio_and_embed() -> None:
+def build_folio_and_embed(summary: dict) -> None:
     subprocess.run(["python3", str(ROOT / "tools" / "examples" / "build_folio_band.py")], check=True)
     artifact_dir = ROOT / "examples" / "assets" / "folio"
     artifact_dir.mkdir(parents=True, exist_ok=True)
@@ -245,13 +245,17 @@ def build_folio_and_embed() -> None:
             "--slot",
             "pe-band",
             "--caption",
-            "Eight dated PE(TTM) levels from 2023-12 to 2026-11. The dashed lines are the "
-            "current 750-observation window's band edges — 32.5x at the 20th percentile and "
-            "64.9x at the 80th — so earlier bars are levels, not scored against today's edges. "
-            "On 2026-11-24 the multiple is 16.7x, below the lower edge and at the 0.5th "
-            "percentile. A band is not a probability of reversion, and the denominator is "
-            "peak-cycle earnings, so the exhibit is descriptive and the aggregate read is "
-            "capped at reasonable.",
+            f"NVDA · {summary['observations']:,} daily observations · rolling "
+            f"{summary['window']}-observation window · reported-basis TTM · through "
+            f"{summary['date']}. The solid line is PE(TTM); the dashed lines are the 20th and "
+            f"80th percentiles of the {summary['window']} observations ending at each date, so "
+            f"every point is scored against the band it actually faced. On {summary['date']} "
+            f"the multiple is {summary['pe']:.1f}x against a {summary['lower']:.1f}x lower "
+            f"edge, a {summary['middle']:.1f}x middle, and a {summary['upper']:.1f}x upper "
+            f"edge: the {summary['percentile']:.1f}th percentile, slope {summary['slope']}. A "
+            "band is not a probability of reversion, and the denominator is peak-cycle "
+            "earnings, so the exhibit is descriptive and the aggregate read is capped at "
+            "reasonable.",
             "--profile",
             "embed",
         ],
@@ -274,7 +278,7 @@ def build_folio_and_embed() -> None:
 def main() -> None:
     summary = build_data_and_chart()
     build_case(summary)
-    build_folio_and_embed()
+    build_folio_and_embed(summary)
     print(json.dumps(summary, indent=2))
 
 

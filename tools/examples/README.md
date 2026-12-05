@@ -16,7 +16,7 @@ bash scripts/render-examples.sh examples/lens-*.html
 ```
 
 `build_valuation_band_case.py` also regenerates the daily PE dataset
-(`examples/data/nvda-pe-ttm-illustrative.csv`), the Folio bar-chart fixture
+(`examples/data/nvda-pe-ttm-illustrative.csv`), the Folio line-chart fixture
 (`examples/data/nvda-pe-band-folio.json`), and the intermediate band table under
 `reports/` (gitignored).
 
@@ -26,7 +26,7 @@ bash scripts/render-examples.sh examples/lens-*.html
   `one-pager-en.html` and `equity-report-en.html` from there and fill the body. A fresh
   clone without the Folio skill cannot rebuild the HTML.
 - **Folio CLI** at `~/.claude/skills/folio/scripts/folio.py` (run with `python3.12`) — the
-  valuation case embeds its PE bars and dashed band lines with `embed-drawing` and verifies
+  valuation case embeds its PE line and rolling band edges with `embed-drawing` and verifies
   them with `verify-drawing-host`.
 - **Render toolchain** — `pdftoppm`, a WeasyPrint Python with `PIL` and `pypdf` (default
   `~/.codex/skills/folio/.venv-weasy/bin/python`, override with `FOLIO_WEASY_PYTHON`), and

@@ -133,6 +133,78 @@ the growth input are defensible. The consistency rule is separate: T2 and the WA
 
 ## Rounds
 
+### Round 2026-12-05 — the PE band is a trend against each date's own band
+
+**Goal.** Round 2026-12-01e kept eight PE bars and drew the current window's edges as two flat
+dashed lines, at 32.5x and 64.9x. Those lines are the 2026-11 P20 and P80, so history was scored
+against a threshold it never faced: 2023-12-29 at 65.3x and 2024-06-28 at 73.1x sat inside their
+own wider bands but above the 64.9x line, and 2024-12-31 at 54.0x, 2025-12-31 at 47.1x, and
+2026-03-31 at 35.2x sat below their own lower edges but above the 32.5x line. Five of the eight
+bars read the wrong way. The request was to read the trend, so the figure is now the PE line
+against the band each date carried, and the latest point carries no value label.
+
+**What changed.**
+
+- `tools/examples/build_folio_band.py`: the fixture is a `line-chart` on a time scale over twelve
+  evenly spaced dates from 2023-12-29 to 2026-11-24, the category cap for the type. Three series,
+  each from that date's own trailing 750-observation window: `PE(TTM)`, `Lower band P20`, `Upper
+  band P80`. `focus_series` is `pe`, so the multiple is the solid line and both edges are dashed.
+  No reference lines, no annotations, and no value label on the latest point. Height 440.
+- The rolling middle is not plotted, because three series is the cap. It stays in the caption and
+  in the downgrade trigger.
+- `tools/examples/build_valuation_band_case.py`: the caption is built from the summary and says
+  the dashed lines are the percentiles of the window ending at each date. The fallback table's
+  cells carry `font-size: 6.8pt` and `line-height: 1.25`.
+- `equity-research/references/valuation-framework.md`, Figure Contract: the x-axis bullet reads
+  "The latest point is the current value"; the band bullet allows the middle to move to the table
+  and caption when the PE line and the two bounds use all three series; a new rule forbids a value
+  label on the latest point, because the numbers belong in the strip, the table, and the caption.
+- `docs/valuation-band.md`, `docs/valuation-band.zh-CN.md`, `tools/examples/README.md`,
+  `AGENTS.md`, `README.md`, `README.zh-CN.md`: the fixture is described as a `line-chart` with
+  twelve dated samples, and both guides' checklists carry the no-value-label rule.
+
+**Found by running.**
+
+- The first render of the new figure made the case 3 A4 pages, with page 1 holding only the
+  header block. The figure block (chart, caption, summary, twelve-row table) measured 506pt
+  against the 447pt left on page 1. Three layout changes brought the case back to 2 pages: chart
+  height 520 to 440 (39pt), fallback-table line-height 1.4 to 1.25 (16pt), and the fallback cells
+  from the 8pt that `folio-table compact` sets to the 6.8pt the case CSS already asked for (20pt).
+  The last table row now ends at 777pt against a 799pt content bottom.
+- The table-level `font-size: 6.8pt` never reached the cells: the embedded table carries
+  `class="folio-table compact"`, and that class sets 8pt on `td` and `th` directly.
+- `embed-drawing` passed on the first run. The `source` string has no apostrophe, the trap from
+  2026-12-01e. `verify-drawing-host`: status valid, `12 categories across 3 series`, and the same
+  3.9pt advisory for the smallest text.
+- The plotted values match `reports/nvda-pe-band.csv` at each of the twelve dates. On 2026-11-24
+  the line is 16.7 against a 32.5 lower edge and a 64.9 upper edge.
+- `validate-skills.sh` reported `package copy of equity-research/references/valuation-framework.md
+  is out of date` before the packages were rebuilt, and passed after `build-skills.sh`.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Drawing validation | `folio.py validate-drawing` on the fixture | Pass |
+| Embed | `folio.py embed-drawing` through the case builder | Pass |
+| Host fit | `folio.py verify-drawing-host` | Valid — 12 categories, 3 series, 3.9pt advisory |
+| Example render | `bash scripts/render-examples.sh` on the valuation case | Pass — 2 A4 pages |
+| Pagination | `pdftoppm -r 110` on the PDF, `pdftotext -bbox-layout` | Pass — figure block on page 1, last row at 777pt of 799pt |
+| Validator | `bash scripts/validate-skills.sh` | Pass — no warning |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 0 drift, 80 files |
+| Dist packages | `bash scripts/build-skills.sh`, then `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass — 6 packages |
+
+**Not verified.**
+
+- No print proof at final size. The axis labels and the legend are the 3.9pt advisory size and
+  were judged from a 110 dpi raster.
+- The page-1 fit has 22pt of slack. A later addition to the lead paragraph or the caption can
+  push the figure block to page 2 and make the case 3 pages.
+- The 15.0x floor in the generator is unchanged, so the daily series still shows 2026-11-20 at
+  15.0x where the unclamped value is 12.94x. None of the twelve plotted dates is affected.
+- No reader test checked that the per-date band is read as a band and not as a forecast, or that
+  a line without a value label still answers where the multiple sits now.
+
 ### Round 2026-12-01e — dashed band edges restored, PE bars kept
 
 **Goal.** Round 2026-12-01d read "each date has three bars — `PE(TTM)`, its lower band edge

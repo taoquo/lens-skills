@@ -109,7 +109,7 @@ Open the SVG in a browser, or embed it in an HTML or PDF deliverable. The Figure
 
 The repository's worked case is typeset through Folio rather than this utility. Its HTML holds a
 `<figure data-folio-diagram-slot="pe-band">` slot, and Folio's `embed-drawing` fills it from the
-tracked `bar-chart` fixture `examples/data/nvda-pe-band-folio.json`. That path adds the visible
+tracked `line-chart` fixture `examples/data/nvda-pe-band-folio.json`. That path adds the visible
 accessible data table, the host-fit record, and the final-size text check. The dependency-free
 utility remains the standalone fallback and the source of the daily band table.
 
@@ -291,34 +291,35 @@ A `Valuation Band` figure must include:
 - Title: `[Company] PE(TTM) Band`.
 - Subtitle: ticker, window, observation count, last update, and reported versus adjusted
   denominator.
-- x-axis: date. y-axis: PE(TTM), with the current value marked.
+- x-axis: date. y-axis: PE(TTM). The latest point is the current value.
 - One line: the point-in-time PE series.
 - Three lines or a shaded band: lower, middle, and upper values from the rolling window at each
   date. A Folio `line-chart` is limited to three series; when the PE line and two bounds use all
   three, carry the rolling middle in the table and caption instead of dropping a bound.
-- Annotations: current PE, current percentile, slope direction, and the current lower and upper
-  band values. The Folio line chart accepts at most three annotations, so a case may carry the
-  remaining reads in the metrics strip and the band-read table.
+- Reads: current PE, current percentile, slope direction, and the current lower, middle, and
+  upper band values, carried in the metrics strip and the band-read table.
 - Footer: source, TTM formula, band method, coverage, and `descriptive, not a signal`.
 
 Rules:
 
 - The band at date `t` uses only observations up to `t`.
+- Do not label the latest point with its value. The figure carries the trend and the position
+  against the band; the numbers belong in the strip, the table, and the caption.
 - The line and the band use the same denominator convention.
 - Do not truncate the y-axis to make the current value look extreme; show zero or state the
   truncation in the caption.
 - If the host cannot render a chart, output the table fallback with the same fields.
 - Never present the figure as a buy/sell signal, target price, or probability of reversion.
 
-The utility implements these elements for a standalone SVG. The NVIDIA case plots levels through
-Folio: one linear PE axis that holds the 2023 peak at 214x and the 2026 value at 16.7x flattens
-the period the case is about, so the exhibit starts at 2023-12, where the current 750-observation
-band begins. The tracked `bar-chart` fixture carries eight dated PE(TTM) bars, so the current
-16.7x is an ordinary bar rather than a callout; the lower and upper edges of the current window
-(32.5x and 64.9x) stay as dashed reference lines. A percentile bar at the 0.5th percentile would
-be too small to draw, which is why the bars carry the multiple. Bars, not a line, because the
-readings are snapshots: spacing is even, and the dates come from the labels.
-`embed-drawing` generates the visible eight-row data table and the host-fit trace;
+The utility implements these elements for a standalone SVG. The NVIDIA case plots the same
+elements through Folio: one linear PE axis that holds the 2023 peak at 214x and the 2026 value
+at 16.7x flattens the period the case is about, so the exhibit starts at 2023-12, where the
+current 750-observation band begins. The tracked `line-chart` fixture carries twelve evenly
+spaced dates from 2023-12 to 2026-11 on a time scale: the PE(TTM) line, its lower band edge
+(P20), and its upper band edge (P80) at each date. The latest point is the current multiple
+and carries no value label; the current PE, percentile, slope, and the rolling middle are in
+the metrics strip, the band-read table, and the caption.
+`embed-drawing` generates the visible twelve-row data table and the host-fit trace;
 `scripts/pe_band_chart.py` remains the dependency-free fallback and writes the daily
 `date,pe,lower,middle,upper,percentile` table.
 
@@ -352,10 +353,10 @@ gain is not a re-rating. The label remains hold/watch because cash conversion an
 price, are the constraint.
 
 The case itself takes the Folio path. `examples/data/nvda-pe-band-folio.json` is the tracked
-`bar-chart` fixture: eight dated PE(TTM) bars from 2023-12, a value label on each bar, and the
-current 750-observation window's `32.5x` lower and `64.9x` upper edges as dashed reference
-lines. The DSL cap is 12 categories and 3 series, which is why the case samples dates rather
-than plotting 1,410 daily points. The host slot is filled with:
+`line-chart` fixture: the PE(TTM) line over twelve evenly spaced dates from 2023-12, with the
+lower (P20) and upper (P80) band edges each date carried, on a time scale. The DSL cap is 12
+categories and 3 series, which is why the case samples dates rather than plotting 1,410 daily
+points and carries the rolling middle in the caption and table. The host slot is filled with:
 
 ```bash
 python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
@@ -365,7 +366,7 @@ python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
   --output-host path/to/filled.html \
   --artifact-dir examples/assets/folio \
   --slot pe-band \
-  --caption "Reported-basis TTM; 10 quarterly samples from 1,410 daily observations; the y-axis starts at 0x. Descriptive, not a signal." \
+  --caption "Reported-basis TTM; 12 dated samples from 1,410 daily observations; the y-axis starts at 0x. Descriptive, not a signal." \
   --profile embed
 ```
 
@@ -388,7 +389,7 @@ produced.
 The Folio `embed-drawing` path emits the visible table automatically from the fixture's series,
 so the chart and the fallback cannot disagree on the plotted values. The utility's
 `--table-output` CSV adds the rolling middle and percentile at every date; use it when the host
-needs the full daily series rather than the chart's quarterly samples.
+needs the full daily series rather than the chart's twelve dated samples.
 
 ## 12. Checklist before publishing
 
@@ -404,5 +405,5 @@ needs the full daily series rather than the chart's quarterly samples.
 - [ ] Failure checks run; missing checks marked unavailable.
 - [ ] Figure or table fallback produced; no invented chart.
 - [ ] Folio line chart: at most 12 categories and 3 series; the rolling middle is in the table and
-      caption; any y-axis truncation is stated.
+      caption; no value label on the latest point; any y-axis truncation is stated.
 - [ ] Caption says `descriptive, not a signal`.

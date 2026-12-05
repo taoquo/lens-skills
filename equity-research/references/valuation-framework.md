@@ -148,14 +148,15 @@ Required elements:
 
 - Title: `[Company] PE(TTM) Band`.
 - Subtitle: ticker, window, number of observations, last update, and whether the denominator is reported or 扣非.
-- x-axis: date. y-axis: PE(TTM), with the current value marked.
+- x-axis: date. y-axis: PE(TTM). The latest point is the current value.
 - One line: the point-in-time PE series.
-- Three lines or a shaded band: lower, middle, and upper values from the rolling window used at each date.
-- Annotations: current PE, current percentile, slope direction, and the current lower and upper band values.
+- Three lines or a shaded band: lower, middle, and upper values from the rolling window used at each date. A Folio line chart takes at most three series; when the PE line and the two bounds use all three, carry the rolling middle in the table and caption instead of dropping a bound.
+- Reads: current PE, current percentile, slope direction, and the current lower, middle, and upper band values, carried in the metrics strip and the band-read table.
 - Footer: source, TTM formula, band method (P20/P80, P16/P84, or log-PE μ ± kσ), coverage, and `descriptive, not a signal`.
 
 Rules:
 
+- Do not label the latest point with its value. The figure carries the trend and the position against the band; the numbers belong in the strip, the table, and the caption.
 - The band at date `t` must use only observations up to `t`. Do not draw a full-sample band over the historical line and call it a signal. If an all-history band is shown, label it `all-history descriptive` and keep it visually separate from the rolling band.
 - Use the same denominator convention for the line and the band. Do not mix reported and 扣非.
 - Do not truncate the y-axis to make the current value look extreme; show zero or state the truncation in the caption.

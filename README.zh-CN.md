@@ -258,7 +258,7 @@ bash scripts/render-examples.sh examples/lens-*.html
 
 ### 估值带教程
 
-方法、数据格式、命令行工具和读图方式见[历史估值带教程](docs/valuation-band.zh-CN.md)。案例本身是 Folio `bar-chart`，画的是倍数在自身历史中的百分位；本地绘图脚本仍是无依赖的独立回退：
+方法、数据格式、命令行工具和读图方式见[历史估值带教程](docs/valuation-band.zh-CN.md)。案例本身是 Folio `line-chart`，画的是倍数相对自身滚动带的位置；本地绘图脚本仍是无依赖的独立回退：
 
 ```bash
 python3 scripts/pe_band_chart.py \

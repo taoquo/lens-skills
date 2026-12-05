@@ -97,7 +97,7 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 
 仓库里的案例走 Folio 排版路径，而不是这张脚本图。案例 HTML 里放
 `<figure data-folio-diagram-slot="pe-band">` 槽位，Folio 的 `embed-drawing` 用仓库跟踪的
-`bar-chart` fixture `examples/data/nvda-pe-band-folio.json` 填入。该路径会生成可见的无障碍
+`line-chart` fixture `examples/data/nvda-pe-band-folio.json` 填入。该路径会生成可见的无障碍
 数据表、宿主适配记录和最终字号检查。无依赖脚本仍是独立图表的回退方案，并负责逐日带值表。
 
 ## 4. 参数
@@ -256,29 +256,28 @@ skill 会进入 `valuation-band` 模式，输出：
 
 - 标题：`[Company] PE(TTM) Band`。
 - 副标题：代码、窗口、观测数、最后更新日期、reported 或 adjusted 口径。
-- x 轴：日期；y 轴：PE(TTM)，并标出当前值。
+- x 轴：日期；y 轴：PE(TTM)。最后一个点就是当前值。
 - 一条线：point-in-time PE 序列。
 - 三条线或阴影带：每个日期只用当时滚动窗口算出的下轨、中轨、上轨。Folio `line-chart` 最多
   三个序列；当 PE 线和上下轨已经占满三个序列时，把中轨放进表格和图注，而不是丢掉一条边界。
-- 标注：当前 PE、当前百分位、斜率方向、当前上下轨。Folio 折线图最多三个标注，其余读数可以
-  放在指标条和带读数表里。
+- 读数：当前 PE、当前百分位、斜率方向、当前下轨、中轨、上轨，放在指标条和带读数表里。
 - 页脚：来源、TTM 公式、带算法、覆盖率，以及 `descriptive, not a signal`。
 
 规则：
 
 - 日期 `t` 的带只能使用 `t` 及之前的观测。
+- 不要在最后一个点上标数值。图表达的是趋势和相对带的位置；数值放在指标条、表格和图注里。
 - 线与带使用同一分母口径。
 - 不要为了显得极端而截断 y 轴；从零开始，或在图注中说明截断。
 - 宿主无法画图时，输出同字段的表格回退。
 - 不能把图说成买入/卖出信号、目标价或均值回归概率。
 
-脚本为独立 SVG 实现了这些元素。NVIDIA 案例改用 Folio 画价位：一条线性 PE 轴同时装下 2023 年
+脚本为独立 SVG 实现了这些元素。NVIDIA 案例用 Folio 画同样的元素：一条线性 PE 轴同时装下 2023 年
 214x 的峰值和 2026 年的 16.7x，会把案例要讲的这段时期压成一条平线，所以图上从 2023-12 起画，
-也就是当前 750 个观测窗口的起点附近。仓库跟踪的 `bar-chart` fixture 放 8 个带日期的 PE(TTM)
-柱，当前的 16.7x 因此是一根普通柱，而不是引线标注；当前窗口的下边界（32.5x）与上边界
-（64.9x）仍用虚线画出。若按百分位画，0.5 分位的柱只有 0.5% 高，读不出来，所以柱上画倍数。
-用柱不用线，因为读数是时点快照：间距均匀，日期看标签。
-`embed-drawing` 会生成可见的 8 行数据表、宿主适配记录和最终字号检查；
+也就是当前 750 个观测窗口的起点附近。仓库跟踪的 `line-chart` fixture 在时间轴上放 12 个等间隔
+日期（2023-12 至 2026-11）：PE(TTM) 线，以及每个日期各自的下轨（P20）和上轨（P80）。最后一个
+点是当前倍数，不标数值；当前 PE、百分位、斜率和滚动中轨放在指标条、带读数表和图注里。
+`embed-drawing` 会生成可见的 12 行数据表、宿主适配记录和最终字号检查；
 `scripts/pe_band_chart.py` 仍是独立图表的回退方案，并输出逐日的
 `date,pe,lower,middle,upper,percentile` 表。
 
@@ -307,10 +306,10 @@ python3 scripts/pe_band_chart.py \
 2023-Q4 至 2026-Q4 的变动由 EPS 主导：价格 +213%，EPS(TTM) +1,125%，倍数 -74.4%，因此价格
 上升不是重估。标签仍是 hold/watch，因为约束在现金流转化与治理，不在价格。
 
-案例本身走 Folio 路径。`examples/data/nvda-pe-band-folio.json` 是仓库跟踪的 `bar-chart`
-fixture：从 2023-12 起取 8 根带日期的 PE(TTM) 柱，每根柱上方标出数值，当前 750 个观测窗口的
-下边界 `32.5x` 与上边界 `64.9x` 用虚线参考线标出。DSL 上限是 12 个类别、3 条序列，所以案例
-抽样取日期而不是画 1,410 个逐日点。填入宿主槽位：
+案例本身走 Folio 路径。`examples/data/nvda-pe-band-folio.json` 是仓库跟踪的 `line-chart`
+fixture：从 2023-12 起取 12 个等间隔日期的 PE(TTM) 线，以及每个日期各自的下轨（P20）和上轨
+（P80），画在时间轴上。DSL 上限是 12 个类别、3 条序列，所以案例抽样取日期而不是画 1,410 个
+逐日点，中轨放在图注和表格里。填入宿主槽位：
 
 ```bash
 python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
@@ -320,7 +319,7 @@ python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
   --output-host path/to/filled.html \
   --artifact-dir examples/assets/folio \
   --slot pe-band \
-  --caption "Reported-basis TTM; 10 quarterly samples from 1,410 daily observations; the y-axis starts at 0x. Descriptive, not a signal." \
+  --caption "Reported-basis TTM; 12 dated samples from 1,410 daily observations; the y-axis starts at 0x. Descriptive, not a signal." \
   --profile embed
 ```
 
@@ -341,7 +340,7 @@ python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
 
 Folio `embed-drawing` 路径会根据 fixture 的序列自动生成可见表格，因此图和回退表不会在绘图值上
 不一致。脚本的 `--table-output` CSV 则给出每个日期的中轨和百分位；宿主需要完整逐日序列而不是
-图中季度样本时，用它。
+图中 12 个日期样本时，用它。
 
 ## 12. 发布前检查
 
@@ -356,5 +355,5 @@ Folio `embed-drawing` 路径会根据 fixture 的序列自动生成可见表格�
 - [ ] 报告位置、百分位、斜率、环境，以及 EPS/PE 分解。
 - [ ] 跑失败检查；缺失项标为 unavailable。
 - [ ] 生成图或表格回退；不虚构图表。
-- [ ] Folio 折线图不超过 12 个类别、3 条序列；中轨在表格和图注里；y 轴截断已说明。
+- [ ] Folio 折线图不超过 12 个类别、3 条序列；中轨在表格和图注里；最后一个点不标数值；y 轴截断已说明。
 - [ ] 图注写明 `descriptive, not a signal`。
