@@ -54,8 +54,37 @@ does not add a new owner, a new skill, or a new output contract.
 |---|---|---|
 | `quick` | One layer owns the question | The owning skill only |
 | `full` | The question needs a research label across the chain | `market-regime-monitor` -> `sector-industry-research` -> `equity-research` -> `catalyst-event-monitor` -> `portfolio-risk-monitor` -> label |
-| `event` | A dated event is the decision point | `catalyst-event-monitor` -> `equity-research` -> `trade-plan-risk-manager` |
+| `event` | A dated event is the decision point | `market-regime-monitor` (`regime-context`) -> `catalyst-event-monitor` -> `equity-research` -> `trade-plan-risk-manager` |
 | `portfolio` | The question is exposure, concentration, or priority | `portfolio-risk-monitor` -> `market-regime-monitor` -> `equity-research` |
+
+### Mode Matrix
+
+The matrix names the layers each mode requires, the layers it may skip, and what a gap in
+a required layer costs. The output validator checks C1-C3 against it.
+
+| Mode | Required layers | Optional layers | When a required layer is `gap` |
+|---|---|---|---|
+| `quick` | The owning skill's own layer | — | That layer's evidence is `gap` |
+| `full` | `regime`, `sector`, `company`, `valuation`, `catalyst`, `portfolio` | `trade_plan` | `evidence = gap`; a constructive stance has `conviction = low` |
+| `event` | `regime` (context level), `company`, `valuation`, `catalyst` | `sector`, `portfolio`, `trade_plan` | Same |
+| `portfolio` | `portfolio`, `regime`, `company` | `sector`, `catalyst` | Same |
+
+`event` mode requires the regime layer at context level: one dated indicator per axis and a
+`supportive` / `neutral` / `fragile` read from the `regime-context` mode of
+`market-regime-monitor`. It is not a full regime score, but it is enough for CC-01 and
+CC-02 in `scoring-standard.md` to apply.
+
+### Mode Files
+
+The files each mode loads. `skill-contract.md` and the four mandatory shared files are
+always loaded and are not repeated here.
+
+| Mode | Files |
+|---|---|
+| `quick` | The owning skill's `SKILL.md` and the references its own mode table names |
+| `full` | `market-regime-monitor/SKILL.md`, `sector-industry-research/SKILL.md`, `equity-research/SKILL.md`, `catalyst-event-monitor/SKILL.md`, `portfolio-risk-monitor/SKILL.md`, and `equity-research/references/valuation-framework.md` for the `valuation` layer |
+| `event` | `market-regime-monitor/SKILL.md` in `regime-context` mode, `catalyst-event-monitor/SKILL.md`, `equity-research/SKILL.md`, `trade-plan-risk-manager/SKILL.md` |
+| `portfolio` | `portfolio-risk-monitor/SKILL.md`, `market-regime-monitor/SKILL.md`, `equity-research/SKILL.md` |
 
 Rules:
 
@@ -65,8 +94,9 @@ Rules:
   the state card `open_questions`; a skipped layer is not evidence.
 - Carry the research state card from `skill-contract.md` through the run. Each layer updates
   only its own fields and the source pool.
-- A missing layer is `Unavailable`, never neutral support. Apply CC-07 in
-  `scoring-standard.md`: evidence `gap`, conviction `low`, and the missing input named.
+- A layer that was not researched has `status` `gap` and `read` `null` in the state card,
+  never neutral support. Apply CC-07 in `scoring-standard.md`: evidence `gap`, conviction
+  `low`, and the missing input named.
 - Do not run the full chain when a single skill answers the question. The modes are a
   routing aid, not a completeness contest.
 - In `full` mode, add `trade-plan-risk-manager` only when the user asks for conditional

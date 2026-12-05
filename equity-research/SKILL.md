@@ -126,11 +126,15 @@ Degrade conclusions as follows:
 5. Cross-check valuation against current price before offering any decision framework. If the user asks whether the valuation is high or low, run the four-test read in `references/valuation-framework.md` and report each status. If the user asks for a historical valuation band, use the rolling point-in-time method; a full-sample band is descriptive only.
 6. Keep company quality, valuation, catalyst/timing, market regime, and portfolio role separate before assigning the final research label.
 7. Output score summary, red flags, decision impact, review triggers, kill conditions, monitoring variables, and the limits on conviction.
+8. Keep the research state card current from the start of the run and write it before presenting the output, per `../references/state-card.schema.json`.
+9. Run the `Red-Team Pass` in `../references/review-and-calibration.md` when the `Red-Team Trigger` in `../references/scoring-standard.md` applies, and record the opposing case and the answer in the card.
 
 ## Output Template
 
 ```markdown
 # [Company] ([Ticker]) Equity Research
+
+Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
 
 ## Conclusion
 [The label line first: stance, conviction, evidence, contingency, horizon, review, binding constraint. Then the company read and why.]
@@ -173,12 +177,12 @@ Degrade conclusions as follows:
 [What bounds conviction: missing data, stale data, and unsupported claims avoided.]
 
 ## Data Freshness
-| Data | Value | As of | Published | Retrieved | Source | Freshness |
-|---|---:|---|---|---|---|---|
+| Data | Value | As of | Published | Retrieved | Source | Freshness | Provenance |
+|---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| Source | Date | Type | Supports |
-|---|---|---|---|
+| ID | Source | Date | Type | Supports |
+|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

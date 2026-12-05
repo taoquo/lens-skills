@@ -60,7 +60,17 @@ The band boundaries are lens defaults, `estimated`, and pending review.
 
 For sentiment, negative scores mean crowded, euphoric, leveraged, or fragile.
 
-For sentiment, negative scores mean crowded, euphoric, leveraged, or fragile. Washed-out sentiment can be supportive only when there is evidence of fear, capitulation, or forced selling that has already occurred.
+## Context Read
+
+`regime-context` is the light mode: at least 1 valid dated indicator per axis, no axis score, no matrix. Classify each of the two indicators with the status table, then read:
+
+| Condition | Read |
+|---|---|
+| Either indicator is `alert` | `fragile` |
+| Neither is `alert` or `watch`, and at least one is supportive | `supportive` |
+| Anything else | `neutral` |
+
+The output states the read, the two indicator names, and their dates, and names the second indicator each axis would need for a full `regime-score`. A supportive liquidity indicator beside a `watch` or `alert` sentiment indicator is easy but crowded: the read stays what the table says, and CC-02 applies. `fragile` carries CC-01.
 
 ## Data Weighting
 

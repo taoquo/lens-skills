@@ -22,14 +22,16 @@ Use this skill for dated catalysts, event materiality, expectation gaps, market-
 
 Choose the lightest mode that answers the user:
 
-| User intent | Mode | Minimum input | Output depth |
-|---|---|---|---|
-| "What events matter in the next 1-12 weeks?" | `event-calendar` | Ticker or scope, plus a stated current date | Dated event list, catalyst score, source, expected impact |
-| "Which event is worth tracking?" | `catalyst-priority` | Two or more candidate events with sourced dates | Scorecard using certainty, impact, expectation gap, pricing, crowding |
-| "Will this event change the thesis?" | `catalyst-analysis` | The event, its source and date, and the thesis it is tested against | Event mechanism, market pricing, expectation gap, valuation-anchor impact |
-| "What are the scenarios before/after the event?" | `scenario-tree` | The event date plus one dated pricing or expectation input | Base/upside/downside paths, price reaction path, evidence to watch |
-| "What changed after the event?" | `post-event-review` | The actual outcome, its source, and the pre-event expectation | Actual vs expected, thesis status, next watch items |
-| Broad or ambiguous event request | Hybrid | Ticker or scope | Start with event calendar, then analyze the highest-impact events |
+| User intent | Mode | Minimum input | Output depth | Skips |
+|---|---|---|---|---|
+| "What events matter in the next 1-12 weeks?" | `event-calendar` | Ticker or scope, plus a stated current date | Dated event list, catalyst score, source, expected impact | Scenario tree, trade setup, post-event review, other layers |
+| "Which event is worth tracking?" | `catalyst-priority` | Two or more candidate events with sourced dates | Scorecard using certainty, impact, expectation gap, pricing, crowding | Scenario tree, trade setup, post-event review |
+| "Will this event change the thesis?" | `catalyst-analysis` | The event, its source and date, and the thesis it is tested against | Event mechanism, market pricing, expectation gap, valuation-anchor impact | Trade setup, post-event review |
+| "What are the scenarios before/after the event?" | `scenario-tree` | The event date plus one dated pricing or expectation input | Base/upside/downside paths, price reaction path, evidence to watch | Trade setup, post-event review |
+| "What changed after the event?" | `post-event-review` | The actual outcome, its source, and the pre-event expectation | Actual vs expected, thesis status, next watch items | Pre-event scenario tree, trade setup |
+| Broad or ambiguous event request | Hybrid | Ticker or scope | Start with event calendar, then analyze the highest-impact events | Nothing by default |
+
+This skill owns the catalyst layer only: a regime, sector, company, or portfolio read comes from the research state card, and where there is none it is `Unavailable` (CC-07). Record a skipped block as `skipped` in the card.
 
 If no event date can be sourced, do not build a scenario tree or trade setup. Timing certainty is `Unavailable`, so the tier cannot be `priority catalyst`. Report the calendar gap and what disclosure would fill it.
 
@@ -120,11 +122,17 @@ Degrade conclusions as follows:
 9. Build a scenario tree for material events: upside, base, downside, watch data, thesis read-through, and price reaction path.
 10. Define pre-event data to monitor and post-event review criteria before forming a conclusion.
 11. After the event, compare actual data against pre-event expectations and state the post-event read: `strengthened`, `neutral`, `delayed`, `impaired`, `broken`, `crowded unwind`, or `inconclusive`.
+12. Turn the total score into the catalyst read with the caps in `references/market-pricing.md`, then turn that read and the event type into bounds with the catalyst row of `Domain Reads And Their Effects` in `../references/scoring-standard.md`. A read produces bounds, never a label.
+13. After a post-event review, apply the post-event row's bound to the label, and record the read, the bound, and the review date in the research state card.
+14. Keep the research state card current from the start of the run and write it before presenting the output, per `../references/state-card.schema.json`.
+15. Run the `Red-Team Pass` in `../references/review-and-calibration.md` when the `Red-Team Trigger` in `../references/scoring-standard.md` applies, and record the opposing case and the answer in the card.
 
 ## Output Template
 
 ```markdown
 # [Company / Sector] Catalyst Event Monitor
+
+Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
 
 ## Conclusion
 [Most important upcoming event, its catalyst read and type, the bounds it sets, conviction, and why.]
@@ -202,12 +210,12 @@ Degrade conclusions as follows:
 [What bounds conviction: missing dates, stale data, rumor risk, unsupported claims avoided.]
 
 ## Data Freshness
-| Data | Value | As of | Published | Retrieved | Source | Freshness |
-|---|---:|---|---|---|---|---|
+| Data | Value | As of | Published | Retrieved | Source | Freshness | Provenance |
+|---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| Source | Date | Type | Supports |
-|---|---|---|---|
+| ID | Source | Date | Type | Supports |
+|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

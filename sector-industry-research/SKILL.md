@@ -22,13 +22,15 @@ Use this skill for sector setup, industry cycle, supply and demand, value-chain 
 
 Choose the lightest mode that answers the user:
 
-| User intent | Mode | Minimum input | Output depth |
-|---|---|---|---|
-| "How is this industry doing?" / sector quick view | `cycle-scan` | Industry and geography, plus one dated demand and one dated supply or price indicator | Domain read, key indicators, 2-4 falsifiable triggers |
-| Industry deep dive or产业链 analysis | `industry-deepdive` | Industry, geography, and value-chain segment, plus dated demand, capacity, and pricing data | Supply-demand, pricing, capacity, value chain, policy, technology |
-| Compare leaders and beneficiaries | `peer-map` | A defined peer set with stated inclusion and exclusion rules | Peer set, factor exposure, winners/losers, valuation context |
-| "How to express this view?" / trading read-through | `research-to-trade` | The industry view being expressed, plus its domain read and key forces | Trader view, best expression, main risk, and the 2-4 triggers |
-| "Which stock benefits?" / sector expression question | Hybrid | Industry and geography | Start with industry conclusion, then list candidate types and evidence needed before single-stock calls |
+| User intent | Mode | Minimum input | Output depth | Skips |
+|---|---|---|---|---|
+| "How is this industry doing?" / sector quick view | `cycle-scan` | Industry and geography, plus one dated demand and one dated supply or price indicator | Domain read, key indicators, 2-4 falsifiable triggers | `company`, `valuation`, `catalyst`, `portfolio`, `trade_plan` |
+| Industry deep dive or产业链 analysis | `industry-deepdive` | Industry, geography, and value-chain segment, plus dated demand, capacity, and pricing data | Supply-demand, pricing, capacity, value chain, policy, technology | `company`, `valuation`, `catalyst`, `portfolio`, `trade_plan` |
+| Compare leaders and beneficiaries | `peer-map` | A defined peer set with stated inclusion and exclusion rules | Peer set, factor exposure, winners/losers, valuation context | `regime`, `catalyst`, `portfolio`, `trade_plan`; valuation tests T1-T3 |
+| "How to express this view?" / trading read-through | `research-to-trade` | The industry view being expressed, plus its domain read and key forces | Trader view, best expression, main risk, and the 2-4 triggers | `company` quality, `valuation` tests, `regime` unless the state card carries it |
+| "Which stock benefits?" / sector expression question | Hybrid | Industry and geography | Start with industry conclusion, then list candidate types and evidence needed before single-stock calls | Every layer the chosen modes do not run; record each as `skipped` or `gap` |
+
+A sector read sets bounds only. No sector mode raises a stance above `hold` by itself.
 
 A domain read needs at least one dated demand-side indicator and at least one dated supply-side or price-side indicator. With only one side dated, give no read: describe that side's direction and name the data required.
 
@@ -120,11 +122,15 @@ Degrade conclusions as follows:
 9. Map industry read -> profit pool -> best expression -> catalyst window -> stop-error -> portfolio overlap. When the catalyst window or the portfolio overlap is not available, record it as `Unavailable` and do not state one.
 10. Connect industry read-through to listed companies only after checking exposure, execution, balance sheet, and valuation caveats.
 11. Output score summary, red flags, decision impact, the 2-4 falsifiable triggers, and the limits on conviction.
+12. Keep the research state card current from the start of the run and write it before presenting the output, per `../references/state-card.schema.json`.
+13. Run the `Red-Team Pass` in `../references/review-and-calibration.md` when the `Red-Team Trigger` in `../references/scoring-standard.md` applies, and record the opposing case and the answer in the card.
 
 ## Output Template
 
 ```markdown
 # [Industry / Sector] Research
+
+Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
 
 ## Conclusion
 [One sector domain read from the seven in `../references/scoring-standard.md`, the bounds it sets, conviction, and the main reason. When segments differ, the read per segment.]
@@ -177,12 +183,12 @@ Degrade conclusions as follows:
 |---|---|---:|---|---|---|---|---|---|---|---|
 
 ## Data Freshness
-| Data | Value | As of | Published | Retrieved | Source | Freshness |
-|---|---:|---|---|---|---|---|
+| Data | Value | As of | Published | Retrieved | Source | Freshness | Provenance |
+|---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| Source | Date | Type | Supports |
-|---|---|---|---|
+| ID | Source | Date | Type | Supports |
+|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

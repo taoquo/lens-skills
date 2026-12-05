@@ -24,14 +24,14 @@ This skill should synthesize prior skill outputs when available. It should not r
 
 Choose the lightest mode that answers the user:
 
-| User intent | Mode | Minimum input | Output depth |
-|---|---|---|---|
-| "Turn this thesis into a plan" / "How would you structure the trade?" | `trade-plan` | Instrument, thesis direction, horizon, and a dated reference price | Setup, triggers, risk unit, review plan, invalidation |
-| "Is this setup tradable?" / "Do I have an edge?" | `setup-quality-check` | Instrument, the stated edge, and at least one sourced research input | Edge test, red flags, and the setup read |
-| "What must be true before entry?" | `pre-trade-checklist` | Instrument and thesis direction | Required evidence, timing, liquidity, event and regime checks |
-| "Where is the stop or exit logic?" | `risk-trigger-map` | Instrument, thesis direction, and the invalidation condition | Stop-error, time stop, thesis stop, event stop, review triggers |
-| "Review my trade after the fact" | `post-trade-review` | The original plan, the execution record, and the outcome | Plan adherence, the seven error categories, process score, rule update |
-| Broad or ambiguous trading request | Hybrid | Instrument and thesis direction | Start with setup quality, then build the minimal plan |
+| User intent | Mode | Minimum input | Output depth | Skips |
+|---|---|---|---|---|
+| "Turn this thesis into a plan" / "How would you structure the trade?" | `trade-plan` | Instrument, thesis direction, horizon, and a dated reference price | Setup, triggers, risk unit, review plan, invalidation | No upstream layer is re-run; a layer the state card does not carry is `gap` |
+| "Is this setup tradable?" / "Do I have an edge?" | `setup-quality-check` | Instrument, the stated edge, and at least one sourced research input | Edge test, red flags, and the setup read | The plan itself: entry, invalidation, time stop, and review plan |
+| "What must be true before entry?" | `pre-trade-checklist` | Instrument and thesis direction | Required evidence, timing, liquidity, event and regime checks | Trigger levels and the post-trade review |
+| "Where is the stop or exit logic?" | `risk-trigger-map` | Instrument, thesis direction, and the invalidation condition | Stop-error, time stop, thesis stop, event stop, review triggers | Setup scoring and the pre-trade checklist |
+| "Review my trade after the fact" | `post-trade-review` | The original plan, the execution record, and the outcome | Plan adherence, the seven error categories, process score, rule update | New research; it reads the original plan and the outcome only |
+| Broad or ambiguous trading request | Hybrid | Instrument and thesis direction | Start with setup quality, then build the minimal plan | Every block the chosen modes do not build; record each as `skipped` |
 
 If no dated price is available, build the plan from conditional evidence triggers and state that no price level is specified.
 
@@ -123,11 +123,15 @@ Degrade conclusions as follows:
 6. Build the pre-trade checklist: evidence, price/volume/liquidity, catalyst calendar, earnings blackout, regime, sector, portfolio overlap, and data freshness.
 7. Define what would upgrade, downgrade, pause, or retire the setup.
 8. For post-trade review, compare plan vs execution and separate thesis, timing, risk framing, execution, data-quality, regime, and catalyst error.
+9. Keep the research state card current from the start of the run and write it before presenting the output, per `../references/state-card.schema.json`.
+10. Run the `Red-Team Pass` in `../references/review-and-calibration.md` when the `Red-Team Trigger` in `../references/scoring-standard.md` applies, and record the opposing case and the answer in the card.
 
 ## Output Template
 
 ```markdown
 # [Instrument / Thesis] Trade Plan Risk Manager
+
+Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
 
 ## Conclusion
 [Setup read, the upstream label it rests on, the bounds, conviction, and the main reason.]
@@ -186,12 +190,12 @@ Degrade conclusions as follows:
 [What bounds conviction: missing data, stale data, personal constraints not inferred, unsupported claims avoided.]
 
 ## Data Freshness
-| Data | Value | As of | Published | Retrieved | Source | Freshness |
-|---|---:|---|---|---|---|---|
+| Data | Value | As of | Published | Retrieved | Source | Freshness | Provenance |
+|---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| Source | Date | Type | Supports |
-|---|---|---|---|
+| ID | Source | Date | Type | Supports |
+|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

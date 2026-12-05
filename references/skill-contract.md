@@ -28,35 +28,44 @@ Route the nine cross-cutting files by trigger, as defined in `skill-routing.md`.
 
 ## Research State Card
 
-When a request spans more than one skill, keep one compact state card and pass it forward.
-It is the only shared context between layers; do not rely on a downstream skill remembering
-an upstream answer.
+When a request spans more than one skill, keep one state card and pass it forward. It is the
+only shared context between layers; do not rely on a downstream skill remembering an
+upstream answer. The card is a JSON object that follows `state-card.schema.json`.
 
 | Field | Content |
 |---|---|
-| `question` | The user's question in one sentence, including the decision horizon |
-| `as_of` | The market date the answer is anchored to |
-| `mode` | The research desk mode from `skill-routing.md`: `quick`, `full`, `event`, or `portfolio` |
-| `regime` | Market-regime read, date, and conviction |
-| `sector` | Sector or industry read, date, and conviction |
-| `company` | Company quality and valuation read, including the band or implied-expectations result |
-| `catalyst` | Dated catalyst, pricing read, and scenario |
-| `portfolio` | Role, concentration, and correlated-risk read |
-| `label` | One shared research label, with the binding constraint named |
-| `freshness` | Missing, stale, or unavailable inputs and the bounds they set |
-| `source_pool` | Source IDs from `data-discipline.md`, not a second bibliography |
-| `open_questions` | Evidence that would change the view, and the next review date |
+| `question`, `as_of`, `mode`, `profile` | The user's question in one sentence, the market date, the research desk mode from `skill-routing.md`, and the output profile |
+| `layers` | `regime`, `sector`, `company`, `valuation`, `catalyst`, `portfolio`, `trade_plan`: status, read, conviction, date, provenance, source IDs, bounds |
+| `label` | Stance, conviction, evidence, contingency, short flag, horizon, review date, binding constraint |
+| `valuation` | Present when the run makes a valuation read: the four tests with their status, the aggregate read, the denominator grade and bridge, the WACC components, the real-yield series, and the band diagnostics |
+| `bounds` | Every bound with its rule ID and the layer it came from |
+| `source_pool` | Source IDs from `data-discipline.md`, each with tier, dates, locator, and what it supports |
+| `core_figures` | The core figure check: value, unit, period, cross-check, treatment, provenance |
+| `freshness` | One row per input: the three timestamps, the grade, and provenance |
+| `triggers` | The 2-4 falsifiable triggers |
+| `open_questions` | Evidence that would change the view |
+| `review` | Pre-publication verdict, blocking items, and the red-team record |
 
 Rules:
 
-- Create the card before the first layer and update it after each layer. A field that was
-  not researched stays `Unavailable`; do not fill it by assumption.
-- The card is a working artifact, not a required output block. Carry what matters into the
-  final output; do not paste the whole card unless the user asks for it.
-- Downstream layers read the card and may tighten a label, never loosen one. If a layer is
-  missing, follow the degradation rule in `skill-routing.md`.
+- Create the card before the first layer and update it after each layer. A layer that was
+  not researched has `status` `gap` or `skipped` and `read` `null`; do not fill it by
+  assumption. An assumed layer has `provenance` `assumed`, and CC-21 applies.
+- Each layer records where its read came from: `this-run`, `prior-lens-output`,
+  `user-provided`, or `assumed`.
+- Each bound a layer contributes appears in that layer's `bounds` and in the top-level
+  `bounds` with its rule ID and `from_layer`.
+- Downstream layers read the card and may tighten a bound, never loosen one. If a required
+  layer is missing, follow the degradation rule in `skill-routing.md`.
 - Keep the source pool IDs stable. A downstream layer that adds evidence appends to the
   pool rather than renumbering it.
+- The card stores the ticker, dates, question, mode, layer reads, label, bounds, triggers,
+  source pool, core figures, and aggregate portfolio exposure only. It never stores weight
+  detail, cost basis, account information, or personal data.
+- The card is a working artifact, not a seventh output block. Carry what matters into the
+  final output; do not paste the whole card unless the user asks for it. It is written to
+  `research-log/runs/<run_id>.json` before the output is presented; see
+  `review-and-calibration.md`.
 
 ## Evidence Tiers
 
@@ -88,6 +97,15 @@ data is a limit on conviction and evidence, never a directional signal. Run the 
 silent-failure checks in `data-discipline.md` before any claim that carries a conclusion.
 
 ## Output Contract
+
+Every output uses one of two profiles, recorded in the state card.
+
+| Profile | When | Must contain |
+|---|---|---|
+| `full` | Default in `full`, `event`, and `portfolio` modes | The skill's own output template, with the six required blocks |
+| `condensed` | Default in `quick` mode; the user may ask for it in any mode | The label line; a layer read table (read, status, provenance, bounds); the four-test table when valuation is involved (verdict and status per test); the WACC component line when T3 is not `Missing` (risk-free rate and date, ERP family and date, beta and source, cost of debt, tax rate, weights); the denominator grade and bridge summary when the grade is not `Clean`; the breach count and its detail; the core figure check with `Cross-check` and `Treatment`; the source pool (ID, tier, locator, used in); 2-4 triggers; the six required blocks |
+
+A condensed output is shorter, not looser: every gate, bound, and required block still applies.
 
 Every output must end with these blocks, in this order:
 

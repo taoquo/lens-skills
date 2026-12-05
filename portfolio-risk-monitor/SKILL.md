@@ -24,13 +24,13 @@ Use this skill for portfolio or watchlist concentration, correlated exposures, r
 
 Choose the lightest mode that answers the user:
 
-| User intent | Mode | Minimum input | Output depth |
-|---|---|---|---|
-| "Review my watchlist" / "who matters most?" | `watchlist-priority` | The name list with tickers | Priority ranking, thesis status, evidence gaps |
-| "Where is my portfolio risk?" | `risk-dashboard` | The name list plus weights, or an explicit equal-weight assumption | Concentration, factor/geography/sector/currency exposure |
-| "Which names should I add/trim/exit?" | `candidate-review` | The name list, weights, and a dated current price for every name | Bounds on the upstream labels and trigger-based candidates, not personal allocation |
-| "What could hurt this portfolio?" | `drawdown-scenario` | The name list plus weights and sector or factor tags; dated return history when available | Scenario shocks, correlated losses, monitoring variables |
-| Broad or ambiguous portfolio request | Hybrid | The name list | Start with risk dashboard, then rank the highest-impact names |
+| User intent | Mode | Minimum input | Output depth | Skips |
+|---|---|---|---|---|
+| "Review my watchlist" / "who matters most?" | `watchlist-priority` | The name list with tickers | Priority ranking, thesis status, evidence gaps | Weights-based concentration, the quant snapshot, drawdown scenarios |
+| "Where is my portfolio risk?" | `risk-dashboard` | The name list plus weights, or an explicit equal-weight assumption | Concentration, factor/geography/sector/currency exposure | `company`, `valuation`, `catalyst`; the label is read from the state card, not produced |
+| "Which names should I add/trim/exit?" | `candidate-review` | The name list, weights, and a dated current price for every name | Bounds on the upstream labels and trigger-based candidates, not personal allocation | No upstream layer is re-run; each name's label is read from the state card |
+| "What could hurt this portfolio?" | `drawdown-scenario` | The name list plus weights and sector or factor tags; dated return history when available | Scenario shocks, correlated losses, monitoring variables | Priority ranking and candidate review |
+| Broad or ambiguous portfolio request | Hybrid | The name list | Start with risk dashboard, then rank the highest-impact names | Every block the chosen modes do not build; record each as `skipped` |
 
 `candidate-review` needs a dated current price for every name. When a price is missing or `Stale`, degrade to `watchlist-priority` and describe direction only.
 
@@ -121,11 +121,15 @@ Degrade conclusions as follows:
 8. Rank names by priority on the six scorecard dimensions: thesis quality, valuation setup, catalyst / timing, risk control, portfolio role, and data quality, and place each name in the `high`, `medium`, or `low` tier. The tier is a research-priority order, not a label.
 9. Read each name's upstream label from the state card. Where there is none, the label is `Unavailable`; this skill adds bounds and never assigns a label of its own.
 10. Define rebalance watch signals, trigger conditions, and what would change the view.
+11. Keep the research state card current from the start of the run and write it before presenting the output, per `../references/state-card.schema.json`.
+12. Run the `Red-Team Pass` in `../references/review-and-calibration.md` when the `Red-Team Trigger` in `../references/scoring-standard.md` applies, and record the opposing case and the answer in the card.
 
 ## Output Template
 
 ```markdown
 # Portfolio / Watchlist Risk Monitor
+
+Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
 
 ## Conclusion
 [Top portfolio/watchlist risk, the portfolio read (`risk-concentrated` or `balanced`), the bounds it adds, conviction, and key limitation.]
@@ -187,12 +191,12 @@ Degrade conclusions as follows:
 [What bounds conviction: missing weights, stale prices, unknown constraints, proxy data, unsupported claims avoided.]
 
 ## Data Freshness
-| Data | Value | As of | Published | Retrieved | Source | Freshness |
-|---|---:|---|---|---|---|---|
+| Data | Value | As of | Published | Retrieved | Source | Freshness | Provenance |
+|---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| Source | Date | Type | Supports |
-|---|---|---|---|
+| ID | Source | Date | Type | Supports |
+|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

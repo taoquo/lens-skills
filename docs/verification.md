@@ -171,6 +171,58 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-05d — the state card, the output profiles, the provenance axis, and the mode matrix
+
+**Goal.** Apply M1-06 (the research state card), M1-07 (the full and condensed output profiles,
+the provenance axis, and source IDs), and M1-12 (the mode matrix and the `Skips` column) on top
+of the rule-consistency commit.
+
+**What changed.**
+
+- `references/state-card.schema.json` (new) defines the card: 17 top-level properties, 15 of
+  them required, and 18 shared definitions, including the `valuation` block with its four
+  tests, denominator, WACC components, real-yield series, and band diagnostics.
+- `scripts/mini_schema.py` (new) validates the JSON Schema subset the card uses, with the
+  standard library only. It refuses a schema keyword it does not implement, so a keyword
+  cannot be added to the card without the validator learning about it.
+  `scripts/test_mini_schema.py` (new) covers it with 23 cases.
+- `references/skill-contract.md`: the state-card table is the schema's field list, a layer
+  that was not researched is `gap` or `skipped` with `read` `null`, each layer records where
+  its read came from, each bound carries its rule ID, the card stores no weight detail or
+  personal data, and the two output profiles are defined.
+- The six `SKILL.md` files: a workflow step keeps the card current and runs the `Red-Team
+  Pass` when its trigger applies, the output template states the `Profile`, `Data Freshness`
+  gains a `Provenance` column, `Evidence Sources` gains `ID`, and every mode table gains
+  `Skips`.
+- `references/data-discipline.md` gains `## Provenance`: `reported`, `vendor-derived`,
+  `derived`, `estimated`, `illustrative`.
+- `references/skill-routing.md` gains the mode matrix and the mode files. `event` mode requires
+  the regime layer at context level, and `market-regime-monitor` gains the `regime-context`
+  mode with `## Context Read` in its scoring model.
+- `references/scoring-standard.md`: the label line carries the event slot,
+  `event <name> on <YYYY-MM-DD>`.
+
+**Bugs found by running (1).** `freshness_row.retrieved_at` was required and non-nullable, so
+the rule that an `Unavailable` row may leave all three timestamps null could not be written.
+The property is now `nullable_timestamp`. Found by the output validator's first run against
+the schema; the validator itself is not in this commit.
+
+**Review findings fixed by reading (2).** `scripts/mini_schema.py` accepted an unsupported
+keyword inside an `items` subschema, and a trailing newline satisfied a pattern ending in
+`$`, so `"2026-12-05\n"` passed as a date. Both are fixed and tested. Item 1 of Round
+2026-12-05b is closed: a layer that was not researched is `gap` with `read` `null`, never
+neutral support, and the matrix states what a gap in a required layer costs.
+
+**Not verified.**
+
+- The schema was checked against the three fixture cards in the working tree, which are not
+  in this commit, and the 23 validator cases pass. No card has been produced by a real
+  research run.
+- The mode matrix has no checker yet: `mode-matrix` is part of the next commit, so C1-C3 are
+  stated, not enforced. V-02 is decidable on paper and was not run.
+- No `condensed` output was rendered for any skill.
+- No behavioural scenario was run. V-01 to V-22 stay `Not run`.
+
 ### Round 2026-12-05c — rule consistency across the five non-equity skills, and the valuation arithmetic
 
 **Goal.** Apply the implementation plan's M1-04 (the 95 non-equity defects in

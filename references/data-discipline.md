@@ -35,6 +35,24 @@ five values. Do not invent alternative wording.
 
 Missing data is never bullish or bearish. It is a limit on conviction and evidence.
 
+## Provenance
+
+Freshness says how old a value is. Provenance says where it came from. The two are
+orthogonal: a series can be recent and still not be a record. Record one provenance
+value for every row of a `Data Freshness` table and for every core figure.
+
+| Provenance | Meaning | Required handling |
+|---|---|---|
+| `reported` | The figure as the primary source states it | None beyond tier and freshness |
+| `vendor-derived` | A vendor's own computation or restatement from primary data | Name the vendor; reconcile a decisive figure to the primary source |
+| `derived` | Computed in this run from stated inputs | State the inputs and the formula |
+| `estimated` | A number this run chose because no source states it | State the method and the inputs; never present it as sourced |
+| `illustrative` | A placeholder that is not about a real observation | The row's freshness is `Unavailable` or `Undated`, never `Fresh` or `Lagged`; the output carries an illustrative banner at the top |
+
+A threshold or anchor that lens supplies as a default is `estimated`, not a fact. A series
+interpolated between two dated anchors is `derived`: its freshness is the grade of the
+anchors, the row says it is interpolated, and it is never presented as a vendor record.
+
 TTLs are per skill. Most skills define them in `references/data-sources.md`;
 `portfolio-risk-monitor` uses `references/data-inputs.md`, and
 `trade-plan-risk-manager` uses `references/risk-and-execution.md`. When a skill

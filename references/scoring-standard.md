@@ -31,7 +31,7 @@ Stance is the position taken toward holding the name. Conviction is how strongly
 Write the label on one line with its three companions:
 
 ```text
-<stance> · conviction <high|medium|low> · evidence <complete|partial|gap> · <standing|event-dated>[ · short-candidate]
+<stance> · conviction <high|medium|low> · evidence <complete|partial|gap> · <standing|event-dated>[ · event <name> on <YYYY-MM-DD>][ · short-candidate]
   | horizon <N>d | review <YYYY-MM-DD> | binding constraint: <rule ID or test>
 ```
 
