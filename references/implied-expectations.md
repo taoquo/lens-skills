@@ -101,10 +101,10 @@ assumption and the historical record instead.
 
 | Read | Condition | Effect on the label |
 |---|---|---|
-| Undemanding expectations | The implied assumption sits below the company own historical rate and below the industry median | Can support `add-candidate watch` if quality and evidence gates also pass |
-| Reasonable expectations | The implied assumption sits inside the historical distribution | Supports `hold/watch`; not sufficient for add-candidate language on valuation alone |
-| Demanding expectations | The implied assumption requires close to the best outcome the company or industry has achieved | No `add-candidate watch` on valuation. State what must be true |
-| Priced for perfection | The implied assumption exceeds any comparable precedent, or implies share above the industry ceiling | Red flag under `scoring-standard.md`, and `trim-review` on valuation |
+| Undemanding expectations | The implied assumption sits below the company own historical rate and below the industry median | Can support `add-candidate` if the quality and evidence gates also pass |
+| Reasonable expectations | The implied assumption sits inside the historical distribution | Supports `hold`; not sufficient for `add-candidate` on valuation alone |
+| Demanding expectations | The implied assumption requires close to the best outcome the company or industry has achieved | No `add-candidate` on valuation. State what must be true |
+| Priced for perfection | The implied assumption exceeds any comparable precedent, or implies share above the industry ceiling | Red flag under `scoring-standard.md`; CC-11: valuation cannot support `add-candidate` |
 | Not solvable | Inputs are missing, cash flow is structurally negative, or the model does not fit the business | Directional language only. Do not present a range as a valuation |
 
 ## One Test Of Four

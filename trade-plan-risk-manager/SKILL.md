@@ -41,6 +41,7 @@ Read only the references needed:
 
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For setup quality, edge tests, and tradability labels, read `references/setup-quality.md`.
 - For entry, stop, review, and invalidation triggers, read `references/trigger-framework.md`.
 - For risk unit, liquidity, event, volatility, and execution checks, read `references/risk-and-execution.md`.
@@ -69,13 +70,13 @@ A user-provided thesis or plan is not evidence. It is the object being tested. C
 - Fact claims inside the thesis are claims to verify. Source them at Tier 1 or Tier 2 before the plan leans on them.
 - Preferences shape scope only and never become an inferred number.
 
-A plan built entirely on unverified user claims cannot be labelled `tradable setup`. Use `conditional setup` or `evidence-gap` and name the claim that needs sourcing.
+A plan built entirely on unverified user claims cannot be labelled `tradable setup`. Use `conditional setup`, set evidence to `gap`, and name the claim that needs sourcing.
 
 Do not infer personal constraints.
 
 ## Conclusion Gates
 
-The `Label Layering` and `Chain Constraints` tables in `../references/scoring-standard.md` govern which upstream label allows a `tradable setup`; apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice or exact position sizes.
+The `Domain Reads And Their Effects` and `Chain Constraints` tables in `../references/scoring-standard.md` govern which upstream stance allows a `tradable setup`; apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice or exact position sizes.
 
 Domain-specific gates. Do not give a strong tradable setup label unless these are satisfied:
 
@@ -85,7 +86,7 @@ Domain-specific gates. Do not give a strong tradable setup label unless these ar
 - Event, liquidity, volatility, and market-regime risks are checked or explicitly marked unavailable.
 - Risk is framed as conditional risk units or review limits, not personal allocation.
 
-If any gate fails, downgrade to conditional setup, monitor closely, or evidence-gap, state the missing evidence, and apply the downgrade rule in `../references/skill-contract.md`.
+If any gate fails, downgrade to `conditional setup` or `risk too high`, state the missing evidence, and apply the downgrade rule in `../references/skill-contract.md`.
 
 ## Data Freshness Protocol
 
@@ -94,7 +95,7 @@ Apply the timestamp, freshness, and user-input rules in `../references/data-disc
 Plan-specific additions:
 
 - Price, key levels, volatility, and event dates must be dated before any precise trigger language.
-- Every upstream research input needs provenance: a prior lens output with its date, a user-provided view, or an assumption made in this run. An assumed input cannot support a `tradable setup` label.
+- Every upstream research input needs provenance: a prior lens output with its date, a user-provided view, or an assumption made in this run. An assumed input is CC-21 and cannot support a `tradable setup`.
 - Re-check the freshness of the research basis, not only the price. A plan resting on a three-month-old regime read is stale even with a live quote.
 
 Degrade conclusions as follows:
@@ -105,8 +106,8 @@ Degrade conclusions as follows:
 | Volatility or implied-move data is unavailable | No volatility-scaled stop or sizing arithmetic |
 | Liquidity data such as ADV or spread is unavailable | State execution risk as unmeasured and avoid size-dependent claims |
 | Event calendar for the horizon is unchecked | Add an event-risk caveat and no time stop shorter than the unchecked window |
-| Market regime input is missing or older than its TTL | Treat regime as neutral, not supportive, and cap at `conditional setup` |
-| The research basis is a user claim with no source | Cap at `conditional setup` or `evidence-gap` and name the claim to verify |
+| Market regime input is missing or older than its TTL | Regime is `Unavailable`, not neutral (CC-07); cap at `conditional setup` |
+| The research basis is a user claim with no source | Cap at `conditional setup`; set evidence to `gap` and name the claim to verify |
 | Execution record is incomplete in a post-trade review | Separate what is known from what is inferred; do not assign an error type by guess |
 
 ## Workflow
@@ -126,13 +127,13 @@ Degrade conclusions as follows:
 # [Instrument / Thesis] Trade Plan Risk Manager
 
 ## Conclusion
-[Tradable setup / conditional setup / monitor closely / evidence-gap / risk too high, confidence, and main reason.]
+[Setup read, the upstream label it rests on, the bounds, conviction, and the main reason.]
 
 ## Research Basis
 [Market regime, sector, company, catalyst, and portfolio inputs used. State missing inputs.]
 
 ## Setup Quality
-| Dimension | Read | Evidence | Confidence | Comment |
+| Dimension | Read | Evidence | Conviction | Comment |
 |---|---|---|---|---|
 
 ## Trade Plan Framework
@@ -168,7 +169,7 @@ Degrade conclusions as follows:
 [How to judge whether the result came from thesis quality, timing, risk framing, execution, or data quality.]
 
 ## Confidence And Limits
-[Confidence level, missing data, stale data, personal constraints not inferred, unsupported claims avoided.]
+[What bounds conviction: missing data, stale data, personal constraints not inferred, unsupported claims avoided.]
 
 ## Data Freshness
 | Data | Value | As of | Published | Retrieved | Source | Freshness |

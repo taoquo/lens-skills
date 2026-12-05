@@ -30,7 +30,7 @@ forcing a band.
 A band is also not a standalone label. It can support `undemanding`, `reasonable`, or
 `demanding` as a cross-check. It cannot produce `priced for perfection` or `not solvable`
 without the implied-variable solve and the earnings-quality screens, and it cannot support
-`add-candidate watch`, `trim-review`, or any action label on its own.
+`add-candidate`, `trim-review`, or any action stance on its own.
 
 ## 2. Data contract
 
@@ -71,7 +71,7 @@ Rules:
   扣非归母净利 and report the gap.
 - Do not mix reported and adjusted PE in one band.
 - A vendor PE series is Tier 3 evidence. Reconcile the denominator to filings when possible;
-  otherwise cap confidence at Medium.
+  otherwise bound conviction at `medium`.
 - Record `as_of`, `published_at`, and `retrieved_at` separately.
 
 The dates may be ISO `YYYY-MM-DD`, `YYYY/MM/DD`, or `YYYYMMDD`. Rows with missing, non-numeric,
@@ -252,11 +252,11 @@ carries a `spread` object with a `status`:
 - `Partial`: too few matched dates. Only the level is reported, and the valuation read is
   `history-relative only`.
 
-The aggregate rule is in the framework: four full tests for a full read; three cap confidence
-at Medium; two mean the valuation cannot justify an action label; one or none is
+The aggregate rule is in the framework: four full tests for a full read; three bound conviction
+at `medium`; two mean the valuation cannot justify an action stance; one or none is
 `not solvable`. No test result is called cheap until the earnings-quality gate passes and the
 denominator grade is at least `Watch`; an `Unverified` denominator withdraws the cheap read and
-blocks any action label resting on valuation.
+blocks any action stance resting on valuation.
 
 ## 8. Using it through the skill
 
@@ -275,13 +275,13 @@ The skill enters `valuation-band` mode and returns:
 - Current position, percentile, and slope.
 - The EPS(TTM) and multiple contribution to the price move.
 - The failure checks and any that are unavailable.
-- The valuation read and the confidence cap.
+- The valuation read and the conviction bound.
 
 If the question is whether the valuation is high or low, the skill enters `valuation-read` and
 reports all four tests with a status for each, rather than answering from the band alone.
 
 If you ask what to do next, the skill continues into `decision-framework`; the band on its own
-does not produce an action label. If the host cannot render a chart, the skill outputs the
+does not produce an action stance. If the host cannot render a chart, the skill outputs the
 compact table fallback instead of describing a chart that was not produced.
 
 ## 9. Figure Contract
@@ -345,11 +345,11 @@ falling. That is test T1, and it is `below` its own band. Test T2 has a level an
 distribution: the 6.0% earnings yield sits 3.1pp above the 2.88% real 10-year, and there is no
 real-yield history to place the spread in a percentile. Test T3 requires only a 6.2% ten-year
 NOPAT CAGR. Test T4 is `Missing` because there is no peer set on a common accounting basis. Two
-full tests cannot justify an action label, and the earnings-quality gate decides the rest: TTM
+full tests cannot justify an action stance, and the earnings-quality gate decides the rest: TTM
 EPS of $9.31 is up 143% year on year and Q3 CFO/NI is 0.74, so the low multiple sits on peak,
 weakly converting earnings. Cheap is withdrawn and the read is capped at `reasonable`. The move
 from 2023-Q4 to 2026-Q4 is EPS-led: price +213%, EPS(TTM) +1,125%, multiple -74.4%, so the price
-gain is not a re-rating. The label remains hold/watch because cash conversion and governance, not
+gain is not a re-rating. The label remains `hold` because cash conversion and governance, not
 price, are the constraint.
 
 The case itself takes the Folio path. `examples/data/nvda-pe-band-folio.json` is the tracked
@@ -396,7 +396,7 @@ needs the full daily series rather than the chart's twelve dated samples.
 - [ ] Positive, comparable TTM earnings for the whole window.
 - [ ] At least 750 trading days; prefer 1,250 or a full cycle.
 - [ ] At least 250 observations in the band.
-- [ ] TTM denominator reconciled to filings, or confidence capped at Medium.
+- [ ] TTM denominator reconciled to filings, or conviction bounded at `medium`.
 - [ ] Reported versus adjusted convention stated and not mixed.
 - [ ] Total market cap and all share classes; share count changes handled.
 - [ ] Rolling, point-in-time band; no full-sample signal.

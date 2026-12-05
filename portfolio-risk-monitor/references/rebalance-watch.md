@@ -16,20 +16,22 @@ Use these as review triggers:
 
 ## Candidate Buckets
 
-| Bucket | Meaning | Research Follow-Up |
+This skill does not assign a label to a name. It reads the upstream label from the state card and adds the tightest bound below.
+
+| Bound | When it applies | Research Follow-Up |
 |---|---|---|
-| Add-candidate watch | Attractive if evidence or price improves | Define price/valuation/evidence trigger |
-| Hold/watch | Thesis intact but no urgent change | Monitor next data release |
-| Trim-review | Risk, valuation, or concentration deserves review, or a similar exposure offers better quality at lower risk | Identify what would reduce risk; compare drivers and valuation before switching |
-| Exit-review | Thesis break or unacceptable evidence gap | Verify kill condition and alternatives |
-| Avoid | Risk/reward, evidence quality, governance, balance sheet, or structural pressure is not acceptable | Require a new thesis or materially better evidence before reconsidering |
+| `stance ≠ add-candidate` | The name joins a cluster the portfolio already holds at high concentration (CC-06) | Define the price, valuation, or evidence trigger that would justify the overlap |
+| `conviction ≤ low` or `evidence = gap` | The overlap is not quantified, or the upstream label is `Unavailable` | Name the missing input |
+| `stance ≤ trim-review` | Risk, valuation, or concentration deterioration warrants review; G4 requires a named kill condition or a confirmed red flag | Identify what would reduce the risk; compare drivers and valuation |
+| `stance ≤ exit-review` | Thesis break or an unacceptable evidence gap | Verify the kill condition and the alternatives |
+| No bound | The name's risk is balanced | Monitor the next data release |
 
 ## Compliance Boundary
 
 Do not tell the user exact allocation changes. Say:
 
-- "This name belongs in trim-review because..."
-- "This is an add-candidate watch if..."
+- "This name carries a `stance ≤ trim-review` bound because..."
+- "The `add-candidate` stance would need this price or evidence gate because..."
 - "This cluster is the largest shared risk driver..."
 
 Do not say:

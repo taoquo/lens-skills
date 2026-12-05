@@ -17,7 +17,7 @@ needs one routing entry instead of an edit in every other SKILL.md.
 
 ## Cross-Cutting References
 
-Eight shared files are not owned by any single skill because they change the
+Nine shared files are not owned by any single skill because they change the
 conclusion in more than one layer. Load them by trigger rather than by skill.
 
 | File | Load when |
@@ -30,6 +30,7 @@ conclusion in more than one layer. Load them by trigger rather than by skill.
 | `references/earnings-quality-screens.md` | A conclusion rests on reported profit, margin, or growth; cash conversion or working capital looks inconsistent with the income statement; or a red flag in the financial-quality family needs to be measured rather than described |
 | `references/capital-allocation-record.md` | The question is long-term holding quality or management assessment; an acquisition, buyback, dividend policy, or equity issuance is part of the thesis; the valuation credits future reinvestment and needs an ROIIC input; or a capital-allocation red flag needs to be measured. Not needed for a quick multiple check or a pure event-timing question |
 | `references/market-data-feeds.md` | Any price, quote, OHLCV series, valuation percentile, flow, or macro series comes from a vendor endpoint; a historical multiple is rebuilt from a series; or an empty, failed, or unrecognized response has to be classified before it is reported |
+| `references/label-migration.md` | An output, log entry, or example written before v0.15 is being read, or a retired label has to be interpreted |
 
 ## Routing Rules
 
@@ -64,9 +65,8 @@ Rules:
   the state card `open_questions`; a skipped layer is not evidence.
 - Carry the research state card from `skill-contract.md` through the run. Each layer updates
   only its own fields and the source pool.
-- A missing layer is `Unavailable`, never neutral support. Apply the `evidence-gap` chain
-  row in `scoring-standard.md`: the final label cannot be stronger than `monitor closely`.
-  Name the missing input.
+- A missing layer is `Unavailable`, never neutral support. Apply CC-07 in
+  `scoring-standard.md`: evidence `gap`, conviction `low`, and the missing input named.
 - Do not run the full chain when a single skill answers the question. The modes are a
   routing aid, not a completeness contest.
 - In `full` mode, add `trade-plan-risk-manager` only when the user asks for conditional

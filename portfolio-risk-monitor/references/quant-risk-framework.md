@@ -26,7 +26,7 @@ Use this structure:
 
 ```markdown
 ## Quant Risk Snapshot
-| Risk Lens | Finding | Evidence / Proxy | Confidence | Portfolio Read-Through |
+| Risk Lens | Finding | Evidence / Proxy | Conviction | Portfolio Read-Through |
 |---|---|---|---|---|
 ```
 
@@ -39,7 +39,7 @@ Each scenario should include:
 - Transmission channel.
 - Leading indicator.
 - Expected correlation behavior.
-- Research response: monitor, trim-review, exit-review, hedge review, or evidence-gap.
+- Research response: the bound this adds to the upstream stance (`conviction ≤ low`, `stance ≠ add-candidate`, `stance ≤ trim-review`, `stance ≤ exit-review`), or evidence `gap`.
 
 Do not output exact hedge size or rebalance percentage.
 
@@ -48,6 +48,6 @@ Do not output exact hedge size or rebalance percentage.
 - Missing weights: use equal-weight watchlist assumption and state it is not a portfolio allocation review.
 - Missing prices: avoid price-sensitive candidate labels.
 - Missing factor data: use transparent proxy labels.
-- Missing liquidity data: mark liquidity risk unavailable and lower confidence.
+- Missing liquidity data: mark liquidity risk unavailable and lower conviction.
 - Missing correlation history: use cluster logic and label it qualitative.
 

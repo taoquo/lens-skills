@@ -25,11 +25,11 @@ five values. Do not invent alternative wording.
 |---|---|---|
 | `Fresh` | Within the TTL the skill defines for that data type | Full weight |
 | `Lagged` | Published on schedule but delayed by design, such as a weekly survey, monthly release, quarterly filing, or prime-broker report | Usable; state the lag; never present it as current positioning |
-| `Stale` | Past the TTL, and a newer value should already exist | Half weight; cap confidence at Medium; avoid precise level language |
+| `Stale` | Past the TTL, and a newer value should already exist | Half weight; bound conviction at `medium`; avoid precise level language |
 | `Undated` | No `as_of` can be established | Do not score; list as unavailable |
-| `Unavailable` | Searched and not found, paywalled, or not disclosed | Do not score; state the confidence impact |
+| `Unavailable` | Searched and not found, paywalled, or not disclosed | Do not score; state the effect on conviction and evidence |
 
-Missing data is never bullish or bearish. It is a confidence limit.
+Missing data is never bullish or bearish. It is a limit on conviction and evidence.
 
 TTLs are per skill. Most skills define them in `references/data-sources.md`;
 `portfolio-risk-monitor` uses `references/data-inputs.md`, and
@@ -48,8 +48,8 @@ only names which concrete sources fill each tier for its domain.
 | Tier 2 | Official market, macro, rates, FX, or index data, plus issuer IR material | Prices, flows, market structure, context |
 | Tier 3 | Financial platforms, media, broker notes, consensus datasets, vendor estimates | Context and proxy only |
 
-A decisive claim needs at least one Tier 1 or Tier 2 source. Tier 3 alone caps
-confidence at Medium and cannot support a strong action-style label.
+A decisive claim needs at least one Tier 1 or Tier 2 source. Tier 3 alone bounds
+conviction at `medium` and cannot support an action stance.
 
 Do not fabricate citations or quote text you cannot verify.
 
@@ -80,7 +80,7 @@ Rules:
 - Judge independence by origin and incentive, not by count. A Tier 3 article quoting the
   same Tier 1 filing adds no independent support.
 - A source that cannot be located does not enter the pool. List it as `Unavailable` in
-  `Data Freshness` and state the confidence impact.
+  `Data Freshness` and state the effect on conviction and evidence.
 - Carry the pool forward across skills in the research state card defined in
   `skill-contract.md`. Do not rebuild it at each layer.
 - Report only the entries that carry a conclusion. Do not pad the pool to reach a source
@@ -125,9 +125,9 @@ Rules:
 - **Revision direction is evidence; the level is not.** A consensus that has been cut for two
   quarters carries different information from one that has been raised, even at the same
   level. Report the 90-day revision with the level.
-- **Dispersion is the confidence limit.** A wide dispersion (roughly, high-low spread above
+- **Dispersion is the conviction limit.** A wide dispersion (roughly, high-low spread above
   half the mean) means there is no meaningful consensus; the estimate is one cluster's view.
-  Cap confidence at Medium and say so.
+  Bound conviction at `medium` and say so.
 - An estimate with fewer than three contributors is not a consensus. Report it as a named
   broker estimate, or a two-name estimate when there are two, not as market expectation.
 - When the company has guided and the consensus ignores the guidance, state both and use the

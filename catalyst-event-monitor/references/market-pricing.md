@@ -1,6 +1,6 @@
 # Market Pricing
 
-Use this file to rank catalysts and judge whether the market already prices the event. Apply `../../references/scoring-standard.md` for confidence, red flags, and labels. Use `trade-setup.md` when an event may create a trading window.
+Use this file to rank catalysts and judge whether the market already prices the event. Apply `../../references/scoring-standard.md` for conviction, red flags, and labels. Use `trade-setup.md` when an event may create a trading window.
 
 ## Catalyst Scorecard
 
@@ -18,14 +18,14 @@ For all dimensions, 3 means more favorable or better controlled for the setup, a
 
 Total score:
 
-- 12-15: priority catalyst.
-- 8-11: monitor closely.
-- 4-7: watchlist only.
-- 0-3: likely noise unless new evidence appears.
+- 12-15: `priority catalyst`.
+- 8-11: `watchlist only`.
+- 4-7: `watchlist only`.
+- 0-3: `likely noise` unless new evidence appears.
 
 Do not average away a 0 in timing certainty or financial impact when the request needs a high-conviction catalyst.
 
-Do not call an event attractive to trade solely because it scores high on materiality. If expectation gap is unclear, implied move is demanding, crowding is extreme, or downside is hard to bound, use `event watch` or `monitor closely`.
+Do not call an event attractive to trade solely because it scores high on materiality. If expectation gap is unclear, implied move is demanding, crowding is extreme, or downside is hard to bound, the read is `watchlist only`, or `likely noise` when the event is not material.
 
 ## Market Pricing Checklist
 
@@ -40,7 +40,7 @@ For material events, check what the market appears to price:
 - Revisions: consensus revenue, EPS, EBITDA, margin, target price, or guidance revisions.
 - Flows and positioning: ETF/sector flows, fund positioning, retail flows where relevant and dated.
 
-If options, borrow, or flow data is unavailable, mark it unavailable and lower confidence instead of guessing.
+If options, borrow, or flow data is unavailable, mark it unavailable and lower conviction instead of guessing.
 
 ## Interpretation Rules
 

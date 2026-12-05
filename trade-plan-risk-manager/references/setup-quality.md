@@ -1,6 +1,6 @@
 # Setup Quality
 
-Use this file to decide whether a research thesis is tradable, conditional, monitor-only, or too weak. Use `../../references/scoring-standard.md` for shared labels and confidence rules.
+Use this file to decide whether a research thesis is tradable, conditional, monitor-only, or too weak. Use `../../references/scoring-standard.md` for shared labels and conviction rules.
 
 ## Setup Quality Dimensions
 
@@ -16,19 +16,18 @@ Score each dimension from 0 to 3. Scores are research heuristics, not a trading 
 | Liquidity / execution | Deep band, low friction, clear instrument | Adequate band, some slippage | Thin band, gappy, or constrained | Impaired band, not executable as stated |
 | Invalidation clarity | Concrete stop-error and review triggers | Mostly clear | Loose or discretionary | No invalidation |
 
-## Labels
+## Setup Reads
 
-| Label | Meaning |
+| Read | Meaning |
 |---|---|
-| Tradable setup | Gates passed, evidence is fresh, risk is bounded, and invalidation is clear |
-| Conditional setup | Potential exists, but one or more evidence, price, event, or regime gates must improve |
-| Monitor closely | Important setup, but edge, timing, or risk is not yet strong enough |
-| Event watch | Event matters, but expectation gap or implied move is not favorable enough |
-| Evidence-gap | Missing or stale data blocks a reliable plan |
-| Risk too high | Liquidity, gap risk, crowding, leverage, or thesis downside is not acceptable as stated |
+| `tradable setup` | Gates passed, evidence is fresh, risk is bounded, and invalidation is clear. The upstream stance must be `add-candidate` |
+| `conditional setup` | Potential exists, but one or more evidence, price, event, or regime gates must improve |
+| `risk too high` | Liquidity, gap risk, crowding, leverage, or thesis downside is not acceptable as stated |
+
+These are domain reads, not labels: they produce bounds. Missing or stale data is not a fourth read; it sets evidence to `gap` on the label.
 
 For a negative thesis, use the short-side reads in
-`../../references/short-and-relative-value.md` rather than stretching these labels.
+`../../references/short-and-relative-value.md` rather than stretching these reads.
 A short setup requires everything a long setup requires, plus verified borrow,
 float, and crowding data, plus a tighter invalidation because loss is unbounded and
 carry accrues.
@@ -55,5 +54,5 @@ A high-quality long-term thesis is not automatically a tradable setup. A tradabl
 
 The most common false edge is a well-researched thesis that matches what the price
 already implies. State the implied assumption and the variant view side by side; if
-they are the same statement, the setup is `monitor closely` at best no matter how
+they are the same statement, the setup is `conditional setup` at best no matter how
 good the research is.

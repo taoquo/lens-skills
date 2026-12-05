@@ -31,7 +31,7 @@ An event is material only if it can change at least one:
 - Capital allocation, dilution, leverage, or refinancing risk.
 - Policy access, license, approval, reimbursement, or legal liability.
 - Valuation anchor, terminal growth, discount rate, or risk premium.
-- Thesis confidence, kill condition, or monitoring variable.
+- Thesis conviction, kill condition, or monitoring variable.
 
 ## Common Mistakes
 

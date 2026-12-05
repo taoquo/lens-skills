@@ -82,7 +82,7 @@ Re-basing either side to the present answers a different question.
   total-return work, and unusable as price levels.
 - A vendor PE history is an index of the vendor's own restatements. When a decision rests
   on it, rebuild the denominator from filings at each date, or mark the series `Proxy only`
-  and cap confidence at Medium.
+  and bound conviction at `medium`.
 - A band is rolling: each date is compared with the window that ended on that date. A single
   percentile for one fixed window is descriptive, and cannot stand in for the own-history
   test.

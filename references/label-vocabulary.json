@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "label": {
+    "stance": [
+      "add-candidate",
+      "hold",
+      "trim-review",
+      "exit-review",
+      "avoid"
+    ],
+    "conviction": [
+      "high",
+      "medium",
+      "low"
+    ],
+    "evidence": [
+      "complete",
+      "partial",
+      "gap"
+    ],
+    "contingency": [
+      "standing",
+      "event-dated"
+    ],
+    "short": [
+      "short-candidate"
+    ]
+  },
+  "retired_labels": [
+    "high-priority watch",
+    "add-candidate watch",
+    "hold/watch",
+    "monitor closely",
+    "event watch",
+    "trim-review",
+    "exit-review",
+    "avoid",
+    "evidence-gap"
+  ],
+  "layers": [
+    {
+      "layer": "Market regime",
+      "producer": "market-regime-monitor",
+      "reads": [
+        "risk-on recovery",
+        "balanced",
+        "volatile bottoming",
+        "late-cycle melt-up risk",
+        "supportive",
+        "neutral",
+        "fragile",
+        "de-risking"
+      ]
+    },
+    {
+      "layer": "Sector / industry",
+      "producer": "sector-industry-research",
+      "reads": [
+        "improving",
+        "resilient",
+        "cyclical recovery",
+        "late-cycle",
+        "crowded",
+        "pressured",
+        "structurally challenged"
+      ]
+    },
+    {
+      "layer": "Company",
+      "producer": "equity-research",
+      "reads": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "attractive",
+        "reasonable",
+        "rich"
+      ]
+    },
+    {
+      "layer": "Valuation",
+      "producer": "equity-research",
+      "reads": [
+        "undemanding",
+        "reasonable",
+        "demanding",
+        "priced for perfection",
+        "not solvable"
+      ]
+    },
+    {
+      "layer": "Earnings quality",
+      "producer": "references/earnings-quality-screens.md",
+      "reads": [
+        "Clean",
+        "Watch",
+        "Suspected quality problem",
+        "Quality failure"
+      ]
+    },
+    {
+      "layer": "Capital allocation",
+      "producer": "references/capital-allocation-record.md",
+      "reads": [
+        "disciplined",
+        "adequate",
+        "value-leaking",
+        "destructive"
+      ]
+    },
+    {
+      "layer": "Catalyst",
+      "producer": "catalyst-event-monitor",
+      "reads": [
+        "priority catalyst",
+        "watchlist only",
+        "likely noise",
+        "hard catalyst",
+        "soft catalyst",
+        "narrative catalyst",
+        "noise"
+      ]
+    },
+    {
+      "layer": "Post-event",
+      "producer": "catalyst-event-monitor",
+      "reads": [
+        "strengthened",
+        "neutral",
+        "delayed",
+        "impaired",
+        "broken",
+        "crowded unwind",
+        "inconclusive"
+      ]
+    },
+    {
+      "layer": "Portfolio",
+      "producer": "portfolio-risk-monitor",
+      "reads": [
+        "risk-concentrated",
+        "balanced"
+      ]
+    },
+    {
+      "layer": "Trade plan",
+      "producer": "trade-plan-risk-manager",
+      "reads": [
+        "tradable setup",
+        "conditional setup",
+        "risk too high"
+      ]
+    },
+    {
+      "layer": "Short / relative value",
+      "producer": "references/short-and-relative-value.md",
+      "reads": [
+        "short candidate",
+        "short watch",
+        "crowded short",
+        "not shortable",
+        "avoid only"
+      ]
+    }
+  ],
+  "reserved_tokens": [
+    "candidate-review",
+    "post-event-review",
+    "post-trade-review",
+    "prior-call-review",
+    "rebalance-watch"
+  ]
+}

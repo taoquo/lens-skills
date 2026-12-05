@@ -39,7 +39,7 @@ Use this file to choose sources and proxies. Prefer official or primary publishe
 - If a real-time value is unavailable, use the most recent known value and date it clearly.
 - If a private survey is paywalled, use a reputable public summary and mark it as secondary.
 - Do not interpolate missing values unless the method is stated.
-- Do not convert a missing indicator into a bullish or bearish signal; mark it unavailable and reduce confidence.
+- Do not convert a missing indicator into a bullish or bearish signal; mark it unavailable and lower conviction.
 
 ## Freshness TTL
 
@@ -51,7 +51,7 @@ Use these maximum ages for current-regime analysis:
 | Fed balance sheet | Latest weekly H.4.1 release | State release date and weekly nature |
 | MOVE, VIX, index price, rates | Latest trading day | Mark non-real-time if older |
 | NAAIM | Latest weekly release | Do not call it "today's positioning" |
-| Institutional allocation / fund manager surveys | Latest survey period | Label survey lag and reduce confidence |
+| Institutional allocation / fund manager surveys | Latest survey period | Label survey lag and lower conviction |
 | Retail flows | Latest available report, ideally within 1 week | Mark if based on media summary |
 | Hedge fund leverage | Latest prime brokerage report | Treat as unavailable if no date is found |
 | HK/A-share flows, margin financing, HIBOR | Latest trading day or official release day | Mark stale before making tactical calls |
@@ -62,4 +62,4 @@ Use these maximum ages for current-regime analysis:
 - Liquidity conclusion: verify at least two of Fed/Treasury/RRP/SOFR/MOVE/carry indicators.
 - Sentiment conclusion: verify at least two independent positioning or valuation indicators.
 - Regional market conclusion: include at least one global liquidity signal and one local proxy.
-- If indicators conflict, keep the regime label lower-confidence and name the tie-breaker to monitor.
+- If indicators conflict, keep the regime read at lower conviction and name the tie-breaker to monitor.

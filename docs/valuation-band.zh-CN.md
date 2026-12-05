@@ -26,7 +26,7 @@
 
 估值带也不是独立标签。它可以作为交叉校验，支持 `undemanding`、`reasonable` 或
 `demanding`；没有隐含变量求解和盈利质量筛子，它不能单独得出 `priced for perfection` 或
-`not solvable`，也不能单独支持 `add-candidate watch`、`trim-review` 或任何行动标签。
+`not solvable`，也不能单独支持 `add-candidate`、`trim-review` 或任何行动立场。
 
 ## 2. 数据口径
 
@@ -61,7 +61,7 @@ date,market_cap,ttm_net_profit
 - 固定单一窗口的一个分位数只是描述性读数；估值带检验是每个日期与截至该日的窗口比较。
 - 标注 reported 与 adjusted；A 股另算一条扣非归母净利润序列，并报告两者差距。
 - 同一条估值带里不能混用 reported 和 adjusted。
-- 供应商 PE 序列属于 Tier 3 证据。能对回 filings 就对回；否则置信度封顶 Medium。
+- 供应商 PE 序列属于 Tier 3 证据。能对回 filings 就对回；否则确信度封顶 `medium`。
 - `as_of`、`published_at`、`retrieved_at` 分开记录。
 
 日期支持 `YYYY-MM-DD`、`YYYY/MM/DD`、`YYYYMMDD`。缺失、非数字、零或负 PE 的行会被跳过，
@@ -221,9 +221,9 @@ python3 scripts/pe_band_chart.py \
 - `Full`：窗口内匹配日期不少于 `--min-obs`，报告水平值、P20/P80 和百分位。
 - `Partial`：匹配日期不足，只报告水平值，估值读数只能表述为「相对自身历史」。
 
-聚合规则见方法文件：四项全满才是完整读数；三项时置信度封顶 Medium；两项时估值不能作为行动
+聚合规则见方法文件：四项全满才是完整读数；三项时确信度封顶 `medium`；两项时估值不能作为行动
 标签的理由；一项或零项为 `not solvable`。在盈利质量闸门通过、且分母等级至少为 `Watch` 之前，
-任何检验结果都不能称为便宜；分母为 `Unverified` 时撤销「便宜」的表述，并禁止任何以估值为依据的行动标签。
+任何检验结果都不能称为便宜；分母为 `Unverified` 时撤销「便宜」的表述，并禁止任何以估值为依据的行动立场。
 
 ## 8. 在 skill 里怎么用
 
@@ -242,12 +242,12 @@ skill 会进入 `valuation-band` 模式，输出：
 - 当前位置、百分位、斜率。
 - 价格变动中的 EPS(TTM) 贡献和倍数贡献。
 - 失败检查，以及哪些检查不可用。
-- 估值读数和置信度封顶。
+- 估值读数和确信度封顶。
 
 如果问的是「估值高不高」，skill 会进入 `valuation-read`，报告四项检验并逐项标注状态，而不是
 只凭估值带作答。
 
-如果继续问“那该怎么做”，skill 会进入 `decision-framework`；估值带本身不产生行动标签。
+如果继续问“那该怎么做”，skill 会进入 `decision-framework`；估值带本身不产生行动立场。
 如果宿主无法渲染图表，skill 应输出紧凑表格回退，而不是描述一张没有生成的图。
 
 ## 9. Figure Contract
@@ -301,10 +301,10 @@ python3 scripts/pe_band_chart.py \
 这只是 T1，读数为 `below`，处在自身带下方。T2 只有水平值、没有分布：6.0% 的盈利收益率比
 2.88% 的 10 年期实际收益率高 3.1pp，但没有实际收益率历史，价差无法落进百分位。T3 只要求
 6.2% 的十年 NOPAT CAGR。T4 为 `Missing`，因为没有统一会计口径的同业组。两项完整检验不足以
-支撑行动标签，剩下的由盈利质量闸门决定：TTM EPS $9.31 同比增长 143%，Q3 CFO/NI 只有 0.74，
+支撑行动立场，剩下的由盈利质量闸门决定：TTM EPS $9.31 同比增长 143%，Q3 CFO/NI 只有 0.74，
 所以低倍数建立在峰值、且现金转化偏弱的盈利上。「便宜」被收回，读数封顶在 `reasonable`。
 2023-Q4 至 2026-Q4 的变动由 EPS 主导：价格 +213%，EPS(TTM) +1,125%，倍数 -74.4%，因此价格
-上升不是重估。标签仍是 hold/watch，因为约束在现金流转化与治理，不在价格。
+上升不是重估。标签仍是 `hold`，因为约束在现金流转化与治理，不在价格。
 
 案例本身走 Folio 路径。`examples/data/nvda-pe-band-folio.json` 是仓库跟踪的 `line-chart`
 fixture：从 2023-12 起取 12 个等间隔日期的 PE(TTM) 线，以及每个日期各自的下轨（P20）和上轨
@@ -347,7 +347,7 @@ Folio `embed-drawing` 路径会根据 fixture 的序列自动生成可见表格�
 - [ ] 整个窗口的 TTM 利润为正且可比。
 - [ ] 至少 750 个交易日；优先 1,250 个或一个完整周期。
 - [ ] 带内至少有 250 个观测。
-- [ ] TTM 分母对回 filings，或把置信度封顶在 Medium。
+- [ ] TTM 分母对回 filings，或把确信度封顶在 `medium`。
 - [ ] 明确 reported 与 adjusted 口径，且不混用。
 - [ ] 使用总市值和全部股份类别；处理股本变化。
 - [ ] 滚动、point-in-time；不用全样本带做信号。

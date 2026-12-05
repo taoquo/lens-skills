@@ -8,7 +8,7 @@ live in `data-discipline.md` and `scoring-standard.md`.
 
 Provide public-market research, not personalized investment advice. Match the user's
 language. State dates for all market, industry, company, event, and portfolio data.
-Separate facts from estimates and opinions. Cite sources. Show confidence and limits.
+Separate facts from estimates and opinions. Cite sources. Show conviction and its limits.
 End with the exact disclaimer in `Output Contract`.
 
 Translate buy/sell/add/trim/exit, hedge, or allocation questions into research labels,
@@ -24,7 +24,7 @@ Every `SKILL.md` must route these four shared files:
 - `../references/skill-routing.md`
 - `../references/review-and-calibration.md`
 
-Route the eight cross-cutting files by trigger, as defined in `skill-routing.md`.
+Route the nine cross-cutting files by trigger, as defined in `skill-routing.md`.
 
 ## Research State Card
 
@@ -37,13 +37,13 @@ an upstream answer.
 | `question` | The user's question in one sentence, including the decision horizon |
 | `as_of` | The market date the answer is anchored to |
 | `mode` | The research desk mode from `skill-routing.md`: `quick`, `full`, `event`, or `portfolio` |
-| `regime` | Market-regime read, date, and confidence |
-| `sector` | Sector or industry read, date, and confidence |
+| `regime` | Market-regime read, date, and conviction |
+| `sector` | Sector or industry read, date, and conviction |
 | `company` | Company quality and valuation read, including the band or implied-expectations result |
 | `catalyst` | Dated catalyst, pricing read, and scenario |
 | `portfolio` | Role, concentration, and correlated-risk read |
 | `label` | One shared research label, with the binding constraint named |
-| `freshness` | Missing, stale, or unavailable inputs and their caps |
+| `freshness` | Missing, stale, or unavailable inputs and the bounds they set |
 | `source_pool` | Source IDs from `data-discipline.md`, not a second bibliography |
 | `open_questions` | Evidence that would change the view, and the next review date |
 
@@ -67,24 +67,24 @@ its domain.
 
 ## Conclusion Gates
 
-Map every domain read to one of the nine shared research labels using `Label Layering`
-in `scoring-standard.md`. Apply `Chain Constraints` as binding caps. Do not present
+Turn every domain read into bounds with `Domain Reads And Their Effects` in
+`scoring-standard.md`. Apply `Chain Constraints` as binding bounds. Do not present
 personalized buy/sell advice, exact allocation instructions, or transaction orders.
 
-If any gate in the skill's own `Conclusion Gates` fails, move to a weaker position on the
-constructive ladder in `scoring-standard.md`, to the strongest label the evidence still
-supports, state the missing data, and name the evidence that would strengthen the view.
+If any gate in the skill's own `Conclusion Gates` fails, take the tighter bound on each
+dimension in `scoring-standard.md`: the strongest label the evidence still supports, with the
+missing data stated and the evidence that would strengthen the view named.
 
 Before presenting the output as complete, run the `Pre-Publication Review` in
-`review-and-calibration.md`, including the `Red-Team Pass` when the label is stronger than
-`hold/watch` or depends on one dated catalyst. A `REVISE` verdict blocks publication until
+`review-and-calibration.md`, including the `Red-Team Pass` when the `Red-Team Trigger` in
+`scoring-standard.md` applies. A `REVISE` verdict blocks publication until
 the blocking item is fixed or the conclusion is capped and the residual issue recorded.
 
 ## Data Freshness
 
 Record `as_of`, `published_at`, and `retrieved_at` separately for every data point.
 Use only the five grades `Fresh`, `Lagged`, `Stale`, `Undated`, `Unavailable`. Missing
-data is a confidence limit, never a directional signal. Run the core figure check and the
+data is a limit on conviction and evidence, never a directional signal. Run the core figure check and the
 silent-failure checks in `data-discipline.md` before any claim that carries a conclusion.
 
 ## Output Contract
@@ -107,7 +107,7 @@ is not a padded bibliography; an entry that does not support a stated claim is o
 
 `## What Would Change The View` uses the falsifiable trigger format in
 `scoring-standard.md`: 2-4 measurable triggers, at least one testing the binding constraint.
-A label stronger than `hold/watch` must name the strongest opposing case and why it fails.
+A label that meets the `Red-Team Trigger` must name the strongest opposing case and why it fails.
 The red-team pass is recorded under `## Red Flags` or `## What Would Change The View`; it is
 not a new output block.
 

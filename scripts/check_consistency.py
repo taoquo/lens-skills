@@ -13,6 +13,7 @@ Exit code 0 when clean, 1 on any drift.
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -263,17 +264,47 @@ def rule_retired_terms(files: list[Path]) -> list[str]:
     return findings
 
 
-def rule_ladder_completeness() -> list[str]:
+def rule_label_vocabulary() -> list[str]:
+    """The label values in scoring-standard.md must be the ones in label-vocabulary.json.
+
+    v0.14 checked that the Label Ladder listed the nine retired labels. The ladder is
+    gone, so the check is now that every dimension lists exactly the vocabulary's
+    values, strongest first.
+    """
     findings = []
-    path = ROOT / "references" / "scoring-standard.md"
-    body = section(read(path), "### Label Ladder")
+    vocab_path = ROOT / "references" / "label-vocabulary.json"
+    if not vocab_path.is_file():
+        return ["references/label-vocabulary.json is missing"]
+    try:
+        vocab = json.loads(vocab_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return [f"references/label-vocabulary.json is not valid JSON: {exc}"]
+
+    body = section(read(ROOT / "references" / "scoring-standard.md"), "## Research Label")
     if not body:
-        return ["references/scoring-standard.md: no ### Label Ladder section"]
-    for label, pattern in {**LABEL_PATTERNS, **BACKTICK_ONLY_LABELS}.items():
-        if not re.search(rf"(?<![\w-]){pattern}(?![\w-])", body):
-            findings.append(f"references/scoring-standard.md: ladder is missing '{label}'")
-    if not re.search(r"(?<![\w-])avoid(?![\w-])", body):
-        findings.append("references/scoring-standard.md: ladder is missing 'avoid'")
+        return ["references/scoring-standard.md: no ## Research Label section"]
+
+    for dimension, values in vocab.get("label", {}).items():
+        row = re.search(rf"^\|\s*{re.escape(dimension)}\b[^|]*\|(.+)$", body, re.M)
+        if not row:
+            findings.append(
+                f"references/scoring-standard.md: the label table has no {dimension} row"
+            )
+            continue
+        cells = row.group(1)
+        positions = []
+        for value in values:
+            token = f"`{value}`"
+            if token not in cells:
+                findings.append(
+                    f"references/scoring-standard.md: the {dimension} row is missing {token}"
+                )
+            else:
+                positions.append(cells.index(token))
+        if positions != sorted(positions):
+            findings.append(
+                f"references/scoring-standard.md: the {dimension} row is not strongest first"
+            )
     return findings
 
 
@@ -295,7 +326,7 @@ RULES = [
     ("agent-entrypoint", rule_agent_entrypoint),
     ("skill-skeleton", rule_skeleton),
     ("cross-cutting-count", rule_cross_cutting_count),
-    ("ladder-completeness", rule_ladder_completeness),
+    ("label-vocabulary", rule_label_vocabulary),
 ]
 
 

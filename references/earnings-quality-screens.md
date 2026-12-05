@@ -103,10 +103,10 @@ harder to explain away.
 
 | Breaches | Read | Required handling |
 |---:|---|---|
-| 0 to 1 | Clean, or one explainable item | Note it and continue |
-| 2 to 3 | Watch | Name the specific disclosure that would resolve each, and cap confidence at Medium |
-| 4 to 6 | Suspected quality problem | Route through `Confirmation Status` in `../equity-research/references/red-flags.md`. No label above `hold/watch` on fundamentals |
-| 7 or more | Quality failure until disproven | `avoid` or `evidence-gap`. Consider an accounting thesis under `short-and-relative-value.md` only after its feasibility checks |
+| 0 to 1 | `Clean`, or one explainable item | Note it and continue |
+| 2 to 3 | `Watch` | Name the specific disclosure that would resolve each, and bound conviction at `medium` |
+| 4 to 6 | `Suspected quality problem` | Route through `Confirmation Status` in `../equity-research/references/red-flags.md`. `stance ≤ hold` on fundamentals |
+| 7 or more | `Quality failure` | `stance = avoid`, or `hold` with evidence `gap`. Consider an accounting thesis under `short-and-relative-value.md` only after its feasibility checks |
 
 Weight breaches by direction and persistence rather than counting them equally. Two
 breaches that have deteriorated for three consecutive years outrank five that are
@@ -121,9 +121,9 @@ tested.
 
 | Quality read | Demanding expectations | Undemanding expectations |
 |---|---|---|
-| Clean | Valuation risk only. State what must be true | The constructive case, if quality and evidence gates pass |
-| Watch | No `add-candidate watch`. Resolve quality first | Possible value case; the quality question is the whole thesis |
-| Suspected or failed | Cap at `avoid`. Do not treat the multiple as support | A value trap until quality is resolved, not a cheap stock |
+| `Clean` | Valuation risk only. State what must be true | The constructive case, if quality and evidence gates pass |
+| `Watch` | `stance ≠ add-candidate`. Resolve quality first | Possible value case; the quality question is the whole thesis |
+| `Suspected quality problem` or `Quality failure` | `stance = avoid`. Do not treat the multiple as support | A value trap until quality is resolved, not a cheap stock |
 
 ## Boundaries
 

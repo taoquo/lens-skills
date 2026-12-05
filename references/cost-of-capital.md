@@ -103,7 +103,7 @@ Run these before using the rate:
 | Condition | Required handling |
 |---|---|
 | ERP is guessed or unstated | The implied read is `not solvable`; directional language only |
-| Beta comes from an unrelated business or a single noisy regression | Rebuild bottom-up; if impossible, widen the range and cap confidence at Medium |
+| Beta comes from an unrelated business or a single noisy regression | Rebuild bottom-up; if impossible, widen the range and bound conviction at `medium` |
 | Book-value or spot capital structure | Use market values and a stated target; note the change |
 | Leases or minorities omitted | The EV bridge and WACC are inconsistent; rebuild |
 | Country risk double counted | Use either a local `Rf` plus `CRP`, or a base `Rf` plus the full country spread, never both |
@@ -119,5 +119,5 @@ When a discount rate is used, state:
 - The beta construction: peer set, window, unlever/relever.
 - The terminal assumption and the reinvestment consistency check.
 - The sensitivity of the solved variable or fair value to a ±100bp WACC change.
-- The confidence cap: a partly estimated component caps at Medium; a guessed one makes the
-  read `not solvable`.
+- The conviction bound: a partly estimated component bounds conviction at `medium`; a guessed
+  one makes the read `not solvable`.

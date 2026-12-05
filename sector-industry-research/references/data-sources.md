@@ -57,7 +57,7 @@ Use these maximum ages unless the user explicitly asks for historical analysis:
 |---|---|---|
 | Sector price/index/ETF, rates, FX, commodities | Latest trading day | Mark non-real-time and avoid tactical timing claims |
 | Monthly industry output, sales, shipments, inventory | Latest official monthly release | State release lag and next release risk |
-| Quarterly company segment data | Latest reported quarter | Reduce confidence if a newer earnings cycle has started |
+| Quarterly company segment data | Latest reported quarter | Lower conviction if a newer earnings cycle has started |
 | Policy/regulation | Latest official notice | Search for follow-up guidance before concluding |
 | Capacity/capex/project pipeline | Latest company or official disclosure | Treat announced but unfunded capacity separately |
 | Consensus estimates and peer multiples | Latest available snapshot, ideally within 7 trading days | Label as estimate and avoid false precision |

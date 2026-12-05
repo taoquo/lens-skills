@@ -25,13 +25,13 @@ Choose the lightest mode that answers the user:
 | User intent | Mode | Minimum input | Output depth |
 |---|---|---|---|
 | "How is liquidity?" / Fed, SOFR, MOVE, FX stress | `liquidity-scan` | At least two dated liquidity or funding indicators | Liquidity dashboard, red flags, causal channel |
-| "Is sentiment crowded or washed out?" | `sentiment-scan` | At least two dated positioning, flow, or valuation indicators | Positioning dashboard, valuation crowding, confidence |
+| "Is sentiment crowded or washed out?" | `sentiment-scan` | At least two dated positioning, flow, or valuation indicators | Positioning dashboard, valuation crowding, conviction |
 | "What is the market regime?" | `regime-score` | At least one dated indicator on each axis | Two-axis score, matrix label, asset impact |
 | Hong Kong, A-share, China, yen carry, cross-asset spillover | `cross-market-transmission` | Market scope plus one dated indicator per transmission leg | Transmission channel, proxies, regional limits |
 | Review a prior market call | `prior-call-review` | The prior call, its date, and the regime label it stated | Regime error, timing error, data-quality error |
 | Broad or ambiguous market request | Hybrid | Market scope | Start with regime score, then analyze the binding axis |
 
-If an axis has no usable indicator, do not score it. Report a single-axis read, mark the other axis `evidence-gap`, and cap overall confidence at Low.
+If an axis has no usable indicator, do not score it. Report a single-axis read, set evidence to `gap`, and bound conviction at `low`.
 
 ## Reference Loading
 
@@ -39,13 +39,14 @@ Read only the references needed:
 
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For credit spreads, real yields, breakevens, term premium, and cross-currency basis as risk-appetite inputs, read `../references/credit-and-cross-asset.md`.
 - For historical analogues before assigning a probability to a regime path, read `../references/base-rates.md`.
 - For what an index-level multiple implies about aggregate growth or margin, when index valuation carries the crowding read, read `../references/implied-expectations.md`.
 - For source priority, freshness TTL, regional proxies, and fallback rules, read `references/data-sources.md`.
 - For the public endpoints behind quotes, flows, and macro series, the traps in their payloads, and the point-in-time rule for a historical series, read `../references/market-data-feeds.md`.
 - For formulas and interpretation boundaries, read `references/indicator-definitions.md`.
-- For scoring and confidence caps, read `references/scoring-model.md`.
+- For scoring and conviction bounds, read `references/scoring-model.md`.
 - For Hong Kong, A-share, China, or cross-market transmission, read `references/regional-transmission.md`.
 
 ## Evidence Standard
@@ -62,7 +63,7 @@ Survey and prime-broker positioning data is `Lagged` by design. State the refere
 
 ## Conclusion Gates
 
-The regime read is a risk-budget modifier that caps or releases the labels below it; see `Label Layering` and `Chain Constraints` in `../references/scoring-standard.md` and the shared gate rules in `../references/skill-contract.md`. Do not prescribe personal allocation, cash levels, hedge ratios, or position sizes.
+The regime read is a risk-budget modifier that caps or releases the labels below it; see `Domain Reads And Their Effects` and `Chain Constraints` in `../references/scoring-standard.md` and the shared gate rules in `../references/skill-contract.md`. Do not prescribe personal allocation, cash levels, hedge ratios, or position sizes.
 
 Domain-specific gates. Do not give a strong regime conclusion unless these are satisfied:
 
@@ -73,7 +74,7 @@ Domain-specific gates. Do not give a strong regime conclusion unless these are s
 - Indicator readings are compared against a stated historical reference range, not judged in isolation.
 - 3-5 concrete data triggers that would invalidate or upgrade the call are defined in advance.
 
-If any gate fails, report a single-axis or directional read, cap confidence, state the missing indicator, and apply the downgrade rule in `../references/skill-contract.md`.
+If any gate fails, report a single-axis or directional read, bound conviction, state the missing indicator, and apply the downgrade rule in `../references/skill-contract.md`.
 
 A single extreme indicator is not a regime. Do not label a regime from one data point, and do not average away a severe funding-stress alert.
 
@@ -85,16 +86,16 @@ Regime-specific additions:
 
 - Many regime indicators are delayed by design. Grade them `Lagged`, not `Fresh`, and print the reference date next to the value.
 - For strong de-risking, hedging, or risk-on conclusions, cross-check at least one liquidity indicator and one sentiment/positioning indicator from primary or reputable secondary sources.
-- Cap confidence according to `references/scoring-model.md` when data is stale, paywalled, unavailable, or from a secondary summary.
+- Bound conviction according to `references/scoring-model.md` when data is stale, paywalled, `Unavailable`, or from a secondary summary.
 
 Degrade conclusions as follows:
 
 | Missing or stale item | Required handling |
 |---|---|
-| Only one axis has usable data | Report a single-axis read, no matrix regime label, confidence Low |
+| Only one axis has usable data | Report a single-axis read, no matrix regime read, conviction `low` |
 | A liquidity indicator is past its TTL | Drop the precise level language and describe direction only |
 | Positioning data is a weekly or monthly survey | Grade it `Lagged`, state the reference date, do not call it current positioning |
-| Only Tier 3 or aggregator data supports the read | Cap confidence at Medium, no risk-on or de-risking call |
+| Only Tier 3 or aggregator data supports the read | Bound conviction at `medium`; no risk-on or de-risking call |
 | No historical reference range is available | Describe the change, not the extreme |
 | Indicators conflict and no resolving data exists | Label the regime as unresolved and name the data point that would settle it |
 
@@ -127,25 +128,25 @@ Use this axis to judge whether investor positioning and valuation are crowded, n
 
 Never label "0 overheating warnings" as panic. Panic requires evidence of fear, capitulation, forced selling, or washed-out positioning.
 
-## Scoring And Confidence
+## Scoring And Conviction
 
 Classify each indicator as supportive, neutral, watch, or alert, then score it using `references/scoring-model.md`. Keep liquidity and sentiment as separate axes before combining them. Do not average away a severe funding-stress alert.
 
 The regime score is an environment-pressure score, not a 0 to 3 company, catalyst, industry, or portfolio score. Use it to adjust risk-budget language and research labels, not to mechanically add or subtract from other scorecards.
 
-Confidence is High only when both axes have fresh, cross-checked evidence and no unresolved conflict. Use Medium when one axis is weaker or partly stale. Use Low when data is thin, mostly secondary, materially delayed, or conflicting.
+Conviction is `high` only when both axes have `Fresh`, cross-checked evidence and no unresolved conflict. It is `medium` when one axis is weaker, partly `Stale`, proxy-based, or Tier 3 only, and `low` when data is mostly `Stale` or `Unavailable`, internally conflicting, or missing a key gate. `Lagged` data carries full weight for a structural regime read and none for a current-condition read.
 
 ## Risk Regime Matrix
 
 Combine the two axes before assigning regime label impact.
 
-| Liquidity | Sentiment / Positioning | Regime | Research label impact |
+| Liquidity | Sentiment / Positioning | Regime read | Bounds |
 |---|---|---|---|
-| Easy | Washed out | Risk-on recovery | Risk-budget language can shift toward staged risk-on watch |
-| Easy | Crowded | Late-cycle melt-up risk | Quality-hold/watch, trim-review, and hedge-review labels tighten |
-| Tight | Washed out | Volatile bottoming | Leverage-sensitive assets remain cautious watch; staged review only |
-| Tight | Crowded | Fragile / de-risking | High-beta, crowded, and low-liquidity assets move toward trim-review or hedge-review language |
-| Neutral | Neutral | Balanced | Maintain neutral watch language and monitor inflection points |
+| Easy | Washed out | `risk-on recovery` | No bound from the regime; an `add-candidate` stance still needs its own gates |
+| Easy | Crowded | `late-cycle melt-up risk` | CC-02: `add-candidate` requires a valuation or price gate, not momentum |
+| Tight | Washed out | `volatile bottoming` | Leverage-sensitive names: `conviction ≤ medium` |
+| Tight | Crowded | `fragile` or `de-risking` | CC-01: `stance ≤ hold` and `conviction ≤ low` for high-beta, long-duration, leveraged, low-liquidity, and crowded names |
+| Neutral | Neutral | `balanced` | No bound |
 
 If indicators conflict, state the conflict and identify which data point would resolve it.
 
@@ -157,7 +158,7 @@ Strong conclusions must include:
 
 ## Regime Impact Discipline
 
-When the regime is tight, crowded, fragile, or de-risking, downgrade risk-budget language for high beta, long-duration growth, crowded momentum, low-liquidity, high-leverage, and policy-sensitive assets. Use `monitor closely`, `trim-review`, `evidence-gap`, or cautious `hold/watch` language unless fresh evidence shows a specific offsetting catalyst.
+When the regime is tight, crowded, fragile, or de-risking, downgrade risk-budget language for high beta, long-duration growth, crowded momentum, low-liquidity, high-leverage, and policy-sensitive assets. Bound stance at `hold` and conviction at `low` for those assets (CC-01) unless fresh evidence shows a specific offsetting catalyst.
 
 Severe funding stress, Treasury liquidity stress, HKD funding pressure, CNH/FX pressure, or forced-flow risk is a red-flag override. Do not neutralize it with slower sentiment data or a benign average.
 
@@ -179,7 +180,7 @@ If reliable data is unavailable, say so and use the nearest defensible proxy ins
 # Market Regime Monitor
 
 ## Conclusion
-[Risk regime, confidence, and the main reason.]
+[Regime read, the bounds it sets on downstream stances, conviction, and the main reason.]
 
 ## Liquidity Dashboard
 | Indicator | Latest | Date | Status | Read-through |
@@ -190,10 +191,10 @@ If reliable data is unavailable, say so and use the nearest defensible proxy ins
 |---|---:|---|---|---|
 
 ## Risk Regime Score
-[Liquidity axis score/confidence] x [sentiment axis score/confidence] => [regime and overall confidence].
+[Liquidity axis score / conviction] x [sentiment axis score / conviction] => [regime read, overall conviction, binding axis].
 
 ## Score Summary
-| Dimension | Score | Evidence | Confidence | Comment |
+| Dimension | Score | Evidence | Conviction | Comment |
 |---|---:|---|---|---|
 
 ## Red Flags
@@ -209,7 +210,7 @@ If reliable data is unavailable, say so and use the nearest defensible proxy ins
 [Impact on the user's market scope, with emphasis on beta, duration, leverage, and crowded trades.]
 
 ## Positioning Bias And Triggers
-[Research label impact, hedge-review or cash-buffer language if relevant, and 3-5 concrete monitoring triggers.]
+[The bounds this regime sets on downstream stances, and the monitoring triggers.]
 
 ## Decision Impact
 [How the regime affects risk-budget language, high beta, duration, crowded trades, liquidity risk, and cross-market exposure.]
@@ -218,7 +219,7 @@ If reliable data is unavailable, say so and use the nearest defensible proxy ins
 [3-5 data releases or market levels that would invalidate, soften, or strengthen the regime call.]
 
 ## Confidence And Limits
-[Confidence level, missing indicators, stale data, conflicts, and unsupported claims avoided.]
+[What bounds conviction: missing indicators, stale data, conflicts, and unsupported claims avoided.]
 
 ## Data Freshness
 | Data | Value | As of | Published | Retrieved | Source | Freshness |

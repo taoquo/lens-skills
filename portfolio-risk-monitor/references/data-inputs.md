@@ -16,7 +16,7 @@ Useful but optional:
 - Cost basis and holding period.
 - User's thesis tag for each name.
 - Currency, sector, geography, and account-level constraints.
-- Existing action intent: observe, add-candidate, trim-review, exit-review.
+- Existing action intent: observe, `add-candidate`, `trim-review`, `exit-review`.
 
 Do not infer personal risk tolerance, net worth, liquidity needs, tax situation, or exact position sizing unless the user provides it.
 
@@ -38,7 +38,7 @@ If weights are missing, state: "Equal-weight watchlist assumption; this is not a
 | Sector/geography/currency | Latest company profile or filing | Use as structural data with date |
 | Valuation multiples | Latest available snapshot, ideally within 7 trading days | Label as estimate |
 | Earnings/filings | Latest official reporting period | State period clearly |
-| Flows, short interest, liquidity | Latest official or reputable release | Mark lag and reduce tactical confidence |
+| Flows, short interest, liquidity | Latest official or reputable release | Mark lag and lower tactical conviction |
 
 ## Source Rules
 

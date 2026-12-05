@@ -13,7 +13,7 @@ class and its historical rate, then explain why this case differs.
 - Any merger, approval, license, or court outcome.
 
 If no reference class can be found, say so, use directional language instead of a
-number, and cap confidence at Medium.
+number, and bound conviction at `medium`.
 
 ## Reference Class Construction
 

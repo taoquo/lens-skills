@@ -17,14 +17,14 @@ An event can be important without being attractive to trade. A trade setup requi
 | Upside scenario | What must happen for a positive thesis read-through |
 | Downside scenario | What would impair the thesis or create de-risking |
 | Risk/reward read | Whether upside surprise appears large enough relative to downside and implied move |
-| Invalidating evidence | Data that would make the setup event watch, monitor closely, or avoid |
+| Invalidating evidence | Data that would move the catalyst read to `watchlist only`, or the setup to `conditional setup` or `risk too high` |
 | Review window | When to judge the event after release, guidance, or first revision cycle |
 
 ## Interpretation Rules
 
-- If expectation gap is unclear, use `event watch`.
+- If the expectation gap is unclear, the catalyst read is `watchlist only`.
 - If implied move is high, the event needs a larger surprise to create favorable price reaction.
-- If crowding is extreme, use `monitor closely` or `event watch` unless the event directly challenges the crowded thesis.
+- If crowding is extreme, the catalyst read is `watchlist only` unless the event directly challenges the crowded thesis.
 - If downside scenario is hard to bound, do not call the setup high priority.
 - If the event has no dated review window, treat it as strategic monitoring rather than a tactical setup.
 

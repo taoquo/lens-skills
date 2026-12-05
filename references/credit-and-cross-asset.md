@@ -25,7 +25,7 @@ or market-wide risk appetite. Grade every input with the freshness rules in
 | Issuance window | IG and HY primary issuance, China onshore and offshore issuance | A closed primary market is a hard constraint on levered business models |
 
 Do not call risk appetite supportive when equity is strong and HY spreads are
-widening. Name the divergence and cap confidence at Medium.
+widening. Name the divergence and bound conviction at `medium`.
 
 ## Single-Name Credit Checks
 
@@ -65,7 +65,7 @@ with thin bond trading, treat a single bond print as Tier 3 evidence.
 | Highly levered cyclicals | Covenant headroom decides whether the cycle turn can be waited out |
 
 For these sectors, an equity conclusion without a credit read is incomplete, not
-merely less precise. Cap it at `monitor closely` until the funding path is stated.
+merely less precise. Bound conviction at `low` until the funding path is stated (CC-08).
 
 ## Handling And Boundaries
 

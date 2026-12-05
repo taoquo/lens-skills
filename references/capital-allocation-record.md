@@ -170,9 +170,9 @@ read.
 | Breaches | Read | Required handling |
 |---:|---|---|
 | 0 to 1 | `disciplined` | Note it. A disciplined record is a reason to weight management guidance more heavily |
-| 2 to 3 | `adequate` | Name the specific disclosure that would resolve each, and cap confidence at Medium on any forecast that relies on management plans |
-| 4 to 6 | `value-leaking` | No `add-candidate watch`. Route through `Confirmation Status` in `../equity-research/references/red-flags.md` and apply a stated quality discount in valuation |
-| 7 or more | `destructive` | Cap at `hold/watch` or lower. Value the business on a no-growth or replacement basis, because the reinvestment stream cannot be assumed to add value |
+| 2 to 3 | `adequate` | Name the specific disclosure that would resolve each, and bound conviction at `medium` on any forecast that relies on management plans |
+| 4 to 6 | `value-leaking` | `stance ≠ add-candidate`. Route through `Confirmation Status` in `../equity-research/references/red-flags.md` and apply a stated quality discount in valuation |
+| 7 or more | `destructive` | `stance ≤ hold`. Value the business on a no-growth or replacement basis, because the reinvestment stream cannot be assumed to add value |
 
 Weight the return screens above the promise screens, and weight persistence above
 level. A management team with two breaches that have worsened for three years is a
@@ -189,7 +189,7 @@ the price requires; this file decides whether the company is entitled to the
 reinvestment credit that requirement contains.
 
 The reinvestment credit is set by the return screens, not by the aggregate read.
-The aggregate read sets the label cap and the confidence cap. When the two sides
+The aggregate read sets the stance bound and the conviction bound. When the two sides
 disagree, which is common in a high-return business that distributes badly, report
 them separately and say which side drives which conclusion. A company can earn the
 full reinvestment credit and still cap at `adequate` because it repurchased stock

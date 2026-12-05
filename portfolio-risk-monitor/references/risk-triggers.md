@@ -1,6 +1,6 @@
 # Risk Triggers
 
-Use this file to identify drawdown scenarios and monitoring variables. Apply `../../references/scoring-standard.md` for red-flag and confidence discipline.
+Use this file to identify drawdown scenarios and monitoring variables. Apply `../../references/scoring-standard.md` for red-flag and conviction discipline.
 
 ## Risk Driver Types
 

@@ -47,6 +47,7 @@ Read only the references needed:
 - For rebalance watch signals and research follow-up workflow, read `references/rebalance-watch.md`.
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For shared refinancing windows, covenant sensitivity, and funding-driven correlation, read `../references/credit-and-cross-asset.md`.
 - For whether a hedge or short leg actually offsets a long, and for gross versus net exposure, read `../references/short-and-relative-value.md`.
 - For the reference class behind any drawdown or stress probability, read `../references/base-rates.md`.
@@ -70,7 +71,7 @@ Do not infer missing personal constraints.
 
 ## Conclusion Gates
 
-Map the portfolio read to a shared label using the `Label Layering` table in `../references/scoring-standard.md`, and apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell/allocation advice, target weights, exact position sizes, or transaction instructions.
+Turn the portfolio read into bounds with the `Domain Reads And Their Effects` table in `../references/scoring-standard.md`, and apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell/allocation advice, target weights, exact position sizes, or transaction instructions.
 
 Domain-specific gates. Do not give a strong portfolio-risk conclusion unless these are satisfied:
 
@@ -78,7 +79,7 @@ Domain-specific gates. Do not give a strong portfolio-risk conclusion unless the
 - Weights are provided or equal-weight/watchlist assumption is stated.
 - Current price or valuation-sensitive data is dated, or the limitation is explicit.
 - The main risk driver is mapped to evidence: valuation, earnings, policy, FX, rates, liquidity, leverage, crowded positioning, or market regime.
-- Candidate labels are tied to triggers and evidence gaps, not personal asset-allocation advice.
+- Candidate stances are tied to triggers and evidence gaps, not personal asset-allocation advice.
 
 If any gate fails, downgrade to a watchlist-style risk review, state what data is missing, and apply the downgrade rule in `../references/skill-contract.md`.
 
@@ -98,7 +99,7 @@ Degrade conclusions as follows:
 |---|---|
 | Weights are missing | Use equal weight, state the assumption, and call it a watchlist review rather than an allocation review |
 | Weights do not sum to the stated total | Report the discrepancy before any exposure math, and do not normalize silently |
-| Current prices are stale | No price-sensitive trim-review or exit-review label; describe direction only |
+| Current prices are stale | No price-sensitive `trim-review` or `exit-review` stance; describe direction only |
 | Cost basis is unavailable | No gain/loss or tax-related framing |
 | Sector, factor, or currency tags are unavailable | Mark the exposure as unmeasured, not as diversified |
 | Correlation or volatility data is unavailable | Give qualitative cluster analysis only, no quant risk snapshot |
@@ -113,7 +114,7 @@ Degrade conclusions as follows:
 5. Build a quant risk snapshot covering single-name, top 3/top 5, sector/theme, factor, macro, catalyst overlap, liquidity, stress correlation, and drawdown contribution.
 6. Identify correlated risk clusters and the top 3-5 portfolio-level risk drivers.
 7. Rank names by priority using thesis quality, risk/reward evidence, catalyst urgency, valuation pressure, drawdown risk, portfolio role, and evidence gaps.
-8. Classify names as high-priority watch, add-candidate watch, hold/watch, trim-review, exit-review, avoid, or evidence-gap.
+8. Read each name's upstream label from the state card. Where there is none, the label is `Unavailable`; this skill adds bounds and never assigns a label of its own.
 9. Define rebalance watch signals, trigger conditions, and what would change the view.
 
 ## Output Template
@@ -122,7 +123,7 @@ Degrade conclusions as follows:
 # Portfolio / Watchlist Risk Monitor
 
 ## Conclusion
-[Top portfolio/watchlist risk, highest-priority names, confidence, and key limitation.]
+[Top portfolio/watchlist risk, the portfolio read, the bounds it adds, conviction, and key limitation.]
 
 ## Portfolio Snapshot
 | Name | Ticker | Market | Sector | Currency | Weight / Assumption | Thesis Tag | Data Date |
@@ -132,7 +133,7 @@ Degrade conclusions as follows:
 [Name, sector, geography, currency, factor, liquidity, style, and thesis concentration.]
 
 ## Quant Risk Snapshot
-| Risk Lens | Finding | Evidence / Proxy | Confidence | Portfolio Read-Through |
+| Risk Lens | Finding | Evidence / Proxy | Conviction | Portfolio Read-Through |
 |---|---|---|---|---|
 
 ## Correlated Risk Clusters
@@ -140,7 +141,7 @@ Degrade conclusions as follows:
 |---|---|---|---|---|
 
 ## Score Summary
-| Dimension | Score | Evidence | Confidence | Comment |
+| Dimension | Score | Evidence | Conviction | Comment |
 |---|---:|---|---|---|
 
 ## Red Flags
@@ -151,7 +152,7 @@ Degrade conclusions as follows:
 |---|---|---|---|---|---|---|
 
 ## Candidate Review
-[Add-candidate watch, hold/watch, trim-review, exit-review, and evidence-gap names with trigger-based reasoning.]
+[For each name: the upstream label if there is one, the bounds this portfolio adds, and the trigger-based reasoning. This skill assigns no label of its own.]
 
 ## Drawdown Scenarios
 | Scenario | Affected Names | Transmission Channel | What To Monitor | Research Response |
@@ -161,13 +162,13 @@ Degrade conclusions as follows:
 [Signals that would justify review, not personal allocation instructions.]
 
 ## Decision Impact
-[How priority score, quant risk, correlated clusters, and market regime affect candidate labels or risk-response language.]
+[How priority score, quant risk, correlated clusters, and market regime bound the upstream labels or set the risk-response language.]
 
 ## What Would Change The View
 [Concrete price, valuation, catalyst, disclosure, regime, correlation, or liquidity triggers that would upgrade or downgrade the label.]
 
 ## Confidence And Limits
-[Missing weights, stale prices, unknown constraints, proxy data, unsupported claims avoided.]
+[What bounds conviction: missing weights, stale prices, unknown constraints, proxy data, unsupported claims avoided.]
 
 ## Data Freshness
 | Data | Value | As of | Published | Retrieved | Source | Freshness |

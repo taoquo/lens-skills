@@ -1,6 +1,6 @@
 # Red Flags
 
-Use red flags to reduce confidence, require more evidence, or define kill conditions. A red flag is not automatically bearish; state whether it is confirmed, suspected, or only a watch item.
+Use red flags to lower conviction, require more evidence, or define kill conditions. A red flag is not automatically bearish; state whether it is confirmed, suspected, or only a watch item.
 
 ## Financial Quality
 
@@ -48,18 +48,18 @@ are not the same evidence.
 
 - If a red flag affects the thesis, move it into kill conditions or monitoring triggers.
 - If a red flag cannot be verified from primary sources, label it unverified and do not use it as a decisive claim.
-- If several moderate red flags point in the same direction, lower confidence even if each item is individually explainable.
+- If several moderate red flags point in the same direction, lower conviction even if each item is individually explainable.
 
 ## Confirmation Status
 
-Lowering confidence is the right response to a suspected red flag. It is the wrong
+Lowering conviction is the right response to a suspected red flag. It is the wrong
 response to a confirmed one, because a confirmed flag is information about the
 company rather than about the analysis. Classify each flag before deciding what it
 does to the output.
 
 | Status | Definition | Required response |
 |---|---|---|
-| Confirmed | Stated in a primary filing, auditor report, regulator action, or company disclosure | Becomes a kill condition or a stated negative thesis, not merely a confidence deduction |
+| Confirmed | Stated in a primary filing, auditor report, regulator action, or company disclosure | Becomes a kill condition or a stated negative thesis, not merely a conviction deduction |
 | Suspected | Derived from a computed screen breach, a pattern across periods, or a credible secondary report | Becomes a named verification task with the specific document that would settle it |
 | Watch | Structurally plausible but not yet visible in the data | Becomes a monitoring trigger with the release that would show it first |
 

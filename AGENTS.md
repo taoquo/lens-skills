@@ -77,15 +77,15 @@ The shared layer is not optional prose — it is the product's consistency mecha
   red-team pass for strong labels; the output contract requires falsifiable triggers.
   `SKILL.md` keeps only domain-specific deltas.
 - `references/skill-routing.md` — ownership table (which skill owns what), trigger table
-  for the eight cross-cutting files, research desk modes (`quick`, `full`, `event`,
+  for the nine cross-cutting files, research desk modes (`quick`, `full`, `event`,
   `portfolio`), and the out-of-scope list. A new skill needs one routing entry, not edits
   across every other skill.
-- `references/scoring-standard.md` — 0–3 scorecard direction, confidence, data-quality
-  weighting, red-flag overrides, the nine research labels and their two **label ladders**
-  (constructive and negative; "one step" means one adjacent position on a named ladder),
-  label layering from each skill's domain read, the binding cross-module **chain
-  constraints**, label adjudication (name the binding constraint; never average conflicting
-  layers), and the adversarial check that makes a strong label answer its best counter-case.
+- `references/scoring-standard.md` — 0–3 scorecard direction, conviction, data-quality
+  weighting, red-flag overrides, the four-dimension **research label** (stance, conviction,
+  evidence, contingency, plus the optional `short-candidate` flag), the grammar G1–G7, the
+  bounds each skill's domain read produces, the binding cross-module **chain constraints**
+  CC-01…CC-21, adjudication (name the binding constraint; never average conflicting layers),
+  and the red-team trigger.
 - `references/data-discipline.md` — the three timestamps, the closed freshness enum
   (`Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`), evidence tiers, source pool
   and claim-citation rules, the consensus-estimate record (consensus date, contributors,
@@ -169,8 +169,8 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
    capitalized as in `data-discipline.md`.
 6. **Retired terms** — formulations that a release removed, such as `watchlist language`
    and `move down one step`, may appear only in `CHANGELOG.md` and this file's history.
-7. **Ladder completeness** — the `Label Ladder` section lists exactly the nine labels,
-   each once, across the two ladders.
+7. **Label vocabulary** — the label table in `scoring-standard.md` lists exactly the values
+   in `references/label-vocabulary.json`, strongest first.
 8. **Script paths** — every backticked `scripts/*` path mentioned in the docs exists.
    A path that belongs to another skill or repository is declared in the checker.
 
@@ -189,7 +189,8 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   four-test valuation read; v0.14 adds the earnings-normalization and cost-of-capital
   construction steps, the two label ladders, the peer-set protocol, the consensus record,
   the calibration log, and the source-to-field playbook. The valuation case carries the
-  EPS/PE decomposition and the four-test table, the catalyst case carries measurable event
+  four-test table and states the EPS/PE decomposition as arithmetic rather than showing it,
+  the catalyst case carries measurable event
   checkpoints, and no new example is added.
 - **Shared rules live in `skill-contract.md`.** Do not re-add the core-rule, evidence-tier,
   gate, freshness, routing, or output-block boilerplate to individual `SKILL.md` files.
@@ -201,14 +202,15 @@ A rule is added when a real drift was found, not to pad the list. The checker re
 - **Validation checks structure, not conclusions.** Before presenting an output as complete,
   run the `Pre-Publication Review` in `review-and-calibration.md`. It is a content gate with
   `PASS` / `REVISE`, bounded revision rounds, and residual issues recorded in the existing
-  confidence blocks; it does not add a mandatory output block.
+  conviction blocks; it does not add a mandatory output block.
 - **Verification is a round log.** `docs/verification.md` appends a round per release and
   never edits a past round. A defect found by running something is recorded with the
   failing number; a defect found by reading prose is recorded as a review finding. Every
   round ends with `Not verified`.
 - **Adversarial review is role-separated.** The author, reviewer, reviser, and publisher are
-  distinct passes. A label stronger than `hold/watch`, or a conclusion that depends on one
-  dated catalyst, runs the `Red-Team Pass` and names its strongest opposing case. The
+  distinct passes. A label whose stance is anything other than `hold`, whose contingency is
+  `event-dated`, or that carries `short-candidate`, runs the `Red-Team Pass` and names its
+  strongest opposing case. The
   reviewer does not rewrite; the reviser applies the required label but does not relabel on
   its own authority, add facts, or rewrite the thesis; the publisher does not repair content.
 - **`What Would Change The View` is falsifiable.** It carries 2-4 triggers, each with a
@@ -232,7 +234,7 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   a guessed rate makes T3 `not solvable`. T2's required spread uses the same ERP family as the
   WACC. The band itself uses
   rolling, point-in-time windows; a full-sample band is descriptive only and cannot support a
-  standalone action label. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
+  standalone action stance. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
   packaged into `dist/`), including the `--real-yield-input` spread; the user guide is
   `docs/valuation-band.md` with a Chinese mirror at `docs/valuation-band.zh-CN.md`. The typeset
   case uses a Folio `line-chart` fixture (`examples/data/nvda-pe-band-folio.json`) filled

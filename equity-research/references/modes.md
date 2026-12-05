@@ -19,7 +19,7 @@ Score each dimension from 0 to 3. Use total score only as a research shorthand, 
 
 Rating: A = 15-18, B = 10-14, C = 5-9, D = 0-4. Score the earnings quality dimension from the aggregate read table in `../references/earnings-quality-screens.md`, and the capital allocation dimension from the aggregate read table in `../references/capital-allocation-record.md`. Do not count a screen twice when it appears in both files. For sector-specific replacements, use `references/sector-adjustments.md`.
 
-A high quality score does not create an action conclusion by itself. Compare company quality with valuation, catalyst timing, market regime, and portfolio role before using action-style research labels.
+A high quality score does not create an action conclusion by itself. Compare company quality with valuation, catalyst timing, market regime, and portfolio role before using an action stance.
 
 ## `earnings-deepdive`
 
@@ -45,7 +45,7 @@ Use when the user asks whether the current valuation is high or low, expensive o
 - Run the tests in order: own history (T1), rate-adjusted earnings yield (T2), implied requirement (T3), and cross-section against a named peer set (T4). T2's required spread uses the same ERP family as the WACC.
 - Mark each test `Full`, `Partial`, or `Missing`, and report a level and a percentile separately. A level alone cannot answer high or low.
 - Apply the earnings-quality gate and the denominator grade before the word cheap appears. On peak-cycle or unverified earnings, the permitted description is a low multiple on unverified or peak-cycle earnings.
-- Aggregate without averaging: name the binding test, the number of full tests, and the confidence cap. Two or fewer full tests means the valuation may not justify an action label.
+- Aggregate without averaging: name the binding test, the number of full tests, and the conviction bound. Two or fewer full tests means the valuation may not justify an action stance.
 - When T2 is partial or missing, the read is history-relative only, and the output says so in the same sentence as the low-multiple claim.
 - Continue into `decision-framework` only if the user asks what to do; the read is a valuation-layer input, not a label.
 
@@ -58,18 +58,18 @@ Use when the user asks where the current multiple sits against the company's own
 - Use a trailing point-in-time window at each date. A full-sample band is descriptive only and cannot be used as a signal or in a backtest.
 - Report position, percentile, slope, the EPS/PE decomposition of the price move, and the failure checks: structural break, denominator collapse or peak, one-offs, negative earnings, corporate actions, and rates.
 - When the user asks for a visual, produce the Valuation Band figure defined in `references/valuation-framework.md`; if the host cannot render, use the table fallback.
-- Map the result to the five valuation reads in `../references/implied-expectations.md`, then to a label through `../references/scoring-standard.md`. The band alone cannot support `add-candidate watch` or `trim-review`.
+- Map the result to the five valuation reads in `../references/implied-expectations.md`, then to a label through `../references/scoring-standard.md`. The band alone cannot support `add-candidate` or `trim-review`.
 - If the user asks what to do, continue into `decision-framework`; do not turn the band into a buy/sell instruction.
 
 ## `decision-framework`
 
 When asked what to do, translate the request into a research framework:
 
-- Research classification: high-priority watch, add-candidate watch, hold/watch, trim-review, exit-review, avoid, or evidence-gap.
+- Research classification: the multi-dimension label defined in `../references/scoring-standard.md`, with horizon, review date, and binding constraint.
 - Implied expectations: what the current price requires, and whether the company record supports it.
 - Fair value range and trigger levels: derive from valuation first, then compare with current price.
 - Review cadence: staged review language only; avoid all-in or transaction-prescriptive language.
-- Add-candidate, trim-review, or exit-review triggers: concrete metrics, dates, prices, or business events.
+- `add-candidate`, `trim-review`, or `exit-review` triggers: concrete metrics, dates, prices, or business events.
 - Kill conditions: what would invalidate the thesis.
 
 Do not provide personalized allocation across the user's total assets unless the user gives risk tolerance, horizon, portfolio context, and constraints.

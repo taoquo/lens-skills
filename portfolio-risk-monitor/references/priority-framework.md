@@ -1,6 +1,6 @@
 # Priority Framework
 
-Use this file to rank watchlist and portfolio names without giving personalized allocation advice. Apply `../../references/scoring-standard.md` for shared score direction, labels, red flags, and confidence.
+Use this file to rank watchlist and portfolio names without giving personalized allocation advice. Apply `../../references/scoring-standard.md` for shared score direction, labels, red flags, and conviction.
 
 ## Priority Scorecard
 

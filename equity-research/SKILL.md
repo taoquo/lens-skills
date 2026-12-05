@@ -41,6 +41,7 @@ Read only the references needed:
 
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For leverage, maturity walls, covenants, cash runway, bond-implied stress, or credit-equity divergence, read `../references/credit-and-cross-asset.md`.
 - For any probability, turnaround, margin-recovery, or guidance-reliability claim, read `../references/base-rates.md`.
 - For confirmed red flags that support a negative thesis, or for a relative-value read against a peer, read `../references/short-and-relative-value.md`.
@@ -68,17 +69,17 @@ Tier definitions and the decisive-claim rule are in `../references/data-discipli
 
 ## Conclusion Gates
 
-Map the company read to a shared label using the `Label Layering` table in `../references/scoring-standard.md`, and apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice or exact allocation instructions.
+Turn the company read into bounds with `Domain Reads And Their Effects` in `../references/scoring-standard.md`, then apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice or exact allocation instructions.
 
-Domain-specific gates. Do not give a strong action-style research label or precise valuation-derived trigger level unless these are satisfied:
+Domain-specific gates. Do not give an action stance or a precise valuation-derived trigger level unless these are satisfied:
 
 - Latest price and market cap are dated and cross-checked from two sources.
 - Latest relevant filing/report is identified by period and publication date.
 - At least one primary source supports the core financial claim.
 - Valuation uses at least two relevant methods or explains why only one method is defensible.
-- A historical valuation band is a cross-check, not a standalone method: it does not satisfy the two-method gate and cannot support a strong action label.
-- A valuation read with two or fewer full tests cannot be the reason for an action label. When the rate-adjusted test is partial or missing, any low-multiple statement is qualified as history-relative only.
-- The word cheap is allowed only after the earnings-quality gate passes. On unverified or peak-cycle earnings, the permitted description is a low multiple on unverified or peak-cycle earnings, and the aggregate read is capped at `reasonable`.
+- A historical valuation band is a cross-check, not a standalone method: it does not satisfy the two-method gate and cannot support an action stance.
+- A valuation read with two or fewer full tests cannot be the reason for an action stance. When the rate-adjusted test is partial or missing, any low-multiple statement is qualified as history-relative only.
+- The word cheap is allowed only after the earnings-quality gate passes. On unverified or peak-cycle earnings, the permitted description is a low multiple on unverified or peak-cycle earnings, and the read is capped at `reasonable`.
 - The implied assumption behind the current price is stated with its discount-rate range, converted to an absolute quantity, and compared with the company own record.
 - The cash-conversion screens have been computed for any conclusion that rests on reported earnings, with the breach count stated.
 - For a long-term holding or reinvestment-driven conclusion, the capital-allocation ledger reconciles, ROIIC is reported on both bases over two windows, and the aggregate allocation read is stated.
@@ -92,7 +93,7 @@ Apply the timestamp, freshness, and core-figure rules in `../references/data-dis
 - For trigger-price, add-candidate, trim-review, exit-review, or valuation-sensitive conclusions, verify the current price and at least one core valuation input from two sources.
 - Price data older than the latest completed trading session is `Stale` for any price-sensitive conclusion, even if it sits inside a generic TTL.
 - Run every figure that carries the valuation or rating through the core figure check in `../references/data-discipline.md` before stating a strong label.
-- A vendor PE/PB history is Tier 3. Reconcile the TTM denominator to filings and the price to a second source before using the band for a valuation-sensitive conclusion; otherwise cap confidence at Medium.
+- A vendor PE/PB history is Tier 3. Reconcile the TTM denominator to filings and the price to a second source before using the band for a valuation-sensitive conclusion; otherwise bound conviction at `medium`.
 - Build the TTM denominator from filed reports, not from a vendor series, and run the reported-to-normalized bridge in `references/earnings-normalization.md` when a one-off, SBC, or a cycle extreme is material.
 - A forward multiple, an implied growth rate, or a beat/miss comparison states its `consensus_date`, contributor count, and 90-day revision per the `Consensus Estimates` rule in `../references/data-discipline.md`. A snapshot with no date is `Unverified`.
 
@@ -102,15 +103,15 @@ Degrade conclusions as follows:
 |---|---|
 | Current price is not latest trading day | Avoid precise trigger-price language |
 | Latest filing/report cannot be verified | Do not call the analysis a latest-earnings review |
-| Only secondary financial data is available | Cap confidence at Medium |
+| Only secondary financial data is available | Bound conviction at `medium` |
 | Only one valuation input is available | Give directional valuation only |
-| The 10-year real yield is unavailable, nominal, or in another currency | No rate-adjusted test; state the valuation read as history-relative only and cap confidence at Medium |
+| The 10-year real yield is unavailable, nominal, or in another currency | No rate-adjusted test; state the valuation read as history-relative only and bound conviction at `medium` |
 | No peer set shares the company accounting basis or calendar | No cross-sectional claim; state that a company-specific and a sector-wide move cannot be separated |
 | The TTM denominator is at a cycle peak or is unverified | Do not use the word cheap; describe a low multiple as a warning and name the normalisation needed |
 | The implied assumption cannot be solved, or WACC is a pure guess | Use the `not solvable` read, give directional language, and do not state a fair value range |
 | The consensus snapshot has no date, or fewer than three contributors | Treat as a single broker estimate or `Unverified`; no forward-multiple conclusion |
-| The consensus dispersion is wider than half the mean | No meaningful consensus; report the range and cap confidence at Medium |
-| Cash flow statement for the period is unavailable | Do not state an earnings quality read; treat reported profit as unverified and cap confidence at Medium |
+| The consensus dispersion is wider than half the mean | No meaningful consensus; report the range and bound conviction at `medium` |
+| Cash flow statement for the period is unavailable | Do not state an earnings quality read; treat reported profit as unverified and bound conviction at `medium` |
 | Fewer than three years of cash flow and invested capital data | Do not state an ROIIC or allocation read; mark the capital-allocation dimension unavailable |
 | Remuneration or insider-holding disclosure is unavailable or aggregated only | Mark the incentive-alignment screens unavailable rather than inferring alignment from the total pay figure |
 | Material announcement search is incomplete | Add a pending-disclosure caveat |
@@ -125,7 +126,7 @@ Degrade conclusions as follows:
 4. Run only the needed mode(s), loading the relevant reference files for valuation, sector adjustments, and red flags.
 5. Cross-check valuation against current price before offering any decision framework. If the user asks whether the valuation is high or low, run the four-test read in `references/valuation-framework.md` and report each test status. If the user asks for a historical valuation band, use the rolling point-in-time method; a full-sample band is descriptive only.
 6. Keep company quality, valuation, catalyst/timing, market regime, and portfolio role separate before assigning the final research label.
-7. Output score summary, red flags, decision impact, review triggers, kill conditions, monitoring variables, and confidence limits.
+7. Output score summary, red flags, decision impact, review triggers, kill conditions, monitoring variables, and the limits on conviction.
 
 ## Output Template
 
@@ -133,7 +134,7 @@ Degrade conclusions as follows:
 # [Company] ([Ticker]) Equity Research
 
 ## Conclusion
-[Research stance first: attractive/reasonable/rich/watch/avoid style language, confidence, and why.]
+[The label line first: stance, conviction, evidence, contingency, horizon, review date, binding constraint. Then the company read and why.]
 
 ## Key Forces
 [1-3 decisive forces, each tied to evidence.]
@@ -145,16 +146,16 @@ Degrade conclusions as follows:
 [Computed screens with inputs and period, breach count and direction, aggregate read, and the specific disclosure that would resolve each breach. State which screens were skipped or substituted for the business model.]
 
 ## Capital Allocation And Management Record
-[Sources-and-uses ledger over the stated window with the two sides reconciled, the three ledger ratios, ROIIC on both bases over three and five years, buyback timing and net dilution, guidance hit rate and milestone slippage, incentive alignment facts, and the aggregate read: disciplined, adequate, value-leaking, or destructive. State the reinvestment credit this read permits in the valuation below.]
+[Sources-and-uses ledger over the stated window with the two sides reconciled, the three ledger ratios, ROIIC on both bases over three and five years, buyback timing and net dilution, guidance hit rate and milestone slippage, incentive alignment facts, and the aggregate read. State the reinvestment credit this read permits in the valuation below.]
 
 ## Implied Expectations
-[Growth value share of EV, the solved implied variable with its WACC range and terminal assumption, the absolute quantity it requires, the company own historical rate, and the resulting read: undemanding, reasonable, demanding, priced for perfection, or not solvable.]
+[Growth value share of EV, the solved implied variable with its WACC range and terminal assumption, the absolute quantity it requires, the company own historical rate, and the resulting read.]
 
 ## Valuation And Decision Framework
-[Fair value range as a cross-check on the implied read, current price/date, trigger levels if conclusion gates pass, review triggers, kill conditions. For a high-or-low question, include the four-test table (own history, rate-adjusted spread, implied requirement, cross-section) with each test status, the earnings base with its denominator grade, the low/base/high WACC and ERP source, and the aggregate read. If a historical band is used, state the multiple and denominator convention, window and observations, band method and coverage, current position/percentile/slope, the EPS/PE decomposition of the price move, failure checks, and that it is a cross-check rather than a standalone label. If the user wants a visual, include the Valuation Band figure; otherwise include the same fields as a table.]
+[Fair value range as a cross-check on the implied read, current price/date, trigger levels if conclusion gates pass, review triggers, kill conditions. For a high-or-low question, include the four-test table (own history, rate-adjusted spread, implied requirement, cross-section) with each test status, the earnings base with its denominator grade, the low/base/high WACC and ERP source, and the aggregate read. If a historical band is used, state the multiple and denominator convention, window and observations, band method and coverage, current position/percentile/slope, the EPS/PE decomposition of the price move, failure checks, and that it is a cross-check rather than a standalone label. If the user wants a visual, include the Valuation Band figure; otherwise use a table.]
 
 ## Score Summary
-| Dimension | Score | Evidence | Confidence | Comment |
+| Dimension | Score | Evidence | Conviction | Comment |
 |---|---:|---|---|---|
 
 ## Regional And Market-Specific Checks
@@ -164,13 +165,13 @@ Degrade conclusions as follows:
 [Material accounting, governance, dilution, policy, financing, or disclosure risks.]
 
 ## Decision Impact
-[How quality, valuation, catalyst/timing, market regime, and portfolio role affect the research label.]
+[How quality, valuation, catalyst/timing, market regime, and portfolio role bound the label.]
 
 ## What Would Change The View
 [Concrete business, valuation, event, regime, or disclosure triggers that would upgrade or downgrade the view.]
 
 ## Confidence And Limits
-[Confidence level, missing data, stale data, and unsupported claims avoided.]
+[What bounds conviction: missing data, stale data, and unsupported claims avoided.]
 
 ## Data Freshness
 | Data | Value | As of | Published | Retrieved | Source | Freshness |

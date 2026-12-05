@@ -47,7 +47,7 @@ Review the draft against six dimensions:
 |---|---|
 | Source sufficiency | Every decisive claim has at least one Tier 1 or Tier 2 source, or is explicitly labelled as an estimate or opinion |
 | Factual accuracy | The core figure check was run; number, unit, period, currency, and accounting basis agree with the source |
-| Balance | The main counter-case, alternative explanation, and failure boundary are stated; a label stronger than `hold/watch` has passed the red-team pass below |
+| Balance | The main counter-case, alternative explanation, and failure boundary are stated; a label that meets the `Red-Team Trigger` in `scoring-standard.md` has passed the red-team pass below |
 | Depth | The conclusion rests on a mechanism, dated evidence, and a falsifiable condition; `## What Would Change The View` uses measurable triggers |
 | Structure | The output uses the relevant layer of the decision chain and does not let a downstream read outrun its inputs |
 | Format | The six required output blocks, three timestamps, freshness grades, and exact disclaimer are present |
@@ -65,16 +65,16 @@ Blocking conditions are limited to:
   with the source.
 - A conclusion gate or chain constraint failed, but the label was not capped.
 - The label conflicts with `scoring-standard.md`, including an averaged or ungrounded
-  `hold/watch`.
+  `hold`.
 - The exact disclaimer is missing or rewritten.
-- A label stronger than `hold/watch` does not name the strongest opposing case, or that case
-  defeats the binding constraint but the label was not changed.
+- A label that meets the `Red-Team Trigger` does not name the strongest opposing case, or that
+  case defeats the binding constraint but the label was not changed.
 - `## What Would Change The View` has no measurable trigger, or no trigger tests the binding
   constraint.
 
 Allow at most one revision round for a single-skill output and two for a multi-skill report.
-If blocking issues remain after the limit, publish only with the conclusion capped at
-`monitor closely` or `evidence-gap` when a research label is used; otherwise mark the
+If blocking issues remain after the limit, publish only with evidence `gap` and conviction `low`
+when a research label is used; otherwise mark the
 conclusion provisional and name the missing evidence. Record the residual issues under
 `## Confidence And Limits` or `## What Would Change The View`. Do not add a new mandatory
 output block for this gate.
@@ -84,18 +84,17 @@ stylistic preference when the evidence and structure hold.
 
 ## Red-Team Pass
 
-Run this pass as part of the pre-publication review when the draft carries a label stronger
-than `hold/watch` (`add-candidate watch`, `high-priority watch`, `trim-review`,
-`exit-review`, `avoid`) or when the conclusion depends on one dated catalyst. A bearish label
-runs the symmetric bull case.
+Run this pass as part of the pre-publication review when the `Red-Team Trigger` in
+`scoring-standard.md` applies: the stance is anything other than `hold`, contingency is
+`event-dated`, or `short-candidate` is present. A negative stance runs the symmetric bull case.
 
 1. Write 3-5 numbered objections to the conclusion. Each names the mechanism, the layer it
    attacks (regime, sector, company, valuation, catalyst, or portfolio), and the source-pool
    ID or locator that supports it.
 2. Rank them. Name the single strongest objection and state whether it defeats the binding
    constraint named in the label.
-3. If it does, downgrade one step on the `Label Ladder` in `scoring-standard.md`, or use
-   `evidence-gap`; do not keep the label because the
+3. If it does, take the tighter bound in `scoring-standard.md`, or set evidence to `gap`; do
+   not keep the label because the
    rest of the evidence is supportive. If it does not, state why it fails, is already priced,
    or is covered by a named trigger.
 4. Promote the strongest surviving objection into `## What Would Change The View` or

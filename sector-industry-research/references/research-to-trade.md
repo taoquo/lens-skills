@@ -75,7 +75,7 @@ Cooldown triggers:
 - Leaders guide below expectations or stop seeing revisions.
 - Valuation expands while earnings revisions flatten.
 
-Stop-error / exit-review signals:
+Stop-error / `exit-review` signals:
 
 - The original bottleneck disappears.
 - Profit pool shifts to another segment.

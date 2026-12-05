@@ -47,6 +47,7 @@ Read only the references needed:
 - For industry-specific event checklists, read `references/sector-event-checklists.md`.
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For the reference class behind any scenario probability, approval rate, deal-completion rate, or post-event drift claim, read `../references/base-rates.md`.
 - For crowded shorts, squeeze conditions, and how an event can support a negative thesis, read `../references/short-and-relative-value.md`.
 - For refinancing, covenant, placement, or rating-action events, read `../references/credit-and-cross-asset.md`.
@@ -66,7 +67,7 @@ Tier definitions and the decisive-claim rule are in `../references/data-discipli
 
 ## Conclusion Gates
 
-Map the catalyst and post-event read to a shared label using the `Label Layering` table in `../references/scoring-standard.md`, and apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice, exact allocation instructions, or transaction-prescriptive event trades.
+Turn the catalyst and post-event reads into bounds with the `Domain Reads And Their Effects` table in `../references/scoring-standard.md`, and apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice, exact allocation instructions, or transaction-prescriptive event trades.
 
 Domain-specific gates. Do not give a strong event conclusion unless these are satisfied:
 
@@ -77,9 +78,9 @@ Domain-specific gates. Do not give a strong event conclusion unless these are sa
 - The mechanism is explicit: revenue, margin, cash flow, valuation multiple, discount rate, balance sheet, policy access, legal liability, or sentiment.
 - At least one post-event data point is defined in advance for judging whether the event strengthened, stayed neutral, delayed, impaired, broke, or triggered a crowded unwind in the thesis.
 
-If any gate fails, downgrade to an `event watch` conclusion, state what evidence is missing, and apply the downgrade rule in `../references/skill-contract.md`.
+If any gate fails, downgrade the read to `watchlist only`, state what evidence is missing, and apply the downgrade rule in `../references/skill-contract.md`.
 
-An important event is not automatically an attractive setup. If the expectation gap is unclear, implied move is already demanding, crowding is extreme, or downside is hard to bound, use `event watch` or `monitor closely`.
+An important event is not automatically an attractive setup. If the expectation gap is unclear, the implied move is already demanding, crowding is extreme, or downside is hard to bound, the read is `watchlist only`, or `likely noise` when the event is not material.
 
 ## Data Freshness Protocol
 
@@ -95,7 +96,7 @@ Degrade conclusions as follows:
 
 | Missing or stale item | Required handling |
 |---|---|
-| Event date is unconfirmed or media-only | Use `event watch`, no scenario tree with dated price paths |
+| Event date is unconfirmed or media-only | Use `watchlist only`; no scenario tree with dated price paths |
 | Release window or time zone is unknown | Mark it unknown, no pre-market or post-market reaction language |
 | Consensus expectation is unavailable or stale | State the expectation gap as unknown, no variant-perception claim |
 | Implied move, options, or volatility data is unavailable | Describe pricing qualitatively, no implied-move arithmetic |
@@ -123,7 +124,7 @@ Degrade conclusions as follows:
 # [Company / Sector] Catalyst Event Monitor
 
 ## Conclusion
-[Most important upcoming event, expected thesis impact, confidence, and why.]
+[Most important upcoming event, its catalyst read and type, the bounds it sets, conviction, and why.]
 
 ## Event Calendar
 | Event | Date / Window | Time Zone | Status | Type | Source | Watch Data |
@@ -134,7 +135,7 @@ Degrade conclusions as follows:
 |---|---:|---:|---:|---:|---:|---:|
 
 ## Score Summary
-| Dimension | Score | Evidence | Confidence | Comment |
+| Dimension | Score | Evidence | Conviction | Comment |
 |---|---:|---|---|---|
 
 ## Red Flags
@@ -176,13 +177,13 @@ Degrade conclusions as follows:
 [How to classify the result as strengthened, neutral, delayed, impaired, broken, crowded unwind, or inconclusive.]
 
 ## Decision Impact
-[How the event score and trade setup affect the label: priority catalyst, monitor closely, event watch, evidence-gap, or thesis status.]
+[How the event score and trade setup bound the label, and the post-event thesis status.]
 
 ## What Would Change The View
 [Concrete pre-event or post-event evidence that would upgrade, downgrade, or invalidate the setup.]
 
 ## Confidence And Limits
-[Confidence level, missing dates, stale data, rumor risk, unsupported claims avoided.]
+[What bounds conviction: missing dates, stale data, rumor risk, unsupported claims avoided.]
 
 ## Data Freshness
 | Data | Value | As of | Published | Retrieved | Source | Freshness |

@@ -68,7 +68,7 @@ Use it when the company has positive, comparable TTM earnings and at least three
 - `PE(TTM) = total market capitalisation / TTM net profit attributable to parent`. Use total market cap and total shares, not free-float, so splits and bonus issues do not break the series. For A+H or B-share structures, include all share classes.
 - Build TTM from the latest disclosed reports: current-year cumulative + prior full year - prior-year same cumulative. Switch the denominator on the announcement date, not the period end. For a backtest, use the figures as originally reported at that date, not later restatements.
 - Label reported versus adjusted earnings. For A-shares, compute a second series on 扣非归母净利 and report the gap. A PE on reported profit that includes recurring subsidies, asset disposals, or investment income is not a clean denominator.
-- Record `as_of`, `published_at`, and `retrieved_at`. Price and market cap are Tier 2; the TTM denominator is Tier 1 when taken from filings. A vendor PE series is Tier 3: use it as a cross-check, and cap confidence at Medium if the denominator is not reconciled to filings.
+- Record `as_of`, `published_at`, and `retrieved_at`. Price and market cap are Tier 2; the TTM denominator is Tier 1 when taken from filings. A vendor PE series is Tier 3: use it as a cross-check, and bound conviction at `medium` if the denominator is not reconciled to filings.
 
 ### Rolling, Point-In-Time Construction
 
@@ -76,7 +76,7 @@ Use it when the company has positive, comparable TTM earnings and at least three
 - At each date `t`, compute the band from observations in `[t-W, t]` only. A full-sample mean and standard deviation drawn across history uses future information and cannot be used as a signal or in a backtest. A full-sample band may be shown as a descriptive all-history reference, clearly labelled and not used for the percentile or signal.
 - Primary band: percentile channel. Use P20/P80 for a 60 percent central band, or P16/P84 for a 68 percent band. State the coverage. Percentiles do not assume normality and are less distorted by a long right tail.
 - Cross-check: compute the band on log-PE with the same window. Raw PE mean ± `k` standard deviations may be shown as a visual cross-check only; state `k`, the empirical coverage, and the fact that PE is right-skewed. Do not describe a raw ±1σ band as a 68 percent band unless the realised coverage is 68 percent.
-- Require at least 250 observations. With fewer, mark the band `evidence-gap` or extend the window; do not draw a band from a handful of points.
+- Require at least 250 observations. With fewer, set band evidence to `gap` or extend the window; do not draw a band from a handful of points.
 - Use the same denominator convention for the current multiple and the historical series. Do not mix reported and adjusted PE in one band.
 
 ### Reading The Signal
@@ -97,7 +97,7 @@ denominator convention as the band. If the multiple dominates, the move is about
 discount rate, positioning, or sentiment; if EPS dominates, run the earnings-quality
 screens before crediting it. Report both contributions in the output.
 
-Map the result to the five valuation reads in `../../references/implied-expectations.md`: undemanding, reasonable, demanding, priced for perfection, or not solvable. The band can support the first three as a cross-check; it cannot produce `priced for perfection` or `not solvable` without the implied-variable solve and the earnings-quality screens. A band position alone cannot support `add-candidate watch`, `trim-review`, or any action label.
+Map the result to the five valuation reads in `../../references/implied-expectations.md`: undemanding, reasonable, demanding, priced for perfection, or not solvable. The band can support the first three as a cross-check; it cannot produce `priced for perfection` or `not solvable` without the implied-variable solve and the earnings-quality screens. A band position alone cannot support `add-candidate`, `trim-review`, or any action stance.
 
 Before calling a low band position cheap, run the denominator checks:
 
@@ -111,7 +111,7 @@ Before calling a low band position cheap, run the denominator checks:
 | Assumption | What breaks it | Required handling |
 |---|---|---|
 | Mean reversion | Structural change in growth, profitability, regulation, or business mix | Use a post-break window; report the rolling centre; do not extrapolate the old band |
-| Denominator comparability | Profit collapse, profit peak, accounting-policy change, merger, or divestiture | Normalise earnings; use a clean series; mark the band `evidence-gap` if the series is not comparable |
+| Denominator comparability | Profit collapse, profit peak, accounting-policy change, merger, or divestiture | Normalise earnings; use a clean series; set band evidence to `gap` if the series is not comparable |
 | Clean earnings | Asset disposals, subsidies, investment income, or other one-offs | Compute the 扣非 series; compare reported and recurring PE |
 | Positive earnings | TTM net profit at or below zero | PE is unavailable; switch method |
 | Stable share count | Large issuance, buyback, or conversion | Use total market cap and the share count on each date; restate the series if needed |
@@ -127,7 +127,7 @@ When a historical band is used, state:
 - The current position, percentile, and slope.
 - The EPS(TTM) and multiple contribution to the price move over the same window.
 - The failure checks and any that are unavailable.
-- The resulting valuation read and the confidence cap. If the denominator is not reconciled to filings, cap confidence at Medium; if the history is shorter than 750 days, use `evidence-gap` rather than a strong read.
+- The resulting valuation read and the conviction bound. If the denominator is not reconciled to filings, bound conviction at `medium`; if the history is shorter than 750 days, set evidence to `gap` rather than give a strong read.
 
 A worked arithmetic check:
 
@@ -316,7 +316,7 @@ count stated.
 
 - If the aggregate quality read is `questionable` or `poor`, or the TTM denominator is at a
   cycle peak, the only permitted description is "a low multiple on unverified or peak-cycle
-  earnings". The word cheap, and any action label resting on valuation, are withdrawn until
+  earnings". The word cheap, and any action stance resting on valuation, are withdrawn until
   the denominator is normalised or verified, and the aggregate read is capped at `reasonable`.
   The implied-requirement read may still be stated, but it must name the peak-cycle
   denominator in the same sentence.
@@ -324,19 +324,19 @@ count stated.
 - The gate applies to T2 as well: a wide spread on earnings that do not convert to cash is
   not a margin of safety.
 - Carry the denominator grade from `references/earnings-normalization.md` into every row:
-  `Clean` imposes nothing beyond the input tiers, `Watch` caps confidence at Medium, and
-  `Unverified` withdraws the cheap read and blocks any action label resting on valuation.
+  `Clean` imposes nothing beyond the input tiers, `Watch` bounds conviction at `medium`, and
+  `Unverified` withdraws the cheap read and blocks any action stance resting on valuation.
 
 ### Aggregate Read
 
 Count the tests marked `Full`. `Partial` and `Missing` both reduce what the output may claim.
 
-| Full tests | What the output may state | Confidence cap |
+| Full tests | What the output may state | Conviction bound |
 |---:|---|---|
 | 4 | One of the five reads, with the binding test named | None beyond the input tiers |
-| 3 | One of the five reads, with the missing test named | Medium |
-| 2 | A partial read: name the tests that ran and the tests that did not | Medium; the valuation may not justify an action label |
-| 1 or 0 | `not solvable` for the valuation layer; directional language only | Valuation layer is `evidence-gap` |
+| 3 | One of the five reads, with the missing test named | `conviction ≤ medium` |
+| 2 | A partial read: name the tests that ran and the tests that did not | `conviction ≤ medium`; the valuation may not justify an action stance |
+| 1 or 0 | `not solvable` for the valuation layer; directional language only | Valuation evidence is `gap` |
 
 - When the tests disagree, report all four rows and take the most conservative available
   test as the binding one. Do not average them and do not pick the middle.
@@ -354,7 +354,7 @@ Count the tests marked `Full`. `Partial` and `Missing` both reduce what the outp
 | T2 | Negative earnings; nominal-only yield; currency mismatch; a rate regime shift inside the window | `Partial` level only, or `Missing`; state the regime shift so the distribution is not read across it |
 | T2 | ERP unstated, or T2 and WACC use different ERP families | Name one ERP family and use it in both; otherwise the test is a level only and the shortfall is not reported |
 | T3 | WACC is a guess; two variables are solved at once; the business model does not fit the method | Build the rate per `../../references/cost-of-capital.md`; switch to the business-type variable; otherwise `not solvable` |
-| Denominator | Bridge cannot be built, or the base is at a cycle peak with no mid-cycle estimate | Grade `Unverified`; no cheap read; valuation cannot drive an action label |
+| Denominator | Bridge cannot be built, or the base is at a cycle peak with no mid-cycle estimate | Grade `Unverified`; no cheap read; valuation cannot drive an action stance |
 | T4 | Fewer than five comparable names; mixed accounting or calendar; peer set chosen after the answer | `Missing`; no cross-sectional claim |
 | Gate | Peak-cycle or unverified earnings | No cheap read; the low multiple is a warning |
 
@@ -365,7 +365,7 @@ When a user asks whether the valuation is high or low, state:
 - The four-row table: test, reference, current value, verdict (`below` / `in line` / `above`),
   and status (`Full` / `Partial` / `Missing`).
 - The aggregate read from the five, the binding test, the number of full tests, and the
-  confidence cap.
+  conviction bound.
 - The earnings base: the reported-to-normalized bridge in summary, the denominator grade, and
   which tests used which base.
 - The discount rate: the low/base/high WACC, the ERP family and date, and the solved value
@@ -391,8 +391,8 @@ Express the margin of safety as the distance between the implied assumption and
 the historical record, not as a discount to a computed fair value. A 40 percent
 discount to a fair value built on a guessed WACC is not a margin of safety. Use the
 five reads in `../../references/implied-expectations.md`: undemanding, reasonable,
-demanding, priced for perfection, or not solvable. Map the read to a shared label
-through the `Label Layering` table in `../../references/scoring-standard.md`.
+demanding, priced for perfection, or not solvable. Map the read to bounds
+through the `Domain Reads And Their Effects` table in `../../references/scoring-standard.md`.
 
 Required in any output that states a valuation conclusion:
 

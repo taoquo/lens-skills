@@ -102,8 +102,8 @@ Assign one grade and carry it into the output:
 | Grade | Meaning | Effect |
 |---|---|---|
 | `Clean` | Normalized base is built from filings, the bridge is complete, and no item above the threshold is unexplained | None beyond input tiers |
-| `Watch` | The bridge is built but a material add-back is judgmental, or one input is estimated | Cap confidence at Medium |
-| `Unverified` | The bridge cannot be built, or the denominator is at a cycle peak with no mid-cycle estimate | No cheap read; valuation cannot drive an action label |
+| `Watch` | The bridge is built but a material add-back is judgmental, or one input is estimated | Bound conviction at `medium` |
+| `Unverified` | The bridge cannot be built, or the denominator is at a cycle peak with no mid-cycle estimate | No cheap read; valuation cannot drive an action stance |
 
 ## Using It In The Four-Test Read
 
@@ -146,7 +146,7 @@ reported-basis PE. Verify each line against the filing before using the method.
 | Bridge inputs unavailable | Denominator `Unverified`; no cheap read; cap the label |
 | Business model changed inside the window | Build the base from segment economics or a post-change period; do not carry the old margin |
 | Serial add-backs | Treat the run-rate as a cost, state the pattern, and cap the quality read |
-| Peak-cycle earnings without a mid-cycle estimate | Do not use TTM for T1-T3; mark the valuation layer `evidence-gap` |
+| Peak-cycle earnings without a mid-cycle estimate | Do not use TTM for T1-T3; set valuation evidence to `gap` |
 | Normalization and the reported series disagree materially | Show both, explain the gap, and use the conservative base for the read |
 
 ## Output
@@ -157,4 +157,4 @@ When normalization is used, state:
 - Normalized EPS or EBITDA as a range, and the period and cycle position it represents.
 - The denominator grade: `Clean`, `Watch`, or `Unverified`.
 - For a cyclical, the mid-cycle assumptions: window, margin, utilization, and price spread.
-- Which test used which base, and the confidence cap the grade imposes.
+- Which test used which base, and the conviction bound the grade imposes.

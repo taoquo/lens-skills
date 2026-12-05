@@ -47,6 +47,7 @@ Read only the references needed:
 - For trader view, subsector scorecards, catalysts, stop-error conditions, and research-to-trade mapping, read `references/research-to-trade.md`.
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
+- For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For cycle-duration, capex-cycle, and share-shift base rates before any probability or timing claim, read `../references/base-rates.md`.
 - For the displaced side of an industry shift, and for pairs within a peer set, read `../references/short-and-relative-value.md`.
 - For capital-intensive industries where cost of debt and refinancing set returns on new capacity, read `../references/credit-and-cross-asset.md`.
@@ -66,9 +67,9 @@ Tier definitions and the decisive-claim rule are in `../references/data-discipli
 
 ## Conclusion Gates
 
-Map the industry read to a shared label using the `Label Layering` table in `../references/scoring-standard.md`, and apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice, exact allocation instructions, or transaction-prescriptive trade expression.
+Turn the industry read into bounds with the `Domain Reads And Their Effects` table in `../references/scoring-standard.md`, and apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice, exact allocation instructions, or transaction-prescriptive trade expression.
 
-Domain-specific gates. Do not give a strong sector research label, ranked beneficiaries, or precise stock-selection conclusion unless these are satisfied:
+Domain-specific gates. Do not give a strong sector conclusion, ranked beneficiaries, or a precise stock-selection conclusion unless these are satisfied:
 
 - Industry scope and geography are explicit.
 - At least one demand indicator and one supply/capacity/pricing indicator are dated.
@@ -100,7 +101,7 @@ Degrade conclusions as follows:
 | Pricing or spread data is unavailable | No margin-transmission or profit-pool conclusion |
 | Inventory data is unavailable | Do not call a restock or destock phase |
 | Peer set cannot be defined from disclosed segments | No winner/loser ranking; list candidate types instead |
-| Only broker or expert-call data supports a core figure | Mark it `Proxy only` and cap confidence at Medium |
+| Only broker or expert-call data supports a core figure | Mark it `Proxy only` and bound conviction at `medium` |
 | A figure shows a quantity-scale anomaly | Mark it `Use with caveat` or `Exclude`; never smooth it into the narrative |
 
 ## Workflow
@@ -115,7 +116,7 @@ Degrade conclusions as follows:
 8. Translate the research into a trader view: current phase, trading state, best expression, main risk, upgrade triggers, cooldown triggers, and stop-error conditions.
 9. Map industry phase -> profit pool -> best expression -> catalyst window -> stop-error -> portfolio overlap.
 10. Connect industry read-through to listed companies only after checking exposure, execution, balance sheet, and valuation caveats.
-11. Output score summary, red flags, decision impact, monitoring variables, thesis breakers, and confidence limits.
+11. Output score summary, red flags, decision impact, monitoring variables, thesis breakers, and the limits on conviction.
 
 ## Output Template
 
@@ -123,7 +124,7 @@ Degrade conclusions as follows:
 # [Industry / Sector] Research
 
 ## Conclusion
-[Industry research label, cycle stage, confidence, and the main reason.]
+[Sector read, cycle stage, the bounds it sets, conviction, and the main reason.]
 
 ## Key Forces
 [1-3 decisive forces tied to evidence.]
@@ -142,7 +143,7 @@ Degrade conclusions as follows:
 |---|---:|---:|---:|---:|---:|---:|---|
 
 ## Score Summary
-| Dimension | Score | Evidence | Confidence | Comment |
+| Dimension | Score | Evidence | Conviction | Comment |
 |---|---:|---|---|---|
 
 ## Red Flags
@@ -158,7 +159,7 @@ Degrade conclusions as follows:
 [Long-term research areas, tactical watch areas, watch-only areas, catalyst windows, stop-error signals.]
 
 ## Decision Impact
-[How industry phase, profit pool, best expression, catalyst window, stop-error, and portfolio overlap affect the research label.]
+[How industry phase, profit pool, best expression, catalyst window, stop-error, and portfolio overlap bound the label.]
 
 ## Monitoring Variables And Thesis Breakers
 [3-5 data triggers that would upgrade, soften, or invalidate the view.]
@@ -167,7 +168,7 @@ Degrade conclusions as follows:
 [Concrete demand, supply, pricing, policy, revision, valuation, or company evidence that changes the view.]
 
 ## Confidence And Limits
-[Confidence level, missing data, stale data, conflicts, unsupported claims avoided.]
+[What bounds conviction: missing data, stale data, conflicts, unsupported claims avoided.]
 
 ## Data Check
 | Metric | Original Wording | Value | Unit | Period | Publisher | Link | Cross-check | Freshness | Treatment |

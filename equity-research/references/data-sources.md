@@ -126,7 +126,7 @@ Use these maximum ages unless the user explicitly asks for historical analysis:
 |---|---|---|
 | Stock price, market cap, FX | Latest trading day; intraday when making price-sensitive calls | Mark non-real-time and avoid precise action-price language |
 | Company filings and reports | Latest official filing for the reporting period | Use the latest official filing and state the period clearly |
-| Earnings call and guidance | Latest reported quarter or annual period | Reduce confidence if a newer release is pending or already announced |
+| Earnings call and guidance | Latest reported quarter or annual period | Lower conviction if a newer release is pending or already announced |
 | Consensus estimates and valuation multiples | Latest available snapshot, ideally within 7 trading days | Label as estimate and avoid over-precise valuation |
 | Ownership, 13F, insider, pledges | Latest disclosure period | State lag explicitly; do not treat as real-time positioning |
 | HK/A-share capital flows | Latest trading day when discussing current sentiment | Mark lag and avoid short-term timing calls |
