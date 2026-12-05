@@ -133,6 +133,116 @@ the growth input are defensible. The consistency rule is separate: T2 and the WA
 
 ## Rounds
 
+### Round 2026-12-05b — audit of the rule set, the data layer, the chain, and the examples
+
+**Goal.** Record what a full read of the repository found wrong, before any fix. This round
+changes no rule. It is the review finding the implementation plan is built on
+(`docs/implementation-plan.md`, P0–P7; appendices A and B). Line numbers are as of `72540d0`.
+
+**What changed.** Nothing in the skills or the examples. The plan documents were written.
+
+**Review findings — cross-file contradictions (15).** The same situation, two files, opposite
+instructions. The consistency checker catches none of them, because its label rule matches a
+closed set of known variants (`scripts/check_consistency.py:46-61`).
+
+| # | Situation | One place says | Another place says |
+|---|---|---|---|
+| 1 | An upstream layer is missing | `references/scoring-standard.md:214` — treat it as neutral | `references/skill-routing.md:67` — it is `Unavailable`, never neutral support, and the label is capped |
+| 2 | Peak earnings with no mid-cycle estimate | `equity-research/references/earnings-normalization.md:149` — T1–T3 must not use TTM; the valuation layer is `evidence-gap` | `equity-research/references/valuation-framework.md:317` — cap at reasonable; T1–T3 stay |
+| 3 | The earnings-quality gate's words | `equity-research/references/valuation-framework.md:317` — `questionable` / `poor` | `references/earnings-quality-screens.md:104` — Clean / Watch / Suspected quality problem / Quality failure |
+| 4 | Catalyst tier order | `references/scoring-standard.md:120` — `monitor closely` < `event watch` | `references/scoring-standard.md:161` — "`monitor closely` in between" |
+| 5 | Upstream layers only tighten | `references/scoring-standard.md:214` | `references/scoring-standard.md:156` — an improving sector hands out `high-priority watch` |
+| 6 | Trigger count | `references/skill-contract.md:109` — 2-4 | `market-regime-monitor/SKILL.md:74` and `sector-industry-research/SKILL.md:164` — 3-5 |
+| 7 | Tier 3 data only | `market-regime-monitor/SKILL.md:97` — cap Medium | `market-regime-monitor/references/scoring-model.md:43` — secondary data is Low |
+| 8 | Time stop with an unverified event calendar | `trade-plan-risk-manager/SKILL.md:107` — not shorter than the unverified window | `trade-plan-risk-manager/references/risk-and-execution.md:66` — not later than the unverified window |
+| 9 | Missing liquidity data | `trade-plan-risk-manager/SKILL.md:106` — declare it unmeasured | `trade-plan-risk-manager/references/risk-and-execution.md:52` — cap at `conditional setup` |
+| 10 | Quant snapshot with no correlation data | `portfolio-risk-monitor/SKILL.md:113` — build it | `portfolio-risk-monitor/SKILL.md:104` — do not; `portfolio-risk-monitor/references/quant-risk-framework.md:52` — build it, marked qualitative |
+| 11 | Cycle stage from one side only | `sector-industry-research/SKILL.md:33` — allowed | `sector-industry-research/SKILL.md:98-99` — not allowed |
+| 12 | A rumoured event | `catalyst-event-monitor/references/market-pricing.md:21` — 12-15 points is a priority catalyst | `catalyst-event-monitor/SKILL.md:34` — no date, no scenario tree, no trade setup |
+| 13 | A future `as_of` | `catalyst-event-monitor/SKILL.md:92` — normal, not `Stale` | `references/data-discipline.md:262` — an input-consistency failure |
+| 14 | Sector cycle vocabulary | `sector-industry-research/references/industry-cycle-framework.md:9` — five stages | `references/scoring-standard.md:156` — seven domain reads, no crosswalk |
+| 15 | The regime valuation input | `market-regime-monitor/SKILL.md:125` — forward P/E | `market-regime-monitor/references/indicator-definitions.md:63` — forward P/E is `Unverified` |
+
+Items 1–10, 12, 14, and 15 were read line by line. Items 11 and 13 were re-read for this round
+and confirmed.
+
+**Review findings — method layer.**
+
+- T2 has no growth input, so the required spread is never computed; the flagship headline
+  ("3.1pp EY − real 10y") has no benchmark, and with the case's own beta the sign is reversed.
+- g has no upper bound: a five-year company growth rate would make any multiple cheap.
+- T2 is real and T3 is nominal, with no reconciliation table and no cross-check.
+- T2 is permanently `Missing` outside the US, so the valuation layer is permanently capped in
+  the markets the data layer serves best (`references/scoring-standard.md:205`).
+- T3 is marked `Full` in `tools/examples/build_valuation_band_case.py:167` with no WACC
+  component table, no tax rate, no source for beta, and a peak-TTM base. The stated 6.2% cannot
+  be recomputed from the listed inputs; it needs an undeclared ~20% reinvestment rate. The
+  no-growth EV and growth-value share that `references/implied-expectations.md:19-43` asks for
+  first are absent.
+- Peak earnings have three treatments in three files (item 2 above), and the gate that decides
+  them uses words that are not in the screens' vocabulary (item 3).
+- "Cheap" is withheld on peak or unverified earnings; "expensive" is not withheld on trough or
+  unverified earnings.
+- `references/implied-expectations.md:60-64`: at 8% ROIC and r = 9%, a 30x P/E does not imply
+  8.1% growth. The algebraic root exceeds r, so the model cannot support the multiple; the
+  highest defensible P/E is 1/r = 11.1x. `references/implied-expectations.md:73`: the P/B
+  shortcut omits g (P/B 1.5, r 10%, g 4% gives 13%, not 15%).
+- The rolling band has no diagnostics. The case's upper edge was constant for 432 trading days,
+  its effective sample is about 29 anchors rather than 1,410 observations, and its 0.5th
+  percentile is set by a two-day floor (`tools/examples/build_valuation_band_case.py:87`).
+- The quality scorecard's anchors are adjectives and the sector substitution table has no
+  anchors, so a 14/18 is not reproducible. `references/base-rates.md` has no base-rate table.
+
+**Review findings — data layer.**
+
+- Two data layers do not reference each other: the US/HK/A-share playbook
+  (`equity-research/references/data-sources.md:39-84`) and a China-only endpoint catalogue that
+  says so itself (`references/market-data-feeds.md:48`). All six skills route the catalogue as
+  the only entry point (for example `equity-research/SKILL.md:52`).
+- The catalogue has no endpoint for the 10-year real yield, index PE(TTM), consensus, borrow
+  cost, option implied volatility, credit spreads, HK/A-share peer financials, or buyback
+  prices. `references/capital-allocation-record.md:17` claims none requires a vendor.
+- The five freshness grades describe time only, so an interpolated series can be graded
+  `Lagged` and read as a real but delayed record.
+- There is no fetch, snapshot, or recomputation. Point-in-time joining is left to the model;
+  the only script renders a ready-made `date,pe` series.
+
+**Review findings — chain.**
+
+- The `event` mode excludes regime and sector (`references/skill-routing.md:56`). Read as
+  missing, it caps the label and `tradable setup` becomes unreachable; read as skippable, the
+  two strongest chain constraints do not apply. The trade-plan gates do not contain the upstream
+  label condition at all (`trade-plan-risk-manager/SKILL.md:78-86`).
+- The nine labels mix stance, review cadence, quality adjudication, evidence state, event state,
+  and trade structure, then place them on two ordered ladders, so "one step" crosses semantics.
+  "Action label" is used as a gating term and defined nowhere.
+  `equity-research/references/modes.md:68` lists seven of the nine.
+- The label is sensitive to one input: the flagship case's label turns on whether T3 is `Full`
+  or `not solvable`, which turns on a WACC the rules themselves call a guess.
+- Calibration cannot work as defined: `outcome` is not defined per label, `hold/watch` has no
+  direction, and the horizon belongs to the log rather than the label.
+
+**Review findings — examples.** Seven cases on one name and one date disagree with each other
+(valuation read, label, the date of the same 2.88% real yield, the reverse-DCF base) and with
+the scenario matrix: V-08 (no decomposition), V-17 (no bridge), V-18 (T3 `Full` on a guessed
+rate). None carries a `Score Summary`, source IDs, a consensus record, or a review date; every
+number is typed into a builder; the version labels are v0.9 and v0.13 while `VERSION` is 0.14.
+
+**Index of the 95 non-equity defects.** Five skills were audited file by file (31 files).
+Each defect has a file:line, a disposition, and a task in `docs/implementation-plan-appendix-a.md`:
+24 regime, 16 sector, 18 catalyst, 18 portfolio, 16 trade plan, 3 cross-skill.
+
+**Not verified.**
+
+- Nothing was run. Every finding above comes from reading prose, tables, and builder code; no
+  skill was executed, no scenario was run, and the 22 behavioral scenarios stay `Not run`.
+- The arithmetic behind the T3 and band findings was recomputed from the case's own inputs, but
+  the case's inputs are themselves illustrative, so the recomputation shows that the case is
+  not internally reproducible, not that any real figure is wrong.
+- The audit covers the five non-equity skills and the examples. The equity-research skill's
+  own references were read only where a cross-file contradiction pointed at them.
+- No fix is recorded here. Whether each fix works is for later rounds to show.
+
 ### Round 2026-12-05 — the PE band is a trend against each date's own band
 
 **Goal.** Round 2026-12-01e kept eight PE bars and drew the current window's edges as two flat
