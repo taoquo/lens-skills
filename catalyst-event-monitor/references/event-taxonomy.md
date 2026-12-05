@@ -17,10 +17,12 @@ Use this file to classify whether an event can change market perception or only 
 
 ## Catalyst Strength
 
-- Hard catalyst: dated event with direct financial, legal, regulatory, or capital impact.
-- Soft catalyst: dated event that can shift expectations but needs follow-up evidence.
-- Narrative catalyst: market story can move sentiment, but evidence is indirect or weak.
-- Noise: event is known, immaterial, stale, or not linked to thesis variables.
+- `hard catalyst`: dated event with direct financial, legal, regulatory, or capital impact. Only a `hard catalyst` can be a `priority catalyst`.
+- `soft catalyst`: dated event that can shift expectations but needs follow-up evidence. Sets `contingency = event-dated`.
+- `narrative catalyst`: market story can move sentiment, but evidence is indirect or weak. Sets `conviction ≤ low`.
+- `noise`: event is known, immaterial, stale, or not linked to thesis variables. No basis for a stance.
+
+The type and the scorecard tier are separate tests, and both must hold. The tier comes from `market-pricing.md`; a tier alone never makes an event a `priority catalyst`, and a type alone never makes an event tradable. Apply the catalyst row of `Domain Reads And Their Effects` in `../../references/scoring-standard.md`: a domain read produces bounds, and it is never a label.
 
 ## Materiality Tests
 

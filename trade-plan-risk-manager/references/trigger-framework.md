@@ -10,8 +10,16 @@ Use this file to convert research into conditional triggers. Triggers are review
 | Confirmation evidence | Reduces false positives | Primary filing, official data, guidance, margin trend, volume confirmation, peer read-through |
 | Review trigger | Forces reassessment | Price moves faster than revisions, event date changes, regime deteriorates, thesis metric misses |
 | Stop-error | Defines what proves the thesis wrong | Core metric breaks, management guide-down, policy denial, balance-sheet stress, failed product adoption |
-| Time stop | Prevents stale thesis drift | No evidence improvement by a specific event or reporting window |
+| Time stop | Prevents stale thesis drift | No evidence improvement by the next dated review point |
 | Event stop | Controls gap/catalyst risk | Do not keep same risk framing through earnings, approval, litigation, or policy decision without review |
+
+## Time Stop
+
+A time stop is bound to a dated review point, never to a vague window. State the date on the plan.
+
+- Default: the next dated evidence point inside the horizon, such as a filing date, an event date, or a review date.
+- With no verifiable event calendar for the horizon, no time stop can be set. Cap the read at `conditional setup` and state that no time stop can be set until the calendar is verified.
+- A time stop is a review point, not an instruction to exit. What happens at the review point is decided by the evidence found there.
 
 ## Price Triggers
 

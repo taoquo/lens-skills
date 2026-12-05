@@ -83,7 +83,7 @@ Read it together with the first row of the next table and never on its own.
 
 ROIIC is the load-bearing screen and the most abusable one, because both the
 numerator and the denominator can be defined several defensible ways. Three rules
-are mandatory. Report it on both bases, including and excluding goodwill. Report
+are mandatory. Report it on both bases: including goodwill and excluding goodwill. Report
 both a three-year and a five-year window. Never report a single-year ROIIC; mark it
 unavailable instead, because one year of working-capital or capex timing dominates
 the ratio.

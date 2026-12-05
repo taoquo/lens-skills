@@ -17,38 +17,45 @@ Use this file to identify drawdown scenarios and monitoring variables. Apply `..
 | Correlation | Same customer, supplier, commodity, geography, or factor exposure |
 | Stress correlation | Funding, policy, or risk-off shocks that make normally separate holdings move together |
 
+These ten names are the risk-driver vocabulary for this skill: the gate in `SKILL.md` and the shock driver of a scenario use the same list.
+
 ## Drawdown Scenario Table
 
-Use this structure:
+This is the only drawdown / stress table in the skill; `SKILL.md` repeats it verbatim.
 
-| Scenario | Affected Names | Transmission Channel | Leading Indicator | Severity | Confidence |
+| Scenario | Affected Names | Transmission Channel | Leading Indicator | Severity | Conviction |
 |---|---|---|---|---|---|
 
-Severity is qualitative: low, medium, high. Confidence depends on data quality and freshness.
+Severity is qualitative: low, medium, high. Conviction depends on data quality and freshness.
 
-Add expected correlation behavior when stress could make hidden overlap dominate stock-specific drivers.
+State the expected correlation behavior in `Transmission Channel` or `Leading Indicator` when stress could make hidden overlap dominate stock-specific drivers.
 
 ## Trigger Examples
 
 - Valuation: multiple expands while revisions flatten.
 - Earnings: revenue beats but margins or cash conversion deteriorate.
 - Policy: official rule changes eligible market, pricing, or compliance cost.
-- FX/rates: currency move pressures revenue translation or funding cost.
+- FX / rates: currency move pressures revenue translation or funding cost.
 - Liquidity: risk regime shifts from supportive to fragile.
 - Crowding: high-beta names fall together despite company-specific news being unchanged.
 - Balance sheet: refinancing terms worsen or dilution risk rises.
 
-## Kill Conditions
+## Conditions That Strengthen Or Weaken The Risk Thesis
 
-A portfolio-level risk thesis is strengthened when:
+The counts and levels here are lens defaults, `estimated`, and pending review.
 
-- Multiple holdings fail on the same driver.
-- A shared macro or policy variable moves against the cluster.
-- Correlations rise during stress.
-- Liquidity falls when downside risk rises.
+The portfolio-level risk thesis is strengthened when any of these holds:
 
-It is weakened when:
+- Two or more holdings in one cluster miss or cut guidance in the same reporting season.
+- Where dated return history exists, the realized 20-day correlation between two holdings in one cluster rises above 0.7 while the market is flat or lower.
+- The cluster's share of the portfolio rises above the cluster-share threshold in `exposure-framework.md` because price moved, not because the thesis improved.
+- A cluster name's daily traded volume falls below half its own 90-day median while its price falls.
 
-- Exposure is smaller than assumed.
-- Names have different drivers after deeper review.
-- Offsetting catalysts or hedges exist and are evidenced.
+It is weakened when any of these holds:
+
+- The measured cluster share falls below the threshold after a documented change in holdings, not a price move.
+- Deeper review shows the names' drivers differ, with a dated source for each driver.
+- An offsetting catalyst or hedge is dated, sourced, and does not share the cluster's driver.
+- Dated return history shows the stress-period correlation between the names stays below the level the qualitative read assumed.
+
+A strengthened condition is a reason to tighten a bound and name the driver. It is not a transaction instruction.

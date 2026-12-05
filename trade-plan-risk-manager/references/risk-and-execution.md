@@ -8,49 +8,63 @@ Risk unit language can be used only as a framework:
 
 - Define one unit of planned risk as the distance from reference price to invalidation point, or the expected loss under the base adverse scenario.
 - Express scenarios in R terms when possible: `+2R upside`, `-1R invalidation`, `gap risk could exceed planned R`.
-- If the user has not provided risk tolerance, portfolio size, constraints, or liquidity needs, do not calculate personal position size.
+- Never set a position size, share count, percentage of assets, or leverage ratio, even when the user supplies risk tolerance, portfolio size, or constraints. Express risk in risk units only.
 
 ## Risk Checks
 
-| Risk | What to check |
-|---|---|
-| Volatility | ATR, realized volatility, implied volatility, or recent gap behavior if sourced |
-| Liquidity | Average value traded, bid-ask spread, market cap, free float, suspension/limit risk |
-| Event gap | Earnings, FDA/regulatory decision, policy decision, litigation, lockup, index change |
-| Borrow / short | Borrow availability, borrow cost, short-sale rules, squeeze risk |
-| Options | Implied move, IV rank/context, liquidity, spread, expiry fit, assignment risk |
-| FX / rates | Currency mismatch, rates sensitivity, funding cost, carry unwind |
-| Portfolio overlap | Existing same-factor, same-sector, same-catalyst, or same-currency exposure |
+| Risk | What to check | If no source |
+|---|---|---|
+| Volatility | ATR, realized volatility, implied volatility, or recent gap behavior if sourced | Mark the input `Unavailable`; no volatility-scaled stop distance or R arithmetic |
+| Liquidity | Average daily turnover, free float, bid-ask spread, suspension or limit risk | Liquidity is unmeasured; cap the read at `conditional setup` |
+| Event gap | Earnings, FDA/regulatory decision, policy decision, litigation, lockup, index change | Add an event-risk caveat; no time stop can be set until the calendar is verified |
+| Borrow / short | Borrow availability, borrow cost, short-sale rules, squeeze risk | Conditional row: omit it or mark it `Unavailable` |
+| Option liquidity | Options spread and depth, expiry fit, assignment risk, IV rank and context | Conditional row: omit it or mark it `Unavailable` |
+| Implied move | The implied move around the dated event, and the source that publishes it | Conditional row: omit it or mark it `Unavailable` |
+| Slippage | Expected slippage against the reference price, the spread, and the venue | Conditional row: omit it or mark it `Unavailable` |
+| FX / rates | Currency mismatch, rates sensitivity, funding cost, carry unwind | Mark the input `Unavailable`; state the mismatch as unmeasured |
+| Portfolio overlap | Existing same-factor, same-sector, same-catalyst, or same-currency exposure | State overlap as unknown; do not assume the trade is additive |
+
+Borrow, option liquidity, implied move, and slippage are conditional rows. When no source exists for one of them, omit the row or keep it and mark the input `Unavailable`. Never estimate the value, never substitute a proxy from memory, and never let an omitted row read as a pass.
 
 ## Tradability Thresholds
 
 "Liquid enough" is not a check. Without a threshold, a thin name passes the
 execution checklist on a qualitative nod, and thin liquidity is the single most
-reliable way for a good thesis to produce a bad outcome. Judge liquidity against
-the intended horizon, and state the measured values.
+reliable way for a good thesis to produce a bad outcome. State the measured values,
+not only the band.
 
-| Band | Characteristics | Highest allowed label |
-|---|---|---|
-| Deep | Wide institutional participation, tight spread, options and borrow readily available, no venue constraint | `tradable setup` if all other gates pass |
-| Adequate | Consistent daily turnover, spread that is small relative to the planned stop distance, occasional gap behaviour | `tradable setup`, with slippage and gap risk stated explicitly |
-| Thin | Turnover concentrated in short bursts, spread material relative to the stop distance, limited or expensive borrow, block-dependent | `conditional setup` at best, and no precise trigger levels |
-| Impaired | Frequent limit moves or halts, suspension risk, restricted access channel, no borrow, or delisting and going-private risk | `risk too high`, regardless of thesis quality |
+The band is decided by two measured inputs: average daily turnover and free float.
+It never depends on position size, because this skill never sets a position size.
+The turnover cut-offs below are lens defaults, not sourced facts: they are
+`estimated` and pending review.
 
-Read these against the horizon:
+| Band | Average daily turnover (`estimated`) | Free float | Highest allowed read |
+|---|---|---|---|
+| Deep | At or above USD 100M | Measured, and no controlling, state, strategic, or locked-up block dominates the tradable float | `tradable setup` if all other gates pass |
+| Adequate | USD 20M to USD 100M | Measured, and the tradable float is a usable share of the register | `tradable setup`, with slippage and gap risk stated explicitly or marked `Unavailable` |
+| Thin | USD 5M to USD 20M | Measured, and the tradable float is small or concentrated | `conditional setup` at best, and no precise trigger levels |
+| Impaired | Below USD 5M | Negligible, restricted, or the access channel is closed | `risk too high`, regardless of thesis quality |
+
+Outside the US, use the local-currency equivalent of each cut-off and state the FX
+rate and its date. Deep is defined only by average daily turnover and free float:
+options, borrow, spread, and venue are separate checks and never raise a band.
+
+Read the supporting checks against the horizon:
 
 | Check | How to judge it |
 |---|---|
-| Turnover versus horizon | Compare average daily value traded with the size the horizon implies. A multi-day exit requirement is a thin-band signal |
-| Spread versus stop distance | If the round-trip spread is a meaningful fraction of the distance to invalidation, the stop is not implementable as stated |
+| Turnover consistency | State the measured average daily turnover and the band it falls in. Turnover concentrated in short bursts rather than consistent across sessions is a thin-band signal, whatever the average |
 | Free float versus reported market cap | State-owned, founder-held, strategic, and locked-up shares reduce tradable float. Judge on float, not market cap |
-| Gap behaviour | Frequency of overnight gaps larger than the planned risk unit over recent history |
+| Spread versus stop distance | If the round-trip spread is a meaningful fraction of the distance to invalidation, the stop is not implementable as stated. Conditional row: omit it or mark it `Unavailable` when no spread source exists |
+| Gap behaviour | Gap frequency is the number of gaps in the last 60 trading days that exceed 1 risk unit, or 2σ of daily returns. Three or more is `frequent`. The window, the risk-unit test, and the count are lens defaults, `estimated` and pending review |
 | Venue constraints | A-share limit moves and suspensions, Hong Kong tick and lot rules, Stock Connect eligibility, ADR liquidity versus the local line |
-| Borrow, for any short-side leg | Availability, cost, and recall risk per `../../references/short-and-relative-value.md` |
+| Borrow, for any short-side leg | Availability, cost, and recall risk per `../../references/short-and-relative-value.md`. Conditional row: omit it or mark it `Unavailable` when there is no source |
 
 Rules:
 
-- If any liquidity input is unavailable, state it as unmeasured and cap the setup at `conditional setup`. An unmeasured liquidity profile is not an adequate one.
-- Thresholds are relative to the horizon and the venue, so state the measured values rather than only the band.
+- If any liquidity input is unavailable, state that liquidity is unmeasured and cap the read at `conditional setup`. An unmeasured liquidity profile is not an adequate one.
+- The cut-offs do not move with the horizon. The horizon still matters: a gap or an event inside it is judged against the plan's risk unit.
+- State the measured average daily turnover, the free float, and the venue rather than only the band.
 - When the same view is available through two lines, such as an ADR and its local listing, name the liquidity difference without recommending a venue.
 
 ## Input Freshness TTL
@@ -61,18 +75,18 @@ freshness grades in `../../references/data-discipline.md` before labelling a set
 | Input | Freshness target | If stale |
 |---|---|---|
 | Reference price, key levels | Latest completed trading session | No precise trigger levels; use conditional evidence triggers |
-| Realized or implied volatility | Latest trading day | No volatility-scaled stop or R arithmetic |
-| Liquidity, ADV, spread, free float | Latest trading day or latest disclosure | State execution risk as unmeasured |
-| Event calendar for the horizon | Checked as of the plan date | Add an event-risk caveat; no time stop past the unchecked window |
-| Market regime read | Within 1 week for tactical horizons, 1 month for multi-month horizons | Treat regime as neutral, not supportive; cap at `conditional setup` |
+| Realized or implied volatility | Latest trading day | `Stale` or `Unavailable`: no volatility-scaled stop distance or R arithmetic |
+| Liquidity, ADV, spread, free float | Latest trading day or latest disclosure | `Stale` or `Unavailable`: state that liquidity is unmeasured for this plan and cap the read at `conditional setup` |
+| Event calendar for the horizon | Checked as of the plan date | Unchecked or unverifiable: no time stop can be set. State that no time stop can be set until the calendar is verified, and cap the read at `conditional setup` |
+| Market regime read | Per `../../market-regime-monitor/SKILL.md`: A regime read has a shelf life: 5 trading days for a tactical read and 20 trading days for a multi-month read. | Past it the read is `Stale` for a current-condition question: half weight, bound conviction at `medium`, no precise level language, and cap the read at `conditional setup`. A missing regime input is `Unavailable`, not neutral (CC-07) |
 | Company or sector research basis | Latest reporting period, or the last dated lens output | Cap at `conditional setup` and name the input to refresh |
-| Borrow, short interest, options liquidity | Latest official or exchange release | Mark the constraint as unmeasured, no squeeze or spread claim |
+| Borrow, short interest, options liquidity | Latest official or exchange release | Conditional row: omit it or mark the input `Unavailable`; no borrow, squeeze, implied-move, or spread claim |
 | Credit and funding inputs for a levered name | Latest filing, plus the latest issuance or rating action | Treat the funding path as unstated and cap at `conditional setup`, per `../../references/credit-and-cross-asset.md` |
 | Portfolio overlap | User-provided as of the plan date | State overlap as unknown; do not assume the trade is additive |
 
 Record the provenance of every research input: a prior lens output with its
 date, a user-provided view, or an assumption made in this run. An assumed input
-cannot support a `tradable setup` label.
+cannot support a `tradable setup` read.
 
 ## Execution Checklist
 
@@ -81,6 +95,7 @@ Before calling a setup tradable, verify:
 - The instrument is identifiable and its liquidity band is measured, per `Tradability Thresholds`.
 - Current/reference price is dated.
 - Event windows are known or marked unknown.
+- The time stop names a dated review point: a filing date, an event date, or a review date.
 - Stop-error is based on thesis evidence, not only discomfort.
 - Gap risk is not larger than the planned risk framework unless explicitly accepted as a research risk.
 - Market regime does not directly invalidate the setup.

@@ -2,6 +2,32 @@
 
 Use this file when the user asks about Hong Kong, A-share, China, or cross-market effects.
 
+## Transmission Table
+
+Build one row per leg that carries the read. The channels below are the starting set; a leg the user asks about that is not on the list is added with the same four fields.
+
+| Channel | From → to | What it transmits |
+|---|---|---|
+| US real yields and the market spread | US rates → Hong Kong and A-share long-duration growth | The discount rate on duration |
+| USD funding (SOFR, cross-currency basis, HIBOR) | US funding → Hong Kong and EM equity | The offshore dollar cost |
+| USD/CNH | USD → A-share and Hong Kong risk appetite | Outflow pressure, or broad USD strength |
+| JPY carry | JPY → global risk assets | Funded-leverage unwind |
+| Treasury volatility (MOVE) | US rates → global equity beta | Risk-parity and volatility-control deleveraging |
+| China policy liquidity | PBOC → A-shares | Local funding and policy support |
+| Stock Connect flows | Southbound and northbound → Hong Kong and A-share demand | Marginal-buyer composition |
+| Index valuation gap | Each market's index PE(TTM) and market spread → cross-market comparison | The cross-market valuation spread |
+
+| Channel | Direction | Lag window | Dated source |
+|---|---|---|---|
+| [channel] | [supportive or restrictive, with the observed change] | [lag observed between the two dated series, or `assumed`] | [source and date] |
+
+Rules:
+
+- Direction comes from the two dated series, never from the channel's reputation.
+- A lag window that was not observed between the two series is stated as an assumption, and it carries no probability.
+- A leg with no dated source is `Unavailable` and carries no direction. Name the missing leg instead of dropping it silently.
+- Do not compare a spread computed in one currency with a spread computed in another.
+
 ## US To Global Risk Assets
 
 - Higher real yields raise discount rates and pressure long-duration growth equities.

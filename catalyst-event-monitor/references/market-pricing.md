@@ -1,12 +1,12 @@
 # Market Pricing
 
-Use this file to rank catalysts and judge whether the market already prices the event. Apply `../../references/scoring-standard.md` for conviction, red flags, and labels. Use `trade-setup.md` when an event may create a trading window.
+Use this file to rank catalysts and judge whether the market already prices the event. Apply `../../references/scoring-standard.md` for conviction, red flags, and bounds. Use `trade-setup.md` when an event may create a trading window. The inputs behind each dimension, and what to do when one cannot be sourced, are in `data-sources.md`.
 
 ## Catalyst Scorecard
 
-Score each dimension from 0 to 3. Use the score to prioritize attention, not as a mechanical trading signal.
+Score each of the five dimensions from 0 to 3. Use the score to prioritize attention, not as a mechanical trading signal.
 
-For all dimensions, 3 means more favorable or better controlled for the setup, and 0 means unavailable, fully priced, high risk, or not actionable as stated.
+For every dimension, 3 means more favorable or better controlled for the setup, and 0 means the dimension is measured at its worst state: rumor or unknown timing, immaterial impact, fully priced or no identifiable gap, no edge, or extreme crowding. 0 is never a stand-in for missing data.
 
 | Dimension | 3 | 2 | 1 | 0 |
 |---|---|---|---|---|
@@ -16,14 +16,22 @@ For all dimensions, 3 means more favorable or better controlled for the setup, a
 | Market pricing | Setup not fully reflected or risk/reward asymmetric | Partly reflected | Mostly reflected | Crowded, expensive, or no edge |
 | Crowding | Low crowding or contrarian setup | Balanced positioning | Crowded but manageable | Extreme crowding or high unwind risk |
 
-Total score:
+An input that was searched and not found is `Unavailable`, never 0. The dimension it feeds is `Unavailable` as well, is left out of the total, and is recorded in `Data Freshness` with its effect on evidence and conviction. The availability matrix in `data-sources.md` states which input feeds which dimension and when that input is required.
 
-- 12-15: `priority catalyst`.
+Total score, from the scored dimensions only:
+
+- 12-15, with all five dimensions scored: `priority catalyst`.
 - 8-11: `watchlist only`.
 - 4-7: `watchlist only`.
 - 0-3: `likely noise` unless new evidence appears.
 
-Do not average away a 0 in timing certainty or financial impact when the request needs a high-conviction catalyst.
+Apply these caps after reading the band:
+
+- Timing certainty or financial impact scored 0 or `Unavailable`: the tier cannot be `priority catalyst`.
+- Market pricing `Unavailable`: the tier caps at `watchlist only`.
+- Any dimension `Unavailable`: the total is partial, is stated as partial, and caps at `watchlist only`.
+
+The tier is a domain read, not a label: it produces bounds, and the label is the result of every bound together. Only a `hard catalyst` can be a `priority catalyst`. A `soft catalyst` sets `contingency = event-dated`. A `narrative catalyst` sets `conviction ≤ low`. `noise` and `likely noise` are no basis for a stance. `watchlist only` cannot support an action stance. Apply the catalyst row of `Domain Reads And Their Effects` in `../../references/scoring-standard.md`; the type test is in `event-taxonomy.md`.
 
 Do not call an event attractive to trade solely because it scores high on materiality. If expectation gap is unclear, implied move is demanding, crowding is extreme, or downside is hard to bound, the read is `watchlist only`, or `likely noise` when the event is not material.
 
@@ -40,7 +48,7 @@ For material events, check what the market appears to price:
 - Revisions: consensus revenue, EPS, EBITDA, margin, target price, or guidance revisions.
 - Flows and positioning: ETF/sector flows, fund positioning, retail flows where relevant and dated.
 
-If options, borrow, or flow data is unavailable, mark it unavailable and lower conviction instead of guessing.
+If an input in the availability matrix in `data-sources.md` cannot be sourced, record it `Unavailable`, leave the dimension it feeds unscored, and state the effect on evidence instead of guessing. Do not lower a score to 0 because the data is missing.
 
 ## Interpretation Rules
 

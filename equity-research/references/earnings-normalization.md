@@ -102,8 +102,8 @@ Assign one grade and carry it into the output:
 | Grade | Meaning | Effect |
 |---|---|---|
 | `Clean` | Normalized base is built from filings, the bridge is complete, and no item above the threshold is unexplained | None beyond input tiers |
-| `Watch` | The bridge is built but a material add-back is judgmental, or one input is estimated | Bound conviction at `medium` |
-| `Unverified` | The bridge cannot be built, or the denominator is at a cycle peak with no mid-cycle estimate | No cheap read; valuation cannot drive an action stance |
+| `Watch` | The bridge is built but a material add-back is judgmental, or one input is estimated | Bound conviction at `medium`; the valuation read is at best `reasonable`; state the bridge summary and the normalized multiple |
+| `Unverified` | The bridge cannot be built, or the denominator is at a cycle peak or trough with no mid-cycle estimate | T1-T3 do not use TTM; valuation evidence is `gap`; the read is `not solvable`; neither cheap nor expensive is used |
 
 ## Using It In The Four-Test Read
 
@@ -113,9 +113,13 @@ Assign one grade and carry it into the output:
 - **T2 rate-adjusted.** Use normalized earnings for the earnings yield. State which base was
   used; a spread on peak earnings is as misleading as the PE.
 - **T3 implied requirement.** Solve on normalized NOPAT or normalized earnings, and say which.
-  A reverse DCF on peak earnings understates the growth the price requires.
-- **Gate.** The word cheap requires a `Clean` or `Watch` denominator. With `Unverified`, the
-  permitted description is a low multiple on unverified or peak-cycle earnings.
+  A reverse DCF on peak earnings understates the growth the price requires; on trough
+  earnings it overstates it.
+- **Gate.** The word cheap requires a `Clean` or `Watch` denominator whose base is not at a
+  cycle peak; the word expensive requires one whose base is not at a cycle trough. With
+  `Unverified`, the permitted descriptions are a low multiple on unverified or peak-cycle
+  earnings and a high multiple on unverified or trough-cycle earnings, and T1-T3 do not use
+  TTM.
 
 ## Worked Arithmetic
 
@@ -143,10 +147,10 @@ reported-basis PE. Verify each line against the filing before using the method.
 | Condition | Required handling |
 |---|---|
 | Normalized earnings at or below zero | PE is undefined. Use EV/EBITDA, FCF yield, or the business-model method; do not report a negative PE |
-| Bridge inputs unavailable | Denominator `Unverified`; no cheap read; cap the label |
+| Bridge inputs unavailable | Denominator `Unverified`; no cheap or expensive read; valuation evidence `gap` |
 | Business model changed inside the window | Build the base from segment economics or a post-change period; do not carry the old margin |
 | Serial add-backs | Treat the run-rate as a cost, state the pattern, and cap the quality read |
-| Peak-cycle earnings without a mid-cycle estimate | Do not use TTM for T1-T3; set valuation evidence to `gap` |
+| Peak-cycle or trough-cycle earnings without a mid-cycle estimate | Denominator `Unverified`; do not use TTM for T1-T3; set valuation evidence to `gap`; the read is `not solvable` |
 | Normalization and the reported series disagree materially | Show both, explain the gap, and use the conservative base for the read |
 
 ## Output

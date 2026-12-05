@@ -16,9 +16,9 @@ Use this file to choose sources and proxies. Prefer official or primary publishe
 
 - NAAIM Exposure Index: NAAIM official publication.
 - Institutional allocation: State Street investor confidence/allocation data, BofA fund manager survey, or other clearly labeled survey sources.
-- Retail flows: JPMorgan or Vanda Research reports if available; otherwise labeled media summaries.
-- S&P 500 Forward P/E: FactSet Earnings Insight, Yardeni, Bloomberg/Reuters summaries, or index data vendors.
-- Hedge fund leverage: Goldman Sachs or Morgan Stanley prime brokerage summaries; if unavailable, label as stale or unavailable.
+- Retail flows: JPMorgan or Vanda Research reports if available (Tier 3); otherwise labeled media summaries (Tier 3).
+- Index PE(TTM), trailing and cap-weighted: no dated source is registered yet, so the indicator is `Unavailable` until one is.
+- Hedge fund leverage: Goldman Sachs or Morgan Stanley prime brokerage summaries (Tier 3); if unavailable, label as stale or unavailable.
 
 ## Hong Kong And China Proxies
 
@@ -59,7 +59,6 @@ Use these maximum ages for current-regime analysis:
 
 ## Cross-Check Rules
 
-- Liquidity conclusion: verify at least two of Fed/Treasury/RRP/SOFR/MOVE/carry indicators.
-- Sentiment conclusion: verify at least two independent positioning or valuation indicators.
+- Regime conclusion: at least 2 valid indicators per axis, dated and sourced. A single-axis scan needs the same minimum on its own axis.
 - Regional market conclusion: include at least one global liquidity signal and one local proxy.
 - If indicators conflict, keep the regime read at lower conviction and name the tie-breaker to monitor.

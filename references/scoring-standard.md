@@ -102,7 +102,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 | CC-11 | Implied expectations are demanding or priced for perfection | Valuation cannot support `add-candidate`; state the assumption the price requires. See `implied-expectations.md` |
 | CC-12 | Two or fewer of the four valuation tests are Full | Valuation evidence `partial`; valuation cannot raise stance; name the tests that did not run |
 | CC-13 | The rate-adjusted test (T2) is `Partial` or `Missing` | Valuation evidence `partial`; every low-multiple statement is `history-relative only`; the valuation level cannot be the reason for `add-candidate` or `trim-review` |
-| CC-14 | A low multiple sits on unverified or peak-cycle earnings | The word cheap is not used; valuation cannot raise stance |
+| CC-14 | A multiple sits on unverified, peak-cycle, or trough-cycle earnings | The word cheap is not used on unverified or peak-cycle earnings, and the word expensive is not used on unverified or trough-cycle earnings; valuation cannot raise stance |
 | CC-15 | Earnings quality shows four or more screen breaches | `stance ≤ hold` on fundamentals until the quality question is resolved. See `earnings-quality-screens.md` |
 | CC-16 | Earnings quality is suspect and implied expectations are demanding | `stance = avoid` |
 | CC-17 | Capital allocation reads `value-leaking` | `stance ≠ add-candidate`; apply a stated quality discount in valuation and name the screens that produced the read. See `capital-allocation-record.md` |
@@ -147,6 +147,6 @@ The chain keeps one attractive score from overpowering the decision context. The
 
 ## Standard Output Blocks
 
-The required blocks, their order, and the exact disclaimer are defined in `skill-contract.md`. Any output with a 0-3 scorecard also carries `## Score Summary` with the columns `Dimension | Score | Evidence | Conviction | Comment`. A skill that judges quality without a numeric scorecard may replace it with a named read table, such as `Setup Quality` in `trade-plan-risk-manager`.
+The required blocks, their order, and the exact disclaimer are defined in `skill-contract.md`. Any output whose read rests on a 0-3 scorecard also carries `## Score Summary` with the columns `Dimension | Score | Evidence | Conviction | Comment`. A skill that judges quality without a numeric scorecard may replace it with a named read table, such as `Setup Quality` in `trade-plan-risk-manager`. A second 0-3 table that records process, not the read, does not require a second `## Score Summary`.
 
 `## What Would Change The View` carries 2-4 triggers. Each states the metric or dated event, the threshold, the window or date, the direction (`upgrade`, `downgrade`, or `exit-review`), and the layer or constraint it tests; at least one tests the binding constraint. Wording such as `if fundamentals deteriorate` is rejected unless it is tied to a measurable condition. If nothing can be measured with the available data, set evidence to `gap` and name the data that would make it measurable.

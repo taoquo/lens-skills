@@ -31,14 +31,14 @@ Choose the lightest mode that answers the user:
 | "What changed after the event?" | `post-event-review` | The actual outcome, its source, and the pre-event expectation | Actual vs expected, thesis status, next watch items |
 | Broad or ambiguous event request | Hybrid | Ticker or scope | Start with event calendar, then analyze the highest-impact events |
 
-If no event date can be sourced, do not build a scenario tree or trade setup. Report the calendar gap and what disclosure would fill it.
+If no event date can be sourced, do not build a scenario tree or trade setup. Timing certainty is `Unavailable`, so the tier cannot be `priority catalyst`. Report the calendar gap and what disclosure would fill it.
 
 ## Reference Loading
 
 Read only the references needed:
 
 - For event categories and materiality tests, read `references/event-taxonomy.md`.
-- For source priority, freshness TTL, and cross-check rules, read `references/data-sources.md`.
+- For source priority, freshness TTL, cross-check rules, and the input availability matrix, read `references/data-sources.md`.
 - For quotes and event-window price series from vendor endpoints, and the payload traps that affect a pre-event or post-event price read, read `../references/market-data-feeds.md`.
 - For catalyst priority scoring, market pricing, pre-event price action, and crowding, read `references/market-pricing.md`.
 - For consensus view, variant view, implied move, risk/reward read, invalidating evidence, and post-event trading window, read `references/trade-setup.md`.
@@ -76,7 +76,8 @@ Domain-specific gates. Do not give a strong event conclusion unless these are sa
 - Pre-event expectation is separated into consensus expectation, market-implied expectation, and variant perception where data allows.
 - Market pricing is checked: pre-event price action, valuation move, implied move or volatility context when available, short interest/borrow cost where relevant, and estimate revisions.
 - The mechanism is explicit: revenue, margin, cash flow, valuation multiple, discount rate, balance sheet, policy access, legal liability, or sentiment.
-- At least one post-event data point is defined in advance for judging whether the event strengthened, stayed neutral, delayed, impaired, broke, or triggered a crowded unwind in the thesis.
+- The event type and the scorecard tier agree: only a `hard catalyst` can be a `priority catalyst`; a `soft catalyst` sets `contingency = event-dated`; a `narrative catalyst` sets `conviction ≤ low`; `noise` and `likely noise` are no basis for a stance; `watchlist only` cannot support an action stance.
+- At least one post-event data point is defined in advance for judging the post-event read: `strengthened`, `neutral`, `delayed`, `impaired`, `broken`, `crowded unwind`, or `inconclusive`.
 
 If any gate fails, downgrade the read to `watchlist only`, state what evidence is missing, and apply the downgrade rule in `../references/skill-contract.md`.
 
@@ -90,33 +91,35 @@ Catalyst-specific additions:
 
 - Classify every event date as confirmed, expected, rumored, or conditional, and keep that status next to the date.
 - For every material event, record time zone and release window when available: pre-market, regular session, post-market, exact clock time, regulatory deadline, exchange effective date, or data-release time.
-- An `as_of` in the future is normal for an event date and must not be graded `Stale`. Grade the freshness of the source that establishes the date, not the date itself.
+- An event that has not happened yet is dated by `event_date`, which may be in the future; `as_of` is never in the future. Grade the freshness of the source that establishes the `event_date`, not the date itself.
 
 Degrade conclusions as follows:
 
 | Missing or stale item | Required handling |
 |---|---|
 | Event date is unconfirmed or media-only | Use `watchlist only`; no scenario tree with dated price paths |
+| Timing certainty or financial impact scores 0 or is `Unavailable` | The tier cannot be `priority catalyst`; name the dimension |
+| Market pricing is `Unavailable` | The tier caps at `watchlist only`; name the missing input |
 | Release window or time zone is unknown | Mark it unknown, no pre-market or post-market reaction language |
-| Consensus expectation is unavailable or stale | State the expectation gap as unknown, no variant-perception claim |
-| Implied move, options, or volatility data is unavailable | Describe pricing qualitatively, no implied-move arithmetic |
-| Crowding, short interest, or borrow data is unavailable | Do not rule out a crowded unwind; state it as unmeasured |
-| Post-event data point was not defined in advance | Do not declare the thesis strengthened or broken; reopen the review |
+| Consensus expectation is unavailable or stale | Expectation gap is `Unavailable`; state the gap as unknown, no variant-perception claim |
+| Implied move, options, or volatility data is unavailable | Market pricing is `Unavailable`; describe pricing qualitatively, no implied-move arithmetic |
+| Crowding, short interest, or borrow data is unavailable | Crowding is `Unavailable`; do not rule out a crowded unwind; state it as unmeasured |
+| Post-event data point was not defined in advance | Do not declare the thesis `strengthened` or `broken`; reopen the review |
 | Event calendar coverage is incomplete | Add a pending-disclosure caveat and state the window searched |
 
 ## Workflow
 
 1. Identify the company, ticker, sector, market, time window, user intent, and current date.
 2. Build a 1-12 week event calendar with source, date confidence, time zone/window, and event type.
-3. Score events for timing certainty, financial impact, expectation gap, market pricing, crowding, and total priority.
-4. Classify each event as hard catalyst, soft catalyst, narrative catalyst, or noise.
+3. Score each event on the five scorecard dimensions: timing certainty, financial impact, expectation gap, market pricing, and crowding. A dimension whose input cannot be sourced is `Unavailable`, never 0.
+4. Classify each event as `hard catalyst`, `soft catalyst`, `narrative catalyst`, or `noise`.
 5. Identify the expectation gap: consensus expectation, market-implied expectation, and variant perception.
 6. Analyze market pricing and pre-event price behavior before judging risk/reward.
 7. Build the trade setup when relevant: consensus view, variant view, market-implied expectation, implied move, upside, downside, risk/reward read, invalidating evidence, and review window.
 8. Map the event mechanism to valuation anchor, financial metric, risk premium, or thesis variable.
 9. Build a scenario tree for material events: upside, base, downside, watch data, thesis read-through, and price reaction path.
 10. Define pre-event data to monitor and post-event review criteria before forming a conclusion.
-11. After the event, compare actual data against pre-event expectations and classify thesis status as strengthened, neutral, delayed, impaired, broken, crowded unwind, or inconclusive.
+11. After the event, compare actual data against pre-event expectations and state the post-event read: `strengthened`, `neutral`, `delayed`, `impaired`, `broken`, `crowded unwind`, or `inconclusive`.
 
 ## Output Template
 
@@ -131,12 +134,17 @@ Degrade conclusions as follows:
 |---|---|---|---|---|---|---|
 
 ## Catalyst Scorecard
-| Event | Timing Certainty | Financial Impact | Expectation Gap | Market Pricing | Crowding | Score |
-|---|---:|---:|---:|---:|---:|---:|
+| Event | Timing Certainty | Financial Impact | Expectation Gap | Market Pricing | Crowding | Total | Read |
+|---|---:|---:|---:|---:|---:|---:|---|
 
 ## Score Summary
 | Dimension | Score | Evidence | Conviction | Comment |
 |---|---:|---|---|---|
+| Timing Certainty |  |  |  |  |
+| Financial Impact |  |  |  |  |
+| Expectation Gap |  |  |  |  |
+| Market Pricing |  |  |  |  |
+| Crowding |  |  |  |  |
 
 ## Red Flags
 [Timing uncertainty, weak financial impact, unclear expectation gap, extreme crowding, demanding implied move, or missing data that cannot be offset by total score.]
@@ -151,6 +159,7 @@ Degrade conclusions as follows:
 [Pre-event relative performance, valuation move, implied move/volatility context if available, short interest/borrow cost where relevant, and estimate revisions.]
 
 ## Trade Setup
+[Conditional: build only when the event date is sourced and a dated review window exists; otherwise omit it and record `skipped` in the research state card.]
 | Item | Read |
 |---|---|
 | Consensus View |  |
@@ -164,23 +173,30 @@ Degrade conclusions as follows:
 | Post-Event Review Window |  |
 
 ## Scenario Tree
+[Conditional: build only for a material event with a sourced date. Omit the block when the event date is unconfirmed or media-only.]
 | Scenario | What Happens | Evidence To Watch | Thesis Read-Through | Price Reaction Path | Post-Event Decision Framework |
 |---|---|---|---|---|---|
 
+## Base Rates
+[Conditional: include when the output states a probability, a scenario weight, or a likelihood word. Claim, reference class, base rate, sample, adjustment and evidence, adjusted estimate, per `../references/base-rates.md`.]
+
 ## Event Reaction Framework
-[Beat and raise, beat but no raise, miss but guide up, sell-the-news, squeeze, de-risking, or no real thesis change.]
+[The price reaction as one of the seven post-event reads: `strengthened`, `neutral`, `delayed`, `impaired`, `broken`, `crowded unwind`, or `inconclusive`, with the pattern that produced it.]
 
 ## Pre-Event Watch Data
-[3-5 indicators to monitor before the event.]
+[2-4 indicators to monitor before the event, each with a source and a date.]
 
 ## Post-Event Review Plan
-[How to classify the result as strengthened, neutral, delayed, impaired, broken, crowded unwind, or inconclusive.]
+[How the result will be classified as one of the seven post-event reads, and the data point that decides it.]
+
+## Post-Event Review
+[Conditional: write only in `post-event-review` mode or once the event has happened: what happened with date and source, what was expected, what surprised, which thesis variable changed, the price reaction read, the bound it sets, and what to watch next and by when, per `references/post-event-review.md`.]
 
 ## Decision Impact
-[How the event score and trade setup bound the label, and the post-event thesis status.]
+[How the event score and trade setup bound the label, and the post-event read.]
 
 ## What Would Change The View
-[Concrete pre-event or post-event evidence that would upgrade, downgrade, or invalidate the setup.]
+[2-4 falsifiable triggers with metric or dated event, threshold, window, direction, and the constraint tested; at least one tests the binding constraint, per `../references/scoring-standard.md`.]
 
 ## Confidence And Limits
 [What bounds conviction: missing dates, stale data, rumor risk, unsupported claims avoided.]

@@ -55,13 +55,16 @@ The value-driver identity keeps the solved numbers internally consistent:
 
 ```text
 P/E = (1 - g / ROIC) / (r - g)
+g   = (P/E * r - 1) / (P/E - 1 / ROIC)
 ```
 
 Two companies on the same P/E imply very different growth when their ROIC differs.
 At r = 9 percent, a 30x P/E implies roughly 7.3 percent perpetual growth at 15
-percent ROIC, but roughly 8.1 percent at 8 percent ROIC. A high-return business
-earns its multiple with less growth, and that is a valuation argument that survives
-scrutiny.
+percent ROIC. At 8 percent ROIC the identity cannot support 30x at all: its root is
+9.7 percent, above r, and when ROIC is at or below r the highest P/E it supports at
+any growth below r is 1/r, or 11.1x. A business that earns less than its cost of
+capital cannot grow its way to a 30x multiple. Say that the model does not fit rather
+than quoting the root.
 
 ## Multiples As Implied Statements
 
@@ -70,13 +73,17 @@ scrutiny.
 | P/E | Implied perpetual growth at a stated r and ROIC | The company own multi-year growth record, and the industry distribution |
 | EV/Sales | Implied steady-state EBIT margin, as EV/Sales divided by a mature EV/EBIT | The best margin any company in this industry has sustained |
 | EV/EBITDA | Implied maintenance capex and reinvestment burden | Historical capex to sales, and whether EBITDA converts to FCF |
-| P/B | Implied sustainable ROE, as P/B times cost of equity | The ROE range through a full cycle, and the capital constraint |
+| P/B | Implied sustainable ROE from `P/B = (ROE - g) / (r - g)`, so `ROE = P/B * (r - g) + g` | The ROE range through a full cycle, and the capital constraint |
 | FCF yield | Implied growth needed to match the cost of equity | Whether current FCF is depressed or inflated by working capital or capex timing |
 
 An EV/Sales of 12x checked against a mature EV/EBIT of 15x implies an 80 percent
 steady-state EBIT margin. No commentary about growth is needed once that number is
 on the page. This is the fastest way to turn a relative-valuation argument into a
 testable one.
+
+A P/B of 1.5 at a 10 percent cost of equity implies a 15 percent sustainable ROE only
+with no growth. At 4 percent perpetual growth it implies 13 percent. `P/B times cost of
+equity` is the no-growth case, not a general shortcut.
 
 ## Implied Variable By Business Type
 
@@ -85,7 +92,7 @@ actually prices.
 
 | Business type | Solve for | Check against |
 |---|---|---|
-| Bank or broker | Implied sustainable ROE from P/B and cost of equity | Through-cycle ROE, capital requirement, credit cost normalization |
+| Bank or broker | Implied sustainable ROE from P/B, cost of equity, and growth | Through-cycle ROE, capital requirement, credit cost normalization |
 | Insurer | Implied new business value growth from P/EV | Prior NBV growth, distribution capacity, product mix shift |
 | REIT or property | Implied cap rate from price versus NOI | Transaction cap rates, the spread over financing cost |
 | Regulated utility | Implied premium or discount to regulated asset base | Allowed return, next tariff reset, capex funding path |

@@ -37,10 +37,12 @@ Use primary, official, or original-publisher sources first. Use secondary platfo
 
 ## Data Check Table
 
-Use this table for all core figures before making strong conclusions:
+Use this table for all core figures before making strong conclusions. It is the same ten-column
+table as the output template's `Data Check`: `Publisher` and `Link` carry provenance, and
+`Freshness` uses only the five grades in `../../references/data-discipline.md`.
 
-| Metric | Original Wording | Value | Unit | Period | Publisher | Link | Cross-check | Treatment |
-|---|---|---:|---|---|---|---|---|---|
+| Metric | Original Wording | Value | Unit | Period | Publisher | Link | Cross-check | Freshness | Treatment |
+|---|---|---:|---|---|---|---|---|---|---|
 
 Allowed `Treatment` values:
 

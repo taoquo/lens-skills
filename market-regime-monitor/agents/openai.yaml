@@ -1,4 +1,4 @@
 interface:
   display_name: "Market Regime Monitor"
-  short_description: "Assess liquidity, sentiment, scoring confidence, and risk regime"
+  short_description: "Assess liquidity, sentiment, scoring conviction, and risk regime"
   default_prompt: "Use $market-regime-monitor to assess liquidity, sentiment, positioning, risk regime score, causal channels, and view-change triggers."

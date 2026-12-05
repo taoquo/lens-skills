@@ -23,6 +23,24 @@ Use original sources first. Use secondary sources only to cross-check, fill gaps
 - Pre-event price action: absolute return, sector-relative return, index-relative return, volume, and factor/peer move over 1 week, 1 month, and 3 months when useful.
 - Broker or media summaries as secondary context only.
 
+## Availability Matrix
+
+Every scorecard dimension in `market-pricing.md` rests on inputs that may not exist for a given event or market. Search each required input before scoring it. An input that was searched and not found is `Unavailable`: it is never scored as 0, the dimension it feeds is left unscored, its `Data Freshness` row carries the grade `Unavailable`, and the tier caps in `market-pricing.md` apply. An input that the event or market does not have is not required, and the row says so.
+
+| Input | Feeds | Source class | Tier | Required when | If not found |
+|---|---|---|---|---|---|
+| Event date, release window, and time zone | Timing certainty | Company, exchange, or regulator calendar and filings | Tier 1 | Always | Timing certainty `Unavailable`; no scenario tree, no trade setup, and the tier cannot be `priority catalyst` |
+| Financial mechanism and its size | Financial impact | Filings, guidance, deal or approval terms | Tier 1 | Always | Financial impact `Unavailable`; the tier cannot be `priority catalyst` |
+| Guidance and prior management language | Expectation gap | Company filings and IR material | Tier 1 | The company has guided | Expectation gap `Unavailable`; no variant-perception claim |
+| Consensus estimates with `consensus_date`, contributors, 30/90-day revision, and dispersion | Expectation gap | Vendor consensus dataset, recorded per `../../references/data-discipline.md` | Tier 3 | Always | Expectation gap `Unavailable`; no beat/miss comparison and no forward-multiple conclusion |
+| Pre-event price action: 1-week, 1-month, and 3-month absolute and relative return | Market pricing | Exchange close or vendor price series, per `../../references/market-data-feeds.md` | Tier 2 | Always | Market pricing `Unavailable`; the tier caps at `watchlist only` |
+| Implied move, IV rank/percentile, and skew | Market pricing | Listed options chain or vendor volatility dataset | Tier 3 | The name has listed options | Market pricing `Unavailable`; describe pricing qualitatively and use no implied-move arithmetic |
+| Short interest and days to cover | Crowding | Exchange or regulator publication | Tier 2 | A short or unwind argument is part of the read | Crowding `Unavailable`; do not rule out a crowded unwind |
+| Borrow cost and utilization | Crowding | Broker or prime-broker data | Tier 3 | A short or unwind argument is part of the read | Crowding `Unavailable`; state crowding as unmeasured |
+| Volume, turnover, float, and block trades | Crowding | Exchange or vendor price and volume series | Tier 2 | Always | Crowding `Unavailable` |
+
+A dimension that is `Unavailable` is not neutral evidence and not a zero. Missing data is never bullish or bearish; it is a limit on conviction and evidence, per `../../references/data-discipline.md`.
+
 ## Freshness TTL
 
 | Data type | Freshness target | If stale |
@@ -41,4 +59,5 @@ Use original sources first. Use secondary sources only to cross-check, fill gaps
 - Rumored event: label as rumor and do not build a strong conclusion from it.
 - Expectation gap: use at least one expectation source and one market-pricing or fundamentals source where possible.
 - Market pricing conclusion: do not call a catalyst attractive without checking whether price, valuation, volatility, short interest, or revisions already reflect the setup.
+- An unavailable input is not evidence that the setup is unpriced. It is a limit on evidence, and the read caps in `market-pricing.md` apply.
 - Post-event review: compare actual result to pre-event expectation, not to a vague narrative.

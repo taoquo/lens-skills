@@ -12,7 +12,7 @@ metadata:
 
 Shared operating rules are in `../references/skill-contract.md`: public-market research only, no personalized investment advice, dated and sourced evidence, confidence and limits, and the exact disclaimer. Apply them to every output.
 
-Assess the market regime using two axes: liquidity conditions and sentiment/positioning crowding. Translate risk-on, de-risking, hedge, or exposure questions into market-regime labels, risk-budget language, and monitoring triggers. Do not prescribe personal allocation, cash levels, hedges, or position sizes.
+Assess the market regime using two axes: liquidity conditions and sentiment/positioning crowding. Translate risk-on, de-risking, hedge, or exposure questions into regime reads, risk-budget language, and monitoring triggers.
 
 ## Skill Boundary
 
@@ -24,14 +24,14 @@ Choose the lightest mode that answers the user:
 
 | User intent | Mode | Minimum input | Output depth |
 |---|---|---|---|
-| "How is liquidity?" / Fed, SOFR, MOVE, FX stress | `liquidity-scan` | At least two dated liquidity or funding indicators | Liquidity dashboard, red flags, causal channel |
-| "Is sentiment crowded or washed out?" | `sentiment-scan` | At least two dated positioning, flow, or valuation indicators | Positioning dashboard, valuation crowding, conviction |
-| "What is the market regime?" | `regime-score` | At least one dated indicator on each axis | Two-axis score, matrix label, asset impact |
-| Hong Kong, A-share, China, yen carry, cross-asset spillover | `cross-market-transmission` | Market scope plus one dated indicator per transmission leg | Transmission channel, proxies, regional limits |
-| Review a prior market call | `prior-call-review` | The prior call, its date, and the regime label it stated | Regime error, timing error, data-quality error |
+| "How is liquidity?" / Fed, SOFR, MOVE, FX stress | `liquidity-scan` | At least 2 valid indicators on the liquidity axis | Liquidity dashboard, red flags, causal channel |
+| "Is sentiment crowded or washed out?" | `sentiment-scan` | At least 2 valid indicators on the sentiment axis | Positioning dashboard, valuation crowding, conviction |
+| "What is the market regime?" | `regime-score` | At least 2 valid indicators per axis | Two-axis score, matrix read, asset impact |
+| Hong Kong, A-share, China, yen carry, cross-asset spillover | `cross-market-transmission` | Market scope plus one dated indicator per transmission leg | Transmission table, proxies, regional limits |
+| Review a prior market call | `prior-call-review` | The prior call, its date, and the regime read it stated | Error category (thesis, timing, risk framing, execution, data-quality, regime, catalyst) and the correction |
 | Broad or ambiguous market request | Hybrid | Market scope | Start with regime score, then analyze the binding axis |
 
-If an axis has no usable indicator, do not score it. Report a single-axis read, set evidence to `gap`, and bound conviction at `low`.
+If an axis has no valid indicator, do not score it. Report a single-axis read, set evidence to `gap`, and bound conviction at `low`.
 
 ## Reference Loading
 
@@ -40,13 +40,14 @@ Read only the references needed:
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
-- For credit spreads, real yields, breakevens, term premium, and cross-currency basis as risk-appetite inputs, read `../references/credit-and-cross-asset.md`.
+- For credit spreads, real yields, breakevens, and cross-currency basis as risk-appetite inputs, read `../references/credit-and-cross-asset.md`.
+- For the ERP family behind a market-level required spread, read `../references/cost-of-capital.md`.
 - For historical analogues before assigning a probability to a regime path, read `../references/base-rates.md`.
-- For what an index-level multiple implies about aggregate growth or margin, when index valuation carries the crowding read, read `../references/implied-expectations.md`.
+- For what an index multiple implies about aggregate growth or margin, read `../references/implied-expectations.md`.
 - For source priority, freshness TTL, regional proxies, and fallback rules, read `references/data-sources.md`.
-- For the public endpoints behind quotes, flows, and macro series, the traps in their payloads, and the point-in-time rule for a historical series, read `../references/market-data-feeds.md`.
+- For public endpoints, payload traps, and point-in-time rules, read `../references/market-data-feeds.md`.
 - For formulas and interpretation boundaries, read `references/indicator-definitions.md`.
-- For scoring and conviction bounds, read `references/scoring-model.md`.
+- For status thresholds, axis scoring, and conviction bounds, read `references/scoring-model.md`.
 - For Hong Kong, A-share, China, or cross-market transmission, read `references/regional-transmission.md`.
 
 ## Evidence Standard
@@ -56,10 +57,8 @@ Tier definitions and the decisive-claim rule are in `../references/data-discipli
 | Tier | Sources | Use |
 |---|---|---|
 | Tier 1 | Central bank and Treasury releases, official RRP/reserve/balance-sheet data, exchange and regulator statistics, official policy statements | Liquidity levels, policy settings, official flow and funding data |
-| Tier 2 | Exchange and index data, official rates/FX series, index-provider valuation data, published survey series such as NAAIM or AAII, prime-broker and exchange positioning reports | Prices, volatility, valuation, positioning, cross-market proxies |
-| Tier 3 | Financial platforms, media commentary, broker notes, aggregator dashboards, derived sentiment composites | Context and proxy only; never the sole basis for a de-risking or risk-on call |
-
-Survey and prime-broker positioning data is `Lagged` by design. State the reference date and never present it as live positioning.
+| Tier 2 | Exchange and index data, official rates/FX series, index-provider valuation data, published survey series such as NAAIM or AAII, exchange positioning reports | Prices, volatility, valuation, positioning, cross-market proxies |
+| Tier 3 | Financial platforms, media commentary, broker notes, prime-broker positioning summaries, aggregator dashboards, derived sentiment composites | Context and proxy only; never the sole basis for a de-risking or risk-on call |
 
 ## Conclusion Gates
 
@@ -67,12 +66,12 @@ The regime read is a risk-budget modifier that caps or releases the labels below
 
 Domain-specific gates. Do not give a strong regime conclusion unless these are satisfied:
 
-- At least one liquidity indicator and one sentiment/positioning indicator are dated and sourced.
+- At least 2 valid indicators per axis are dated and sourced, and the liquidity axis includes at least one dated credit spread (HY OAS or IG OAS).
 - The binding axis is named, and the conflict between axes is stated when they disagree.
 - The causal channel is explicit: funding, discount rates, risk appetite, flows, or forced selling.
 - At least one alternative explanation for current market behavior is considered and weighed.
 - Indicator readings are compared against a stated historical reference range, not judged in isolation.
-- 3-5 concrete data triggers that would invalidate or upgrade the call are defined in advance.
+- 2-4 concrete data triggers that would invalidate or upgrade the call are defined in advance.
 
 If any gate fails, report a single-axis or directional read, bound conviction, state the missing indicator, and apply the downgrade rule in `../references/skill-contract.md`.
 
@@ -87,12 +86,13 @@ Regime-specific additions:
 - Many regime indicators are delayed by design. Grade them `Lagged`, not `Fresh`, and print the reference date next to the value.
 - For strong de-risking, hedging, or risk-on conclusions, cross-check at least one liquidity indicator and one sentiment/positioning indicator from primary or reputable secondary sources.
 - Bound conviction according to `references/scoring-model.md` when data is stale, paywalled, `Unavailable`, or from a secondary summary.
+- A regime read has a shelf life: 5 trading days for a tactical read and 20 trading days for a multi-month read. Past it the read is `Stale` for a current-condition question; cite it as a prior read with its date, or re-run it.
 
 Degrade conclusions as follows:
 
 | Missing or stale item | Required handling |
 |---|---|
-| Only one axis has usable data | Report a single-axis read, no matrix regime read, conviction `low` |
+| Only one axis has valid data | Report a single-axis read, no matrix regime read, evidence `gap`, conviction `low` |
 | A liquidity indicator is past its TTL | Drop the precise level language and describe direction only |
 | Positioning data is a weekly or monthly survey | Grade it `Lagged`, state the reference date, do not call it current positioning |
 | Only Tier 3 or aggregator data supports the read | Bound conviction at `medium`; no risk-on or de-risking call |
@@ -103,42 +103,38 @@ Degrade conclusions as follows:
 
 ### 1. Liquidity Dashboard
 
-Use this axis to judge whether money and funding conditions are supportive or restrictive.
-
 | Indicator | Primary question | Signal |
 |---|---|---|
 | Fed Net Liquidity | Is the Fed/Treasury/RRP complex adding or draining liquidity? | Rising = supportive; sharp weekly drop = restrictive |
 | SOFR vs Fed Funds | Is overnight funding stressed? | Above upper bound by 10bp+ = stress |
 | MOVE Index | Is Treasury volatility forcing deleveraging? | Above 130 = severe bond volatility |
+| HY OAS | Is credit pricing risk appetite? | Widening from a low base = early warning; equity strength with HY widening = divergence, not confirmation |
+| IG OAS | Is investment-grade credit repricing? | Widening = early risk-appetite warning; direction matters more than the level |
 | Yen Carry Trade | Is hidden global leverage unwinding? | Sharp JPY strength or narrowing US-JP spread = risk-off |
 
 For Hong Kong and A-share questions, also check USD/CNH, HKD HIBOR, southbound/northbound flows, China policy liquidity, reserve requirement or MLF/LPR signals when relevant.
 
 ### 2. Sentiment Dashboard
 
-Use this axis to judge whether investor positioning and valuation are crowded, neutral, or washed out.
-
 | Indicator | Primary question | Signal |
 |---|---|---|
 | NAAIM Exposure | Are active managers already fully exposed? | High exposure = crowded |
 | Institutional Allocation | Are institutions near historical equity extremes? | High allocation = limited marginal buyer |
 | Retail Net Buying | Is retail chasing or capitulating? | Extreme buying = overheated; heavy selling = washed out |
-| Forward P/E | Is valuation stretched versus history and rates? | High multiple = lower margin of safety |
+| Index PE(TTM) | Is the trailing, cap-weighted index multiple stretched versus history and the real bond? | High multiple = lower margin of safety; forward P/E is not an input |
 | Hedge Fund Leverage | Could forced deleveraging amplify volatility? | High leverage = fragility |
 
-Never label "0 overheating warnings" as panic. Panic requires evidence of fear, capitulation, forced selling, or washed-out positioning.
+An overheating warning is a sentiment-axis indicator whose status is `alert`; the count is the number of such indicators. A count of 0 is not panic: panic and a washed-out read both require evidence of fear, capitulation, or forced selling that has already occurred.
 
 ## Scoring And Conviction
 
-Classify each indicator as supportive, neutral, watch, or alert, then score it using `references/scoring-model.md`. Keep liquidity and sentiment as separate axes before combining them. Do not average away a severe funding-stress alert.
-
-The regime score is an environment-pressure score, not a 0 to 3 company, catalyst, industry, or portfolio score. Use it to adjust risk-budget language and research labels, not to mechanically add or subtract from other scorecards.
+Classify each indicator as supportive, neutral, watch, or alert against the status thresholds in `references/scoring-model.md`, then score it there. An indicator with no threshold in that table is `Unavailable` and is not scored; its level and direction are context. Keep liquidity and sentiment as separate axes before combining them.
 
 Conviction is `high` only when both axes have `Fresh`, cross-checked evidence and no unresolved conflict. It is `medium` when one axis is weaker, partly `Stale`, proxy-based, or Tier 3 only, and `low` when data is mostly `Stale` or `Unavailable`, internally conflicting, or missing a key gate. `Lagged` data carries full weight for a structural regime read and none for a current-condition read.
 
 ## Risk Regime Matrix
 
-Combine the two axes before assigning regime label impact.
+Combine the two axes before assigning the regime read and its bounds. The binding axis is the axis with the lower normalised score; when the two scores tie, it is the axis with the weaker data quality.
 
 | Liquidity | Sentiment / Positioning | Regime read | Bounds |
 |---|---|---|---|
@@ -147,14 +143,6 @@ Combine the two axes before assigning regime label impact.
 | Tight | Washed out | `volatile bottoming` | Leverage-sensitive names: `conviction ≤ medium` |
 | Tight | Crowded | `fragile` or `de-risking` | CC-01: `stance ≤ hold` and `conviction ≤ low` for high-beta, long-duration, leveraged, low-liquidity, and crowded names |
 | Neutral | Neutral | `balanced` | No bound |
-
-If indicators conflict, state the conflict and identify which data point would resolve it.
-
-Strong conclusions must include:
-
-- Causal Channel: how the indicators affect funding, discount rates, risk appetite, flows, or forced selling.
-- Alternative Explanation: what else could explain the observed market behavior.
-- What Would Change The View: 3-5 concrete data triggers that would invalidate or upgrade the conclusion.
 
 ## Regime Impact Discipline
 
@@ -166,13 +154,12 @@ Severe funding stress, Treasury liquidity stress, HKD funding pressure, CNH/FX p
 
 1. Identify market scope: US, Hong Kong, A-share, global, technology, crypto, or cross-asset.
 2. Collect latest available liquidity and sentiment indicators, recording dates and data lag.
-3. Classify each indicator as supportive, neutral, watch, or alert.
+3. Classify and score each indicator with `references/scoring-model.md`.
 4. Score liquidity and sentiment separately, then map the two axes into the risk regime matrix.
 5. Explain the causal channel and asset impact for the user's scope: US equities, HK equities, A-shares, growth/tech, defensives, rates, USD, or crypto.
 6. Identify red-flag overrides, asset groups that require downgraded risk-budget language, and monitoring triggers for the next 1-4 weeks.
-7. If reviewing a prior call, use `../references/review-and-calibration.md` to separate regime error, timing error, and data-quality error.
-
-If reliable data is unavailable, say so and use the nearest defensible proxy instead of guessing.
+7. In `cross-market-transmission`, build the transmission table in `references/regional-transmission.md`: one row per leg, with channel, direction, lag window, and a dated source.
+8. In `prior-call-review`, use `../references/review-and-calibration.md` to classify the prior call's error as thesis, timing, risk framing, execution, data-quality, regime, or catalyst.
 
 ## Output Template
 
@@ -191,11 +178,11 @@ If reliable data is unavailable, say so and use the nearest defensible proxy ins
 |---|---:|---|---|---|
 
 ## Risk Regime Score
-[Liquidity axis score / conviction] x [sentiment axis score / conviction] => [regime read, overall conviction, binding axis].
+[Liquidity axis score / conviction] → [sentiment axis score / conviction] → [regime read, overall conviction, binding axis].
 
-## Score Summary
-| Dimension | Score | Evidence | Conviction | Comment |
-|---|---:|---|---|---|
+## Regime Axes
+| Axis | Score | Valid indicators | Read | Comment |
+|---|---:|---:|---|---|
 
 ## Red Flags
 [Funding, Treasury liquidity, HKD/CNH/FX, forced-flow, crowding, or data-quality risks that cannot be averaged away.]
@@ -212,11 +199,14 @@ If reliable data is unavailable, say so and use the nearest defensible proxy ins
 ## Positioning Bias And Triggers
 [The bounds this regime sets on downstream stances, and the monitoring triggers.]
 
+## Prior Call Review
+[Only in `prior-call-review`: the prior call and its date, its error category (thesis, timing, risk framing, execution, data-quality, regime, catalyst), what it got right, and the correction.]
+
 ## Decision Impact
 [How the regime affects risk-budget language, high beta, duration, crowded trades, liquidity risk, and cross-market exposure.]
 
 ## What Would Change The View
-[3-5 data releases or market levels that would invalidate, soften, or strengthen the regime call.]
+[2-4 data releases or market levels that would invalidate, soften, or strengthen the regime call.]
 
 ## Confidence And Limits
 [What bounds conviction: missing indicators, stale data, conflicts, and unsupported claims avoided.]

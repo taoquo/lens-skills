@@ -24,13 +24,13 @@ Choose the lightest mode that answers the user:
 
 | User intent | Mode | Minimum input | Output depth |
 |---|---|---|---|
-| "How is this industry doing?" / sector quick view | `cycle-scan` | Industry and geography, plus one dated demand and one dated supply or price indicator | Cycle stage, key indicators, 3-5 monitoring variables |
+| "How is this industry doing?" / sector quick view | `cycle-scan` | Industry and geography, plus one dated demand and one dated supply or price indicator | Domain read, key indicators, 2-4 falsifiable triggers |
 | Industry deep dive or产业链 analysis | `industry-deepdive` | Industry, geography, and value-chain segment, plus dated demand, capacity, and pricing data | Supply-demand, pricing, capacity, value chain, policy, technology |
 | Compare leaders and beneficiaries | `peer-map` | A defined peer set with stated inclusion and exclusion rules | Peer set, factor exposure, winners/losers, valuation context |
-| "How to express this view?" / trading read-through | `research-to-trade` | The industry view being expressed, plus its cycle stage and key forces | Trader view, best expression, catalysts, stop-error conditions |
+| "How to express this view?" / trading read-through | `research-to-trade` | The industry view being expressed, plus its domain read and key forces | Trader view, best expression, main risk, and the 2-4 triggers |
 | "Which stock benefits?" / sector expression question | Hybrid | Industry and geography | Start with industry conclusion, then list candidate types and evidence needed before single-stock calls |
 
-If neither a demand nor a supply indicator can be dated, do not assign a cycle stage. Describe the structure and name the data required.
+A domain read needs at least one dated demand-side indicator and at least one dated supply-side or price-side indicator. With only one side dated, give no read: describe that side's direction and name the data required.
 
 If the industry has regulated, balance-sheet-driven, capital-intensive, commodity-like, digital/platform, consumer/channel, export-driven, policy-heavy, or science/technology-risk characteristics, adjust the indicators before judging and explain the adjustment.
 
@@ -40,11 +40,14 @@ Read only the references needed:
 
 - For source priority, TTL, and cross-check rules, read `references/data-sources.md`.
 - For sector and index series from vendor endpoints, their traps, and the point-in-time rule behind a historical industry multiple, read `../references/market-data-feeds.md`.
-- For cycle stage, supply-demand, inventory, pricing, and capacity, read `references/industry-cycle-framework.md`.
+- For cycle evidence, the five-stage crosswalk to the seven domain reads, supply-demand, inventory, pricing, capacity, and Key Forces, read `references/industry-cycle-framework.md`.
 - For industry chains, profit pools, bargaining power, and margin transmission, read `references/value-chain-framework.md`.
 - For peer-set construction, winner/loser classification, and valuation context, read `references/peer-comparison.md`.
+- For the `peer-map` mode's cross-sectional valuation test (T4) and its place in the four-test read, read `../equity-research/references/valuation-framework.md`.
 - For policy, regulation, subsidy, localization, export control, and technology disruption, read `references/policy-and-technology.md`.
-- For trader view, subsector scorecards, catalysts, stop-error conditions, and research-to-trade mapping, read `references/research-to-trade.md`.
+- For trader view, subsector scorecards, trigger families, and research-to-trade mapping, read `references/research-to-trade.md`.
+- For the dated sector events that can open a catalyst window, read `../catalyst-event-monitor/references/sector-event-checklists.md`.
+- For the portfolio overlap behind an industry-to-stock read-through, read `../portfolio-risk-monitor/references/exposure-framework.md`.
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
@@ -72,7 +75,7 @@ Turn the industry read into bounds with the `Domain Reads And Their Effects` tab
 Domain-specific gates. Do not give a strong sector conclusion, ranked beneficiaries, or a precise stock-selection conclusion unless these are satisfied:
 
 - Industry scope and geography are explicit.
-- At least one demand indicator and one supply/capacity/pricing indicator are dated.
+- At least one dated demand-side indicator and at least one dated supply-side or price-side indicator support the read.
 - At least one primary or official source supports the core industry claim.
 - Peer comparison uses a defined peer set and explains inclusion/exclusion.
 - If naming stock beneficiaries, the analysis separates industry exposure from company-specific execution and valuation.
@@ -96,8 +99,8 @@ Degrade conclusions as follows:
 
 | Missing or stale item | Required handling |
 |---|---|
-| Only a demand indicator is dated | Describe demand direction only, no cycle-stage label |
-| Only a supply or capacity indicator is dated | Describe supply direction only, no cycle-stage label |
+| Only a demand-side indicator is dated | Describe demand direction only, no domain read |
+| Only a supply-side or price-side indicator is dated | Describe supply or price direction only, no domain read |
 | Pricing or spread data is unavailable | No margin-transmission or profit-pool conclusion |
 | Inventory data is unavailable | Do not call a restock or destock phase |
 | Peer set cannot be defined from disclosed segments | No winner/loser ranking; list candidate types instead |
@@ -107,16 +110,16 @@ Degrade conclusions as follows:
 ## Workflow
 
 1. Identify industry, value-chain segment, geography, user intent, time horizon, and current date.
-2. Collect dated demand, supply/capacity, inventory, pricing, margin, policy, and peer data as needed.
+2. Collect dated demand, supply/capacity, inventory, pricing, margin, balance-sheet, policy, and peer data as needed.
 3. Rebuild the data-check table for core figures and exclude or caveat quantity-scale anomalies.
-4. Classify the cycle stage and name the 1-3 Key Forces that will drive the industry over the next 1-3 years.
+4. Assign the domain read through the crosswalk in `references/industry-cycle-framework.md`, and name the 1-3 Key Forces that will drive the industry over the next 1-3 years.
 5. Map the value chain and identify where profit pools, pricing power, and bottlenecks sit.
 6. Build a subsector or segment scorecard when the industry has multiple drivers or mixed cycles.
-7. Build a focused peer set, separating structural leaders, bottleneck suppliers, cyclical beneficiaries, high-beta challengers, value traps, and watchlist-only names.
-8. Translate the research into a trader view: current phase, trading state, best expression, main risk, upgrade triggers, cooldown triggers, and stop-error conditions.
-9. Map industry phase -> profit pool -> best expression -> catalyst window -> stop-error -> portfolio overlap.
+7. Build a focused peer set, separating structural leaders, bottleneck suppliers, cyclical beneficiaries, high-beta challengers, value traps, and research-only names.
+8. Translate the research into a trader view: current read, trading state, best expression, main risk, and the trigger families to select from.
+9. Map industry read -> profit pool -> best expression -> catalyst window -> stop-error -> portfolio overlap. When the catalyst window or the portfolio overlap is not available, record it as `Unavailable` and do not state one.
 10. Connect industry read-through to listed companies only after checking exposure, execution, balance sheet, and valuation caveats.
-11. Output score summary, red flags, decision impact, monitoring variables, thesis breakers, and the limits on conviction.
+11. Output score summary, red flags, decision impact, the 2-4 falsifiable triggers, and the limits on conviction.
 
 ## Output Template
 
@@ -124,13 +127,13 @@ Degrade conclusions as follows:
 # [Industry / Sector] Research
 
 ## Conclusion
-[Sector read, cycle stage, the bounds it sets, conviction, and the main reason.]
+[One sector domain read from the seven in `../references/scoring-standard.md`, the bounds it sets, conviction, and the main reason. When segments differ, the read per segment.]
 
 ## Key Forces
-[1-3 decisive forces tied to evidence.]
+[1-3 forces. Each states the mechanism, the dated evidence, the profit pool it affects, and the direction.]
 
 ## Trader View
-[Current industry phase, trading state, best expression, main risk, positioning implication.]
+[Conditional: build only when the user asks how to express the view. Omit the block when it is not built and record `skipped` in the research state card. Current read, trading state, best expression, main risk, research implication.]
 
 ## Cycle And Supply-Demand
 [Demand, pricing, inventory, capacity, utilization, order/backlog, margins.]
@@ -139,12 +142,14 @@ Degrade conclusions as follows:
 [Who has bargaining power, margin pass-through, bottlenecks, substitutes.]
 
 ## Subsector Scorecard
+[Conditional: build only when the industry has multiple drivers or mixed cycles. Omit the block when it is not built and record `skipped` in the research state card.]
 | Segment | Demand | Supply Constraint | Pricing | Profit Realization | Valuation Pressure | Policy Risk | Read-Through |
 |---|---:|---:|---:|---:|---:|---:|---|
 
 ## Score Summary
 | Dimension | Score | Evidence | Conviction | Comment |
 |---|---:|---|---|---|
+[One row per dimension of the six-dimension subsector scorecard in `references/research-to-trade.md`: demand strength, supply constraint, pricing trend, profit realization, valuation pressure, policy risk.]
 
 ## Red Flags
 [Demand, supply, pricing, policy, data-quality, valuation, or profit-pool risks that cannot be offset by the total score.]
@@ -156,16 +161,13 @@ Degrade conclusions as follows:
 [Defined peer set, leaders/beneficiaries/laggards, exposure and valuation caveats.]
 
 ## Research-To-Trade Map
-[Long-term research areas, tactical watch areas, watch-only areas, catalyst windows, stop-error signals.]
+[Conditional: build only when the user asks for actionability. Omit the block when it is not built and record `skipped` in the research state card. Long-horizon quality areas, cyclical / tactical areas, research-only areas, deteriorating-exposure areas, and the catalyst window.]
 
 ## Decision Impact
-[How industry phase, profit pool, best expression, catalyst window, stop-error, and portfolio overlap bound the label.]
-
-## Monitoring Variables And Thesis Breakers
-[3-5 data triggers that would upgrade, soften, or invalidate the view.]
+[How the industry read, profit pool, best expression, catalyst window, stop-error, and portfolio overlap bound the label. Record a catalyst window or portfolio overlap that is not available as `Unavailable`.]
 
 ## What Would Change The View
-[Concrete demand, supply, pricing, policy, revision, valuation, or company evidence that changes the view.]
+[2-4 falsifiable triggers. Each states the metric or dated event, the threshold, the window or date, the direction (`upgrade`, `downgrade`, or `exit-review`), and the layer or constraint it tests. At least one tests the binding constraint.]
 
 ## Confidence And Limits
 [What bounds conviction: missing data, stale data, conflicts, unsupported claims avoided.]

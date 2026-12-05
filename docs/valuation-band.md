@@ -192,7 +192,8 @@ Map the result to one of the five valuation reads: `undemanding`, `reasonable`, 
 cross-check. It cannot produce the last two without the implied-variable solve and the
 earnings-quality screens.
 
-Before calling a low band position cheap, run the denominator checks:
+Before calling a low band position cheap, or a high band position expensive, run the denominator
+checks:
 
 - TTM earnings quality: OCF/NI, accrual ratio, receivables and inventory versus revenue,
   capitalised R&D, and recurring one-offs.
@@ -200,6 +201,9 @@ Before calling a low band position cheap, run the denominator checks:
   investment income.
 - Cyclicals: use mid-cycle earnings, not peak TTM earnings. A low PE at a cyclical peak is a
   warning, not a bargain.
+- The check is symmetric: a high PE at a cyclical trough is a warning, not a verdict. The
+  gate in the framework withholds cheap on unverified or peak-cycle earnings and expensive
+  on unverified or trough-cycle earnings.
 - Negative or zero TTM earnings: PE is undefined. Switch method and mark the PE band unavailable.
 
 Pair the band with the earnings trend and the 10-year yield or equity risk premium. A PE band
@@ -254,9 +258,10 @@ carries a `spread` object with a `status`:
 
 The aggregate rule is in the framework: four full tests for a full read; three bound conviction
 at `medium`; two mean the valuation cannot justify an action stance; one or none is
-`not solvable`. No test result is called cheap until the earnings-quality gate passes and the
-denominator grade is at least `Watch`; an `Unverified` denominator withdraws the cheap read and
-blocks any action stance resting on valuation.
+`not solvable`. No test result is called cheap or expensive until the earnings-quality gate
+passes and the denominator grade is at least `Watch`; an `Unverified` denominator withdraws
+both words, sets valuation evidence to `gap`, and blocks any action stance resting on
+valuation.
 
 ## 8. Using it through the skill
 

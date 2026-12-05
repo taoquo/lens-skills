@@ -100,7 +100,9 @@ Every output must end with these blocks, in this order:
 
 Include `## Score Summary` before `## Red Flags` when the output uses a 0 to 3
 scorecard. A skill that judges quality without a numeric scorecard may substitute a
-named read table, such as `## Setup Quality`, for `## Score Summary`.
+named read table, such as `## Setup Quality`, for `## Score Summary`. A second 0-3
+table that records process rather than the read, such as a post-trade `Process Score`,
+does not add a second `## Score Summary`; the named substitute stays.
 
 `## Evidence Sources` lists the source-pool IDs and locators that carry the conclusion. It
 is not a padded bibliography; an entry that does not support a stated claim is omitted.

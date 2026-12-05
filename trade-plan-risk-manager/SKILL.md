@@ -27,10 +27,10 @@ Choose the lightest mode that answers the user:
 | User intent | Mode | Minimum input | Output depth |
 |---|---|---|---|
 | "Turn this thesis into a plan" / "How would you structure the trade?" | `trade-plan` | Instrument, thesis direction, horizon, and a dated reference price | Setup, triggers, risk unit, review plan, invalidation |
-| "Is this setup tradable?" / "Do I have an edge?" | `setup-quality-check` | Instrument, the stated edge, and at least one sourced research input | Edge test, red flags, pass/watch/avoid label |
+| "Is this setup tradable?" / "Do I have an edge?" | `setup-quality-check` | Instrument, the stated edge, and at least one sourced research input | Edge test, red flags, and the setup read |
 | "What must be true before entry?" | `pre-trade-checklist` | Instrument and thesis direction | Required evidence, timing, liquidity, event and regime checks |
 | "Where is the stop or exit logic?" | `risk-trigger-map` | Instrument, thesis direction, and the invalidation condition | Stop-error, time stop, thesis stop, event stop, review triggers |
-| "Review my trade after the fact" | `post-trade-review` | The original plan, the execution record, and the outcome | Plan adherence, thesis error, timing error, execution error, rule update |
+| "Review my trade after the fact" | `post-trade-review` | The original plan, the execution record, and the outcome | Plan adherence, the seven error categories, process score, rule update |
 | Broad or ambiguous trading request | Hybrid | Instrument and thesis direction | Start with setup quality, then build the minimal plan |
 
 If no dated price is available, build the plan from conditional evidence triggers and state that no price level is specified.
@@ -42,7 +42,7 @@ Read only the references needed:
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
-- For setup quality, edge tests, and tradability labels, read `references/setup-quality.md`.
+- For setup quality, edge tests, and the setup read, read `references/setup-quality.md`.
 - For entry, stop, review, and invalidation triggers, read `references/trigger-framework.md`.
 - For risk unit, liquidity, event, volatility, and execution checks, read `references/risk-and-execution.md`.
 - For quote freshness, market time, and the feed traps behind an entry or invalidation level, read `../references/market-data-feeds.md`.
@@ -70,7 +70,7 @@ A user-provided thesis or plan is not evidence. It is the object being tested. C
 - Fact claims inside the thesis are claims to verify. Source them at Tier 1 or Tier 2 before the plan leans on them.
 - Preferences shape scope only and never become an inferred number.
 
-A plan built entirely on unverified user claims cannot be labelled `tradable setup`. Use `conditional setup`, set evidence to `gap`, and name the claim that needs sourcing.
+A plan built entirely on unverified user claims cannot be read as `tradable setup`. Use `conditional setup`, set evidence to `gap`, and name the claim that needs sourcing.
 
 Do not infer personal constraints.
 
@@ -78,13 +78,15 @@ Do not infer personal constraints.
 
 The `Domain Reads And Their Effects` and `Chain Constraints` tables in `../references/scoring-standard.md` govern which upstream stance allows a `tradable setup`; apply the shared gate rules in `../references/skill-contract.md`. Do not present personalized buy/sell advice or exact position sizes.
 
-Domain-specific gates. Do not give a strong tradable setup label unless these are satisfied:
+Domain-specific gates. The setup read is decided by these gates and by the overrides in `references/setup-quality.md`, never by a score total. Do not read `tradable setup` unless all of these are satisfied:
 
+- The upstream research label is present and its stance is `add-candidate`. Any other upstream stance, or an upstream label that is `Unavailable`, caps the read at `conditional setup`.
 - The instrument, direction of thesis, time horizon, and current or reference price/date are explicit.
 - The research basis is tied to at least one market, sector, company, catalyst, or portfolio input.
 - Entry trigger, invalidation condition, and review window are defined.
-- Event, liquidity, volatility, and market-regime risks are checked or explicitly marked unavailable.
-- Risk is framed as conditional risk units or review limits, not personal allocation.
+- The time stop is bound to a dated review point: a filing date, an event date, or a review date.
+- Event, liquidity, volatility, and market-regime risks are checked or explicitly marked unavailable. Unmeasured liquidity caps the read at `conditional setup`.
+- Risk is expressed in risk units only: no position size, share count, percentage allocation, or leverage ratio.
 
 If any gate fails, downgrade to `conditional setup` or `risk too high`, state the missing evidence, and apply the downgrade rule in `../references/skill-contract.md`.
 
@@ -103,10 +105,11 @@ Degrade conclusions as follows:
 | Missing or stale item | Required handling |
 |---|---|
 | Current price is stale or undated | No precise trigger levels; use conditional evidence triggers |
-| Volatility or implied-move data is unavailable | No volatility-scaled stop or sizing arithmetic |
-| Liquidity data such as ADV or spread is unavailable | State execution risk as unmeasured and avoid size-dependent claims |
-| Event calendar for the horizon is unchecked | Add an event-risk caveat and no time stop shorter than the unchecked window |
-| Market regime input is missing or older than its TTL | Regime is `Unavailable`, not neutral (CC-07); cap at `conditional setup` |
+| Volatility or implied-move data is unavailable | No volatility-scaled stop distance or R arithmetic; mark the input `Unavailable` |
+| Liquidity data such as ADV, spread, or free float is unavailable | State that liquidity is unmeasured and cap the read at `conditional setup` |
+| Event calendar for the horizon is unchecked or not verifiable | No time stop can be set: state that no time stop can be set until the calendar is verified, and cap the read at `conditional setup` |
+| Market regime input is missing | Regime is `Unavailable`, not neutral (CC-07); cap at `conditional setup` |
+| Market regime read is past the shelf life in `references/risk-and-execution.md` | The read is `Stale` for a current-condition question: no precise level language, bound conviction at `medium`, and cap at `conditional setup` |
 | The research basis is a user claim with no source | Cap at `conditional setup`; set evidence to `gap` and name the claim to verify |
 | Execution record is incomplete in a post-trade review | Separate what is known from what is inferred; do not assign an error type by guess |
 
@@ -114,12 +117,12 @@ Degrade conclusions as follows:
 
 1. Identify instrument, ticker, market, thesis direction, time horizon, current date, and whether the user provided portfolio constraints.
 2. Summarize the research basis without redoing full research: regime, sector, company, catalyst, portfolio role, and evidence gaps.
-3. Classify setup quality using edge, asymmetry, timing, liquidity, regime alignment, event risk, and invalidation clarity.
-4. Define the plan only as conditional triggers: entry trigger, confirmation evidence, invalidation evidence, review triggers, time stop, and post-event review window.
-5. Frame risk using risk units, scenario loss, volatility, liquidity, and event gap risk. Do not set personalized position size unless the user supplies constraints and asks for a general framework.
+3. Classify setup quality using edge, asymmetry, timing, liquidity, regime alignment, event risk, and invalidation clarity. Read each dimension in `references/setup-quality.md`; there is no total, and the gates and overrides decide the read.
+4. Define the plan only as conditional triggers: entry trigger, confirmation evidence, invalidation evidence, review triggers, time stop bound to a dated review point, and post-event review window.
+5. Frame risk using risk units, scenario loss, volatility, liquidity, and event gap risk. Never set a position size, share count, percentage of assets, or leverage ratio; express risk in risk units only.
 6. Build the pre-trade checklist: evidence, price/volume/liquidity, catalyst calendar, earnings blackout, regime, sector, portfolio overlap, and data freshness.
 7. Define what would upgrade, downgrade, pause, or retire the setup.
-8. For post-trade review, compare plan vs execution and separate thesis error, timing error, sizing/risk error, execution error, and data-quality error.
+8. For post-trade review, compare plan vs execution and separate thesis, timing, risk framing, execution, data-quality, regime, and catalyst error.
 
 ## Output Template
 
@@ -133,8 +136,10 @@ Degrade conclusions as follows:
 [Market regime, sector, company, catalyst, and portfolio inputs used. State missing inputs.]
 
 ## Setup Quality
-| Dimension | Read | Evidence | Conviction | Comment |
-|---|---|---|---|---|
+| Dimension | Read | Score | Evidence | Conviction | Comment |
+|---|---|---:|---|---|---|
+
+[Read table, no total. The setup read comes from the gates and overrides, not from the sum.]
 
 ## Trade Plan Framework
 | Component | Conditional Plan |
@@ -145,12 +150,12 @@ Degrade conclusions as follows:
 | Confirmation Evidence |  |
 | Review Trigger |  |
 | Invalidation / Stop-Error |  |
-| Time Stop |  |
+| Time Stop (dated review point) |  |
 | Event-Risk Window |  |
 | Post-Event Review |  |
 
 ## Risk Unit And Execution Checks
-[Risk unit framing, volatility/liquidity/event gap risk, slippage, borrow/options constraints if relevant, no personalized allocation.]
+[Risk unit framing, volatility, liquidity, and event gap risk. Borrow, option liquidity, implied move, and slippage are conditional rows: include each only when it is sourced, otherwise omit it or mark it `Unavailable`. No position size, share count, percentage allocation, or leverage ratio.]
 
 ## Pre-Trade Checklist
 | Check | Status | Required Evidence / Action |
@@ -160,13 +165,22 @@ Degrade conclusions as follows:
 [Risks that can pause or invalidate the setup.]
 
 ## Decision Impact
-[How setup quality, regime, catalyst timing, valuation, and portfolio overlap affect the plan label.]
+[How setup quality, regime, catalyst timing, valuation, and portfolio overlap affect the setup read and its bounds.]
 
 ## What Would Change The View
-[Concrete data, price, event, regime, liquidity, or thesis triggers.]
+[2-4 triggers in the falsifiable format of `../references/scoring-standard.md`: the metric or dated event, the threshold, the window or date, the direction (`upgrade`, `downgrade`, or `exit-review`), and the layer or constraint it tests. At least one tests the binding constraint.]
 
-## Post-Trade Review Plan
-[How to judge whether the result came from thesis quality, timing, risk framing, execution, or data quality.]
+## Post-Trade Review
+[Include only in `post-trade-review` mode. Attribution uses the seven error categories in `references/post-trade-review.md`.]
+| Item | Planned | Actual | Difference | Attribution |
+|---|---|---|---|---|
+
+## Process Score
+| Dimension | Score | Evidence | Rule Update |
+|---|---:|---|---|
+
+## Rule Updates
+[1-3 concrete rules to improve the next plan.]
 
 ## Confidence And Limits
 [What bounds conviction: missing data, stale data, personal constraints not inferred, unsupported claims avoided.]

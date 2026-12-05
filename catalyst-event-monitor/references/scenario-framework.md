@@ -36,15 +36,15 @@ Approval rates, deal-completion rates, guidance-hit rates, and post-event drift 
 have observable histories, and a scenario weight that ignores them is an opinion
 formatted as a number.
 
-Use three scenarios unless the event is binary:
+Use two or three scenarios. A binary event has exactly two scenarios; every other event has two or three. This is the only scenario table: the Output Template carries the same six columns, and a second version is not built.
 
-| Scenario | What Happens | Evidence To Watch | Thesis Read-Through | Price Reaction Path |
-|---|---|---|---|---|
-| Upside | Better than expected in a thesis-relevant way | Specific data that confirms it | Strengthened or upgraded watch | Re-rating, squeeze, or sustained revision if not priced |
-| Base | Largely matches expectations | Data that confirms expectations | Neutral or monitor next event | Muted, sell-the-news if crowded, or drift with revisions |
-| Downside | Worse than expected or delays confirmation | Specific data that breaks assumption | Delayed, impaired, broken, or exit-review | De-risking, multiple compression, or one-day reset |
+| Scenario | What Happens | Evidence To Watch | Thesis Read-Through | Price Reaction Path | Post-Event Decision Framework |
+|---|---|---|---|---|---|
+| Upside | Better than expected in a thesis-relevant way | Specific data that confirms it | `strengthened` | Re-rating, squeeze, or sustained revision if not priced | Conviction up one step, inside every bound; review on the first dated disclosure after the event |
+| Base | Largely matches expectations | Data that confirms expectations | `neutral` | Muted, sell-the-news if crowded, or drift with revisions | Label unchanged; review on the next dated event |
+| Downside | Worse than expected or delays confirmation | Specific data that breaks the assumption | `delayed`, `impaired`, or `broken` | De-risking, multiple compression, or one-day reset | `delayed` sets `contingency = event-dated`; `impaired` sets `stance ≤ trim-review`; `broken` sets `stance ≤ exit-review` |
 
-For binary regulatory, legal, or approval events, use approved / delayed / rejected or win / settlement / loss as appropriate.
+For a binary event, such as approved or rejected, closed or terminated, win or loss, the tree has exactly two rows, one per outcome, and no base row. A third row is not added to hedge timing: a date that slips before the event is a new `event_date` with its own timing-certainty score, and a slip after the event is the `delayed` post-event read. Every other event has two or three scenarios, and three when the base case is distinct from both tails.
 
 ## Probability Discipline
 
@@ -61,19 +61,26 @@ When probabilities appear, include the base-rate table from
 `../../references/base-rates.md`: the claim, the reference class, the unadjusted
 base rate, the sample size, the adjustment with its evidence, and the adjusted
 estimate. Keeping the unadjusted rate visible is what lets a later review separate
-a wrong reference class from a wrong adjustment.
+a wrong reference class from a wrong adjustment. The table goes in the `## Base Rates`
+block of the Output Template, and the block is omitted when no probability appears.
 
 ## Event Reaction Framework
 
-Use these labels to separate thesis impact from price action:
+The price reaction is read with the seven post-event reads in
+`../../references/scoring-standard.md`: `strengthened`, `neutral`, `delayed`,
+`impaired`, `broken`, `crowded unwind`, `inconclusive`. No other word is used for it,
+and the patterns below are the mechanisms that produce a read, not a second vocabulary.
 
-- Beat and raise: usually strongest if expectations were not already full; watch sustainability and revisions.
-- Beat but no raise: can be neutral or sell-the-news if valuation and expectations were elevated.
-- Miss but guide up: can strengthen thesis if near-term miss is transitory and forward data improves.
-- Sell-the-news: fundamentals meet or beat, but pre-event run-up, high IV, crowded positioning, or no new upside causes pressure.
-- Squeeze: upside event meets high short interest, high borrow, low float, or forced de-risking by shorts.
-- De-risking: event confirms downside, raises uncertainty, or removes a crowded long narrative.
-- No real thesis change: headline moves price but does not affect the core thesis variable.
+| Pattern | Read it as |
+|---|---|
+| Beat and raise | `strengthened` when the beat was not already priced and the cash confirms it; `neutral` when expectations were already full |
+| Beat but no raise | `neutral`, or `crowded unwind` when valuation and expectations were elevated |
+| Miss but guide up | `delayed` when the near-term miss is transitory and the long-term evidence is unchanged; `strengthened` only when forward data improves |
+| Sell-the-news | `crowded unwind` when the run-up, the implied move, or the positioning drove it; `neutral` when nothing in the thesis changed |
+| Squeeze | `strengthened` only when the event challenged the short thesis; otherwise `crowded unwind` |
+| De-risking | `impaired` or `broken` when the event confirmed downside; `crowded unwind` when it only removed a crowded narrative |
+| No real thesis change | `neutral` |
+| Data missing, stale, or ambiguous | `inconclusive`, which sets `evidence = partial` |
 
 ## Pre-Event Watch Data
 

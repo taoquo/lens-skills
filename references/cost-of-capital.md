@@ -49,8 +49,10 @@ rate, not the business.
 
 Three families are in use, and they disagree:
 
-- **Implied ERP:** index earnings yield minus `Rf`, optionally adjusted for growth and payout.
-  It moves with the market and is the natural link to the valuation layer.
+- **Implied ERP:** index earnings yield minus the risk-free rate on the same basis as the test
+  that uses it: the nominal `Rf` for a nominal WACC, the real 10-year yield for T2's
+  rate-adjusted spread. Optionally adjusted for growth and payout. It moves with the market
+  and is the natural link to the valuation layer.
 - **Historical ERP:** a long-run realized excess return. Stable, but backward-looking.
 - **Survey ERP:** practitioner expectations. Useful as a cross-check, weak as a primary input.
 
@@ -58,7 +60,10 @@ Use one family per valuation, name it, and state why. When the four-test read's 
 test (T2) is used, its required spread should be anchored to the same ERP: for a no-growth
 perpetuity, `earnings yield - Rf` approximates `beta * ERP`, the risk premium this equity is
 paid, not the market ERP alone. If T2 uses one ERP and WACC another, the two tests are
-answering different questions.
+answering different questions. The basis has to match as well as the family: T2's spread is
+measured against the real 10-year yield, so its implied ERP is `earnings yield - real 10-year
+yield`; an implied ERP measured against the nominal `Rf` overstates the required spread there
+by roughly the breakeven inflation.
 
 ## Beta
 

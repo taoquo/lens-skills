@@ -10,8 +10,8 @@ layer's cross-sectional test (T4) draws on this section and inherits its rules.
 
 ### Selection
 
-- Define geography, listing venue, business segment, customer/end-market exposure, and size threshold **before** reading the multiples. Write the five names down, then compute.
-- Require five or more names. A set of three is a comparison; a set of five is a distribution.
+- Define geography, listing venue, business segment, customer/end-market exposure, and size threshold **before** reading the multiples. Write at least five names down, then compute.
+- Require at least five names. A set of three is a comparison; five is the minimum for a distribution.
 - Require the same business-model exposure, accounting basis (GAAP/adjusted/扣非), fiscal calendar, and trailing convention. A peer on a different fiscal year or a different earnings definition is not a peer for multiple work.
 - Separate pure plays from conglomerates and suppliers/customers. A conglomerate belongs in the set only if the segment you are comparing is the majority of its value, and then only through the SOTP route below.
 - Separate global leaders from local substitutes when market structure differs.
@@ -21,16 +21,31 @@ layer's cross-sectional test (T4) draws on this section and inherits its rules.
 
 - Exclude a name only with a stated reason, recorded in the peer table: different business model, loss-making on a distorted base, an accounting change inside the window, a pending merger, or a governance event that makes the multiple incomparable.
 - State the exclusions before computing the median. Removing the highest multiple after seeing the result is the failure mode this rule exists to prevent.
-- If exclusions leave fewer than five names, T4 is `Missing` rather than a smaller peer set.
+- If exclusions leave fewer than five names, T4 is `Missing` rather than a smaller peer set. See `T4 Status` below.
+
+### T4 Status
+
+The valuation layer's cross-sectional test (T4) draws on this protocol and inherits its rules; T4
+itself is defined in `../../equity-research/references/valuation-framework.md`. T4 is `Missing`,
+with the failed condition stated, when any of these holds:
+
+- Fewer than five comparable names remain after exclusions.
+- The set mixes accounting bases, fiscal calendars, or trailing conventions.
+- A name was added after the result was known.
+- The interquartile range is wider than half the median.
+
+A `Missing` T4 means no cross-sectional claim at all: no peer percentile, no statement that a
+name is cheap or expensive against its peers, and no substitution of a sector ETF, an index
+multiple, or a basket the user did not name.
 
 ### Aggregation
 
 | Statistic | Use | Do not use when |
 |---|---|---|
-| Median | Default for multiples and margins; robust to one outlier | The set is five names and the outlier is the point (state both) |
-| Trimmed mean (drop high and low) | Five to eight names with one suspected data error | The set is smaller than five |
+| Median | Default for multiples and margins; robust to one outlier | The set is at the five-name minimum and the outlier is the point (state both) |
+| Trimmed mean (drop high and low) | Five to eight names with one suspected data error | The set has fewer than five names |
 | Mean | Never as the primary statistic for multiples; right-skewed | — |
-| Percentile rank | Where the company sits inside the set | The set is under five names |
+| Percentile rank | Where the company sits inside the set | The set has fewer than five names |
 
 Report the statistic used, alongside the number of names in the computation. A median with no
 `n` is not evidence.
@@ -40,8 +55,9 @@ Report the statistic used, alongside the number of names in the computation. A m
 - Report the interquartile range or the min-max spread with the median. A tight set makes a
   company's gap meaningful; a wide set makes every gap look significant and none of them
   informative.
-- If the interquartile range exceeds roughly half the median, the set is not a comparable
-  group at the current level. Say so, or split it by business model before ranking.
+- If the interquartile range is wider than half the median, the set is not a comparable group at
+  the current level: T4 is `Missing`. Split it by business model and rebuild the set rather than
+  ranking inside it.
 - A company inside its peer range is `in line`, whatever the gap to the single closest peer.
 
 ### SOTP And Conglomerates
@@ -59,15 +75,15 @@ denominator convention, the date of the price, and the filing date of the denomi
 table without dates is a spreadsheet of opinions.
 
 - The price and the multiple are Tier 2; the denominator is Tier 1 when taken from filings.
-- A vendor peer-multiple screen is Tier 3 and must be reconciled to at least the top three
-  names by hand before it can carry a conclusion.
+- A vendor peer-multiple screen is Tier 3 and must be reconciled by hand to at least the three
+  largest names by market cap inside the peer set before it can carry a conclusion.
 
 ### Change Log
 
 The peer set is part of the record, not a fresh choice each time:
 
 - Record the set, the date it was frozen, and every later change with the date and the reason.
-- A name added after a result was known is a red flag. Recompute the whole table when the set
+- A name added after a result was known makes T4 `Missing`. Recompute the whole table when the set
   changes; do not splice a new name into an old median.
 - Carry the same set across quarters unless a stated event (delisting, merger, model change)
   forces a change. Silent set drift is how a peer percentile becomes a moving target.
@@ -84,11 +100,11 @@ The peer set is part of the record, not a fresh choice each time:
 | Valuation | P/E, EV/EBITDA, EV/sales, P/B, NAV, FCF yield, sector-appropriate metrics |
 | Implied assumption | What each peer multiple requires in growth, terminal margin, or sustainable ROE. See `../../references/implied-expectations.md` |
 | Earnings quality | Cash conversion, accrual ratio, and working capital versus revenue growth, computed on the same basis across the set. See `../../references/earnings-quality-screens.md` |
-| Capital allocation | Reinvestment rate, ROIIC on both bases, net dilution, and cumulative impairment rate, over the same window for every peer. Ranks who converted the same industry conditions into return. See `../../references/capital-allocation-record.md` |
+| Capital allocation | Reinvestment rate, ROIIC on the reported basis and the normalized basis (each including and excluding goodwill, as `../../references/capital-allocation-record.md` requires), net dilution, and cumulative impairment rate, over the same window for every peer. The reported basis uses filed NOPAT; the normalized basis uses the normalized earnings base in `../../equity-research/references/earnings-normalization.md`. Ranks who converted the same industry conditions into return. See `../../references/capital-allocation-record.md` |
 
 ## Classification
 
-Use these labels as research shorthand, not buy/sell recommendations:
+Use these roles as research shorthand, not buy/sell recommendations:
 
 - Core profit pool: captures the largest or highest-quality industry profit pool with verified revenue, margin, and cash-flow linkage.
 - Structural leader: high quality, durable share, pricing power, and strong balance sheet.
@@ -99,7 +115,7 @@ Use these labels as research shorthand, not buy/sell recommendations:
 - Theme beta: mainly expresses narrative, policy, or risk appetite; require higher evidence before treating it as fundamental exposure.
 - Value trap: low multiple but weak cycle position, governance, cash flow, or structural demand.
 - Structural loser: the named other side of an industry shift, where share, pricing, or profit pool is transferring away. Route to `../../references/short-and-relative-value.md` before using any short-side language.
-- Watchlist only: exposure is plausible, but data or valuation evidence is insufficient.
+- Research only: exposure is plausible, but data or valuation evidence is insufficient.
 
 Most industry shifts have two sides. Naming only the beneficiary leaves half the
 analysis unused, and the displaced peer is often the higher-conviction read because
@@ -142,6 +158,6 @@ When ranking companies, separate:
 - Business quality ranking, including the earnings-quality breach count per name.
 - Valuation attractiveness, stated as the implied assumption rather than the multiple.
 - Risk level and evidence gaps.
-- Trade expression role: core profit pool, bottleneck supplier, cyclical beneficiary, theme beta, or watchlist only.
+- Market expression role: core profit pool, bottleneck supplier, cyclical beneficiary, theme beta, or research only.
 
 Do not collapse these into a single "best stock" unless company-level research gates are met.

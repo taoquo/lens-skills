@@ -131,7 +131,125 @@ Status: `Pass` as arithmetic. The check is illustrative and does not verify that
 the growth input are defensible. The consistency rule is separate: T2 and the WACC in
 `cost-of-capital.md` must name the same ERP family and date, or the shortfall is not reported.
 
+The value-driver identity in `implied-expectations.md` is checked for feasibility when ROIC
+is below the discount rate:
+
+```text
+P/E = (1 - g / ROIC) / (r - g)   =>   g = (P/E * r - 1) / (P/E - 1 / ROIC)
+
+r = 9%, P/E = 30x, ROIC = 15% -> g = (2.70 - 1) / (30 - 6.667) = 1.70 / 23.333 = 7.29%
+r = 9%, P/E = 30x, ROIC = 8%  -> g = 1.70 / (30 - 12.5)  = 1.70 / 17.5   = 9.71% > r
+```
+
+Status: `Pass` as arithmetic, and it corrects a real error. The file previously stated 8.1
+percent at 8 percent ROIC. The root is 9.71 percent, above `r`, so it is not a perpetuity the
+model can price. With ROIC at or below `r`, `d(P/E)/dg = (1 - r/ROIC) / (r - g)^2` is not
+positive, so the highest P/E the identity supports at any `g` below `r` is `1/r`, or 11.1x.
+
+The P/B shortcut in the same file is checked with growth included:
+
+```text
+P/B = (ROE - g) / (r - g)   =>   ROE = P/B * (r - g) + g
+
+P/B 1.5, r = 10%, g = 0% -> ROE = 1.5 * 10% + 0% = 15%
+P/B 1.5, r = 10%, g = 4% -> ROE = 1.5 * 6%  + 4% = 13%
+```
+
+Status: `Pass` as arithmetic, and it corrects a real error. The file previously gave `P/B
+times cost of equity`, which is the no-growth case only.
+
+The earnings-quality gate is checked for symmetry by reading the five files that state it
+(`equity-research/references/valuation-framework.md`,
+`equity-research/references/earnings-normalization.md`, `equity-research/SKILL.md`,
+`docs/valuation-band.md`, `docs/valuation-band.zh-CN.md`): cheap is withheld on unverified or
+peak-cycle earnings, expensive on unverified or trough-cycle earnings, and an `Unverified`
+denominator sets valuation evidence to `gap` in all of them.
+
+Status: `Pass` as a wording check across five files. It is not a behavioural check: no
+scenario has been run against the gate, and the scenarios that would exercise it stay
+`Not run`.
+
 ## Rounds
+
+### Round 2026-12-05c — rule consistency across the five non-equity skills, and the valuation arithmetic
+
+**Goal.** Apply the implementation plan's M1-04 (the 95 non-equity defects in
+`docs/implementation-plan-appendix-a.md`) and M1-05 (the valuation arithmetic and the symmetric
+earnings-quality gate) on top of the v2 label standard, and record what was fixed, what was
+judged, and what was left for the next commit.
+
+**What changed.** 44 files: 34 staged whole and 10 staged hunk by hunk, because they also carry
+the next commit's state-card, profile, provenance, and mode-matrix work. No skill, shared file,
+script, or example was added. `references/state-card.schema.json`, the output profiles, the
+provenance axis, and the mode matrix are not in this commit.
+
+**Bugs found by computing (2).** Both are recorded with their numbers in `## Arithmetic Check`
+above and are fixed here: the value-driver root at 8 percent ROIC (`implied-expectations.md`
+stated 8.1 percent; the root is 9.71 percent, above `r`), and the P/B shortcut that omitted `g`.
+
+**Review findings fixed by reading (cross-file contradictions, Round 2026-12-05b).** Items 2, 3,
+and 6 to 15 are closed in this commit. Items 4 and 5 were closed by the label standard. Item 1
+(a missing upstream layer is `Unavailable`, never neutral) closes with the mode matrix in the
+next commit, because the rule it belongs to is the one the matrix rewrites.
+
+**Review finding fixed by reading (1, new).** `references/cost-of-capital.md` defined the implied
+ERP as `earnings yield - Rf` with no basis. T2's spread is measured against the real 10-year
+yield, so an implied ERP measured against the nominal `Rf` overstates T2's required spread by
+roughly the breakeven inflation. The file now states the basis the test requires: the nominal
+`Rf` for a nominal WACC, the real 10-year yield for T2.
+
+**New `estimated` thresholds.** Every number below is a lens default with no sourced basis. Each
+file says so where the number appears.
+
+| Skill | File | Thresholds |
+|---|---|---|
+| Regime | `market-regime-monitor/references/scoring-model.md` | HY OAS 300 / 450 / 600 bp; IG OAS 80 / 110 / 150 bp; SOFR at the upper bound of the target range, and 10bp above it; MOVE above 130 alert only; 10-year real yield 1-year percentile 30 / 70 / 90; VIX 16 / 22 / 30; market-spread shortfall at or below 0, above 0; axis bands +0.5, -0.5, -1 |
+| Trade plan | `trade-plan-risk-manager/references/risk-and-execution.md` | Average daily turnover USD 100M / 20M / 5M; gap frequency over 60 trading days, a gap above 1 risk unit or 2σ, three or more is `frequent` |
+| Portfolio | `portfolio-risk-monitor/references/exposure-framework.md` | Top-three combined weight above 50 percent; largest single name above 20 percent; largest cluster share above 30 percent |
+| Portfolio | `portfolio-risk-monitor/references/priority-framework.md` | `high` is a sum of 14 or more with no zero; `medium` is 9 to 13, or 14 or more with one zero; `low` is 8 or less, or two or more zeros |
+| Portfolio | `portfolio-risk-monitor/references/risk-triggers.md` | Two or more cluster holdings miss or cut guidance in one season; realized 20-day correlation above 0.7 with a flat or lower market; daily volume below half its own 90-day median |
+
+The catalyst and sector skills introduced none.
+
+**Renames.** Sector: the peer role `Watchlist only` is `Research only`, `Trade expression role`
+is `Market expression role`, and the map buckets `Long-term allocation`, `Swing trade`,
+`Watch only`, and `Avoid / underweight` are `Long-horizon quality`, `Cyclical / tactical`,
+`Research only`, and `Deteriorating exposure`. Trade plan: `pass/watch/avoid label` and
+`tradability labels` are "the setup read". Portfolio: the drawdown-scenario column `Confidence`
+is `Conviction`. Regime: the output block `Score Summary` is `Regime Axes`, because the regime
+score is not a 0-3 scorecard.
+
+**Judgement calls.**
+
+- `watchlist only` stays a catalyst tier. It is a domain read that produces bounds, not a
+  research label, and it is not in the retired vocabulary.
+- The catalyst availability matrix gained a `Required when` column, `Pre-Event Watch Data` is
+  2-4 indicators, the scorecard column is `Total | Read`, and the event date stays in
+  `Event Calendar` rather than in `Data Freshness`.
+- The regime layer's shortfall is `market spread - required spread`, the index-level form of
+  T2, not `earnings yield - required spread`.
+- A second 0-3 table that records process, such as the post-trade `Process Score`, does not
+  require a second `## Score Summary`. The rule is stated in `scoring-standard.md` and
+  `skill-contract.md` in the same commit as the table.
+
+**Known limitation.** With the threshold table, the sentiment axis usually has fewer than two
+valid indicators: only VIX scores today, and the market spread scores only when `g` is
+defensible. `regime-score` therefore reports the sentiment axis as `partial` until thresholds
+for NAAIM exposure, breadth, or the put/call ratio are reviewed. That is the intended
+degradation, and it is the reason the next commit adds a one-indicator-per-axis context mode.
+
+**Not verified.**
+
+- No behavioural scenario was run. V-01 to V-22 stay `Not run`. The symmetric gate was checked
+  as wording across five files, not by running V-14.
+- The defects were fixed by five parallel agents and reviewed as diffs. The files read end to
+  end after the edits were the regime, catalyst, trade-plan, portfolio, and sector `SKILL.md`,
+  `market-regime-monitor/references/scoring-model.md`, and the catalyst `market-pricing.md` and
+  `data-sources.md`. Every other changed file was reviewed as a diff only.
+- The new `estimated` thresholds were not tested against historical data.
+- The output validator and the research log tool exist in the working tree but are not in this
+  commit; the script test suite was run on the working tree, not on this tree.
+- A-REG-03 and A-REG-06 (regime source classes and fallbacks) are deferred to M2.
 
 ### Round 2026-12-05b — audit of the rule set, the data layer, the chain, and the examples
 

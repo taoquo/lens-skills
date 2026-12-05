@@ -224,8 +224,8 @@ Rules:
   says how much the equity yields over the real bond now, not where that spread sits.
 - A negative spread means the earnings yield is below the real risk-free yield. That is an
   expensive cash-flow read regardless of the PE percentile, and the output says so plainly.
-- The spread inherits the earnings-quality gate below. On peak-cycle or unverified earnings
-  it is as misleading as the PE.
+- The spread inherits the earnings-quality gate below. On peak-cycle, trough-cycle, or
+  unverified earnings it is as misleading as the PE.
 - Do not compare spreads across currencies, and do not compare a spread computed on one
   earnings basis with a spread computed on another.
 
@@ -303,29 +303,42 @@ A company can cheapen without becoming cheap, because the whole peer group cheap
   peer set, it is company-specific. State which one the data supports.
 - For A/H, ADR, and B-share structures, compare on the same share-class basis and state the
   structural discount instead of reading it as a valuation gap.
-- Fewer than five comparable names, a mixed accounting basis, or a mixed calendar means T4
-  is `Missing`. Do not substitute a sector ETF, an index multiple, or a basket of names the
-  user did not name.
+- Fewer than five comparable names, a mixed accounting basis, a mixed calendar, a name added
+  after the result was known, or an interquartile range wider than half the median means T4
+  is `Missing`; state which condition failed. Do not substitute a sector ETF, an index
+  multiple, or a basket of names the user did not name.
 
 ### Earnings-Quality Gate
 
-No test result may be described as cheap until the reported earnings have passed the screens
-in `../../references/earnings-quality-screens.md`: cash conversion, accrual ratio, working
-capital versus revenue growth, cost capitalisation, and recurring one-offs, with the breach
-count stated.
+The gate is symmetric and has two conditions: the grade of the denominator, and where the
+base sits in the cycle. Both are judged on the base the test actually uses. Reported
+earnings must first pass the screens in `../../references/earnings-quality-screens.md`: cash
+conversion, accrual ratio, working capital versus revenue growth, cost capitalisation, and
+recurring one-offs, with the breach count stated.
 
-- If the aggregate quality read is `questionable` or `poor`, or the TTM denominator is at a
-  cycle peak, the only permitted description is "a low multiple on unverified or peak-cycle
-  earnings". The word cheap, and any action stance resting on valuation, are withdrawn until
-  the denominator is normalised or verified, and the aggregate read is capped at `reasonable`.
-  The implied-requirement read may still be stated, but it must name the peak-cycle
-  denominator in the same sentence.
+- The word cheap requires a `Clean` or `Watch` denominator whose base is not at a cycle
+  peak, and an aggregate quality read that is not `Suspected quality problem` or
+  `Quality failure`. Otherwise the only permitted description is "a low multiple on
+  unverified or peak-cycle earnings".
+- The word expensive requires a `Clean` or `Watch` denominator whose base is not at a cycle
+  trough. Otherwise the only permitted description is "a high multiple on unverified or
+  trough-cycle earnings".
+- A base at a cycle peak bounds the read at `reasonable` on the constructive side
+  (`undemanding` is not available). A base at a cycle trough bounds it at `reasonable` on
+  the severe side (`demanding` and `priced for perfection` are not available). Either way
+  the cycle position is named in the same sentence as the multiple.
+- Carry the denominator grade from `references/earnings-normalization.md` into every row:
+  - `Clean` imposes nothing beyond the input tiers.
+  - `Watch` bounds conviction at `medium`, bounds the read at `reasonable` on the
+    constructive side, and requires the bridge summary and the normalized multiple next to
+    any reported multiple.
+  - `Unverified` means T1-T3 do not use TTM, valuation evidence is `gap`, and the read is
+    `not solvable`. T3 may be stated only on a normalized base with the bridge shown; a base
+    that can be built is `Clean` or `Watch`, not `Unverified`. Without one, T3 is `Missing`.
 - For cyclicals, recompute T1 through T3 on mid-cycle earnings before the gate can pass.
 - The gate applies to T2 as well: a wide spread on earnings that do not convert to cash is
   not a margin of safety.
-- Carry the denominator grade from `references/earnings-normalization.md` into every row:
-  `Clean` imposes nothing beyond the input tiers, `Watch` bounds conviction at `medium`, and
-  `Unverified` withdraws the cheap read and blocks any action stance resting on valuation.
+- Any action stance resting on valuation is withdrawn while the denominator is `Unverified`.
 
 ### Aggregate Read
 
@@ -343,8 +356,9 @@ Count the tests marked `Full`. `Partial` and `Missing` both reduce what the outp
 - When T2 is `Partial` or `Missing`, the read is `history-relative only`. The output may say
   the multiple is below its own history; it may not say the valuation is cheap without that
   qualification.
-- When the earnings-quality gate fails, the aggregate read is capped at `reasonable`, the word
-  cheap is withdrawn, and the gate is named as the binding constraint.
+- When the gate withholds a word, the read is bounded at `reasonable` on that side, and the
+  gate is named as the binding constraint. With an `Unverified` denominator the read is
+  `not solvable` and valuation evidence is `gap`.
 
 ### Failure Boundaries
 
@@ -354,9 +368,10 @@ Count the tests marked `Full`. `Partial` and `Missing` both reduce what the outp
 | T2 | Negative earnings; nominal-only yield; currency mismatch; a rate regime shift inside the window | `Partial` level only, or `Missing`; state the regime shift so the distribution is not read across it |
 | T2 | ERP unstated, or T2 and WACC use different ERP families | Name one ERP family and use it in both; otherwise the test is a level only and the shortfall is not reported |
 | T3 | WACC is a guess; two variables are solved at once; the business model does not fit the method | Build the rate per `../../references/cost-of-capital.md`; switch to the business-type variable; otherwise `not solvable` |
-| Denominator | Bridge cannot be built, or the base is at a cycle peak with no mid-cycle estimate | Grade `Unverified`; no cheap read; valuation cannot drive an action stance |
-| T4 | Fewer than five comparable names; mixed accounting or calendar; peer set chosen after the answer | `Missing`; no cross-sectional claim |
+| Denominator | Bridge cannot be built, or the base is at a cycle peak or trough with no mid-cycle estimate | Grade `Unverified`; no cheap or expensive read; T1-T3 do not use TTM; valuation evidence `gap`; the read is `not solvable` |
+| T4 | Fewer than five comparable names; mixed accounting or calendar; peer set chosen after the answer, or a name added after the result was known; an interquartile range wider than half the median | `Missing`; no cross-sectional claim; state which condition failed |
 | Gate | Peak-cycle or unverified earnings | No cheap read; the low multiple is a warning |
+| Gate | Trough-cycle or unverified earnings | No expensive read; the high multiple is a warning |
 
 ### Output
 

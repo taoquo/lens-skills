@@ -1,6 +1,6 @@
 # Priority Framework
 
-Use this file to rank watchlist and portfolio names without giving personalized allocation advice. Apply `../../references/scoring-standard.md` for shared score direction, labels, red flags, and conviction.
+Use this file to rank watchlist and portfolio names without giving personalized allocation advice. Apply `../../references/scoring-standard.md` for shared score direction, bounds, red flags, and conviction.
 
 ## Priority Scorecard
 
@@ -15,19 +15,25 @@ For every dimension, 3 means more attractive or better controlled, and 0 means w
 | Catalyst / timing | Clear dated catalyst or revision path | Medium-term trigger | Weak timing | No identifiable trigger |
 | Risk control | Clear kill conditions and manageable downside | Some defined risks | Risks hard to bound | Unknown or asymmetric downside |
 | Portfolio role | Distinct exposure or diversifier | Useful but overlaps | Redundant exposure | Adds same risk without better quality |
-| Data confidence | Fresh primary evidence | Mixed but usable | Mostly secondary/stale | Insufficient |
+| Data quality | Fresh primary evidence | Mixed but usable | Mostly secondary/stale | Insufficient |
 
-## Research Labels
+## Priority Tiers
 
-Use these labels:
+These six dimensions are the whole scorecard: the ranking criteria in the `SKILL.md` workflow and the rows of `## Score Summary` are the same six. Sum the six scores, 0 to 18, and read the tier. The cut-offs are lens defaults, `estimated`, and pending review.
 
-- High-priority watch: deserves close monitoring because thesis quality, catalyst, and risk/reward evidence are strong.
-- Add-candidate watch: could become attractive if price, valuation, catalyst, or evidence gate improves.
-- Hold/watch: thesis remains intact but no clear new action signal.
-- Trim-review: valuation, crowding, concentration, or thesis deterioration warrants review.
-- Exit-review: kill condition, thesis break, governance issue, or risk concentration warrants review.
-- Avoid: risk/reward, evidence quality, governance, balance sheet, or structural pressure is not acceptable.
-- Evidence-gap: not enough data for a reliable classification.
+| Priority tier | Rule |
+|---|---|
+| `high` | Sum of 14 or more, and no dimension at 0 |
+| `medium` | Every other case: a sum of 9 to 13, or a sum of 14 or more with exactly one dimension at 0 |
+| `low` | Sum of 8 or less, or two or more dimensions at 0. This rule is checked first, so a sum of 9 to 13 with two dimensions at 0 is `low` |
+
+A confirmed red flag in `../../references/scoring-standard.md` sets the tier to at most `medium`, and the red flag is named.
+
+The tier is a research-priority order: it says which name gets research attention first. It is not a research label, not a stance, and not a conviction value. The sum orders names inside this skill only; it is never added to another skill's score, never averaged with a label dimension, and never read as an action.
+
+## Labels And Bounds
+
+This skill assigns no research label to a name. It reads the upstream label from the research state card, or `Unavailable` when there is none, and adds only the bounds in `rebalance-watch.md`.
 
 Avoid language that tells the user exactly how much to buy, sell, or allocate.
 

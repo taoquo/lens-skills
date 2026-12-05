@@ -28,9 +28,11 @@ Choose the lightest mode that answers the user:
 |---|---|---|---|
 | "Review my watchlist" / "who matters most?" | `watchlist-priority` | The name list with tickers | Priority ranking, thesis status, evidence gaps |
 | "Where is my portfolio risk?" | `risk-dashboard` | The name list plus weights, or an explicit equal-weight assumption | Concentration, factor/geography/sector/currency exposure |
-| "Which names should I add/trim/exit?" | `candidate-review` | The name list, weights, and dated current prices | Research classifications and trigger-based candidates, not personal allocation |
-| "What could hurt this portfolio?" | `drawdown-scenario` | The name list plus weights and sector or factor tags | Scenario shocks, correlated losses, monitoring variables |
+| "Which names should I add/trim/exit?" | `candidate-review` | The name list, weights, and a dated current price for every name | Bounds on the upstream labels and trigger-based candidates, not personal allocation |
+| "What could hurt this portfolio?" | `drawdown-scenario` | The name list plus weights and sector or factor tags; dated return history when available | Scenario shocks, correlated losses, monitoring variables |
 | Broad or ambiguous portfolio request | Hybrid | The name list | Start with risk dashboard, then rank the highest-impact names |
+
+`candidate-review` needs a dated current price for every name. When a price is missing or `Stale`, degrade to `watchlist-priority` and describe direction only.
 
 If weights, cost basis, risk constraints, or current prices are missing, use equal-weight or user-provided watchlist analysis and label the limitation clearly.
 
@@ -40,11 +42,11 @@ Read only the references needed:
 
 - For input schema, data quality, and freshness, read `references/data-inputs.md`.
 - For the vendor endpoints behind holding prices and flow series, their known traps, and the absent-empty-unrecognized distinction, read `../references/market-data-feeds.md`.
-- For concentration, factor, geography, sector, currency, and correlation checks, read `references/exposure-framework.md`.
+- For the fourteen exposure dimensions, the concentration thresholds, and the correlated-cluster rules, read `references/exposure-framework.md`.
 - For lightweight quantitative concentration, factor, liquidity, stress correlation, and drawdown-contribution checks, read `references/quant-risk-framework.md`.
-- For watchlist priority and add/trim/exit research classification, read `references/priority-framework.md`.
+- For the priority scorecard and the three priority tiers, read `references/priority-framework.md`.
 - For drawdown scenarios, risk drivers, and monitoring triggers, read `references/risk-triggers.md`.
-- For rebalance watch signals and research follow-up workflow, read `references/rebalance-watch.md`.
+- For rebalance watch signals, the bounds this skill adds, and research follow-up workflow, read `references/rebalance-watch.md`.
 - For the shared operating, evidence, gate, freshness, and output contract, read `../references/skill-contract.md`.
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
@@ -78,8 +80,9 @@ Domain-specific gates. Do not give a strong portfolio-risk conclusion unless the
 - Portfolio/watchlist constituents are explicit.
 - Weights are provided or equal-weight/watchlist assumption is stated.
 - Current price or valuation-sensitive data is dated, or the limitation is explicit.
-- The main risk driver is mapped to evidence: valuation, earnings, policy, FX, rates, liquidity, leverage, crowded positioning, or market regime.
-- Candidate stances are tied to triggers and evidence gaps, not personal asset-allocation advice.
+- The main risk driver is mapped to evidence, using the ten risk-driver names in `references/risk-triggers.md`: valuation, earnings, policy, FX / rates, liquidity, crowding, balance sheet, governance, correlation, stress correlation.
+- The concentration thresholds in `references/exposure-framework.md` were run, so the portfolio read is `risk-concentrated` or `balanced`, or is recorded as open when a breach cannot yet be tied to a name and a driver. A `risk-concentrated` read names at least one name bounded at `stance ≤ trim-review` or `stance ≤ exit-review`, and the driver.
+- The bounds this skill adds are tied to triggers and evidence gaps, not personal asset-allocation advice.
 
 If any gate fails, downgrade to a watchlist-style risk review, state what data is missing, and apply the downgrade rule in `../references/skill-contract.md`.
 
@@ -89,9 +92,9 @@ Apply the timestamp, freshness, and user-input rules in `../references/data-disc
 
 Portfolio-specific additions:
 
-- Record the portfolio `as_of` date separately from the market `as_of` date. A portfolio snapshot and its prices can be dated differently.
+- Record the `portfolio_date` of the holdings and weights separately from the market `as_of` of the prices. A portfolio snapshot and its prices can be dated differently.
 - Run the user-input consistency checks before any exposure math: weights summing correctly, plausible prices, and no conflicting statements.
-- State the currency of every weight and value, and name the FX rate and its date whenever positions span currencies.
+- State the currency of every weight and value, and record `fx_rate` and `fx_date` whenever positions span currencies. When no dated rate can be sourced, record `Unavailable` and do not convert silently.
 
 Degrade conclusions as follows:
 
@@ -99,23 +102,25 @@ Degrade conclusions as follows:
 |---|---|
 | Weights are missing | Use equal weight, state the assumption, and call it a watchlist review rather than an allocation review |
 | Weights do not sum to the stated total | Report the discrepancy before any exposure math, and do not normalize silently |
-| Current prices are stale | No price-sensitive `trim-review` or `exit-review` stance; describe direction only |
+| Dated current prices are missing or `Stale` | Do not run `candidate-review`; degrade to `watchlist-priority`. No price-sensitive `trim-review` or `exit-review` bound; describe direction only |
 | Cost basis is unavailable | No gain/loss or tax-related framing |
 | Sector, factor, or currency tags are unavailable | Mark the exposure as unmeasured, not as diversified |
-| Correlation or volatility data is unavailable | Give qualitative cluster analysis only, no quant risk snapshot |
+| Direction is not stated | The direction check is not run; record it as not run rather than assuming every position is long |
+| Dated return history is unavailable | Give the qualitative cluster table only, omit the `## Quant Risk Snapshot` block, and record `evidence = gap` for the portfolio layer in the research state card |
 | Risk constraints were never stated | Do not infer them; frame everything as research triggers |
 
 ## Workflow
 
 1. Identify holdings/watchlist names, tickers, market, user intent, time horizon, weights, and current date.
-2. Normalize inputs: ticker, region, sector, currency, weight, thesis tag, catalyst tag, and source/date.
+2. Normalize inputs: ticker, region, sector, currency, direction, weight, `portfolio_date`, `fx_rate` and `fx_date` when positions span currencies, thesis tag, catalyst tag, and source/date.
 3. If weights are missing, use equal-weight watchlist analysis and state that it is not a portfolio allocation review.
-4. Build concentration and exposure dashboards across name, sector, geography, currency, factor, thesis, catalyst, and liquidity.
-5. Build a quant risk snapshot covering single-name, top 3/top 5, sector/theme, factor, macro, catalyst overlap, liquidity, stress correlation, and drawdown contribution.
-6. Identify correlated risk clusters and the top 3-5 portfolio-level risk drivers.
-7. Rank names by priority using thesis quality, risk/reward evidence, catalyst urgency, valuation pressure, drawdown risk, portfolio role, and evidence gaps.
-8. Read each name's upstream label from the state card. Where there is none, the label is `Unavailable`; this skill adds bounds and never assigns a label of its own.
-9. Define rebalance watch signals, trigger conditions, and what would change the view.
+4. Build the concentration and exposure dashboard on the fourteen dimensions in `references/exposure-framework.md`: the core eight always, the conditional six when their trigger applies.
+5. If dated return history is available, build the quant risk snapshot covering single-name, top 3/top 5, sector/theme, factor, macro, catalyst overlap, liquidity, stress correlation, and drawdown contribution. If it is not, give the qualitative cluster table only, omit the quantitative block, and record `evidence = gap` for the portfolio layer in the research state card.
+6. Identify correlated risk clusters and the top 3-5 portfolio-level risk drivers. A name that would join a cluster the portfolio already holds at high concentration takes `stance ≠ add-candidate`, with the overlap stated (CC-06).
+7. Run the concentration thresholds in `references/exposure-framework.md` for top-three combined weight, largest single name, and largest cluster share, and state the portfolio read as `risk-concentrated` or `balanced`, or as open when a breach cannot yet be tied to a name and a driver. A `risk-concentrated` read names at least one name bounded at `stance ≤ trim-review` or `stance ≤ exit-review`, and the driver.
+8. Rank names by priority on the six scorecard dimensions: thesis quality, valuation setup, catalyst / timing, risk control, portfolio role, and data quality, and place each name in the `high`, `medium`, or `low` tier. The tier is a research-priority order, not a label.
+9. Read each name's upstream label from the state card. Where there is none, the label is `Unavailable`; this skill adds bounds and never assigns a label of its own.
+10. Define rebalance watch signals, trigger conditions, and what would change the view.
 
 ## Output Template
 
@@ -123,16 +128,25 @@ Degrade conclusions as follows:
 # Portfolio / Watchlist Risk Monitor
 
 ## Conclusion
-[Top portfolio/watchlist risk, the portfolio read, the bounds it adds, conviction, and key limitation.]
+[Top portfolio/watchlist risk, the portfolio read (`risk-concentrated` or `balanced`), the bounds it adds, conviction, and key limitation.]
 
 ## Portfolio Snapshot
-| Name | Ticker | Market | Sector | Currency | Weight / Assumption | Thesis Tag | Data Date |
-|---|---|---|---|---|---:|---|---|
+| Name | Ticker | Market | Sector | Currency | Direction | Weight / Assumption | Portfolio Date | FX Rate | FX Date | Thesis Tag | Data Date |
+|---|---|---|---|---|---|---:|---|---:|---|---|---|
 
 ## Concentration And Exposure Dashboard
-[Name, sector, geography, currency, factor, liquidity, style, and thesis concentration.]
+[The fourteen dimensions in `references/exposure-framework.md`: the core eight always, the conditional six when their trigger applies. A dimension whose input is missing is unmeasured, not diversified.]
+
+## Concentration Read
+| Measure | Measured | Threshold (`estimated`) | Status |
+|---|---:|---:|---|
+| Top-three combined weight | | | |
+| Largest single name | | | |
+| Largest cluster share | | | |
+[Portfolio read, the driver, and the name that carries `stance ≤ trim-review` or `stance ≤ exit-review`; or the missing evidence that leaves the read open.]
 
 ## Quant Risk Snapshot
+[Only when dated return history is available. Otherwise omit this block and record `evidence = gap` for the portfolio layer in the research state card.]
 | Risk Lens | Finding | Evidence / Proxy | Conviction | Portfolio Read-Through |
 |---|---|---|---|---|
 
@@ -141,6 +155,7 @@ Degrade conclusions as follows:
 |---|---|---|---|---|
 
 ## Score Summary
+[The six priority-scorecard dimensions in `references/priority-framework.md`: thesis quality, valuation setup, catalyst / timing, risk control, portfolio role, data quality.]
 | Dimension | Score | Evidence | Conviction | Comment |
 |---|---:|---|---|---|
 
@@ -148,15 +163,16 @@ Degrade conclusions as follows:
 [Concentration, hidden factor overlap, liquidity, stale data, correlated thesis, or stress-period correlation risks that cannot be offset by total score.]
 
 ## Priority Ranking
-| Name | Role | Priority | Key Upside Driver | Main Risk | Next Trigger | Evidence Gap |
+| Name | Role | Priority Tier | Key Upside Driver | Main Risk | Next Trigger | Evidence Gap |
 |---|---|---|---|---|---|---|
+[The tier is `high`, `medium`, or `low`: a research-priority order, not a research label.]
 
 ## Candidate Review
 [For each name: the upstream label if there is one, the bounds this portfolio adds, and the trigger-based reasoning. This skill assigns no label of its own.]
 
 ## Drawdown Scenarios
-| Scenario | Affected Names | Transmission Channel | What To Monitor | Research Response |
-|---|---|---|---|---|
+| Scenario | Affected Names | Transmission Channel | Leading Indicator | Severity | Conviction |
+|---|---|---|---|---|---|
 
 ## Rebalance Watch Signals
 [Signals that would justify review, not personal allocation instructions.]
@@ -165,7 +181,7 @@ Degrade conclusions as follows:
 [How priority score, quant risk, correlated clusters, and market regime bound the upstream labels or set the risk-response language.]
 
 ## What Would Change The View
-[Concrete price, valuation, catalyst, disclosure, regime, correlation, or liquidity triggers that would upgrade or downgrade the label.]
+[2-4 triggers in the falsifiable format of `../references/scoring-standard.md`: the metric or dated event, the threshold, the window, the direction, and the layer or constraint it tests. Each tightens or clears a bound, and at least one tests the binding constraint.]
 
 ## Confidence And Limits
 [What bounds conviction: missing weights, stale prices, unknown constraints, proxy data, unsupported claims avoided.]

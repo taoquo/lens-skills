@@ -10,11 +10,15 @@ Record three timestamps for every data point. Never collapse them into one date.
 
 | Field | Meaning |
 |---|---|
-| `as_of` | The period, market date, event date, or portfolio date the value describes |
+| `as_of` | The period, market date, or portfolio date the value describes; never in the future |
+| `event_date` | The scheduled date of an event that has not happened yet; may be in the future |
 | `published_at` | When the source published it, if available |
 | `retrieved_at` | When you fetched or viewed it |
 
 A data point with no `as_of` is undated. Do not score it.
+
+An upcoming event is dated by `event_date`, not by `as_of`. Grade the freshness of the
+source that establishes the `event_date`, not the date itself.
 
 ## Freshness Grades
 
@@ -65,7 +69,7 @@ not a bibliography padded to a target count.
 | Tier | `Tier 1`, `Tier 2`, or `Tier 3` |
 | Publisher | Issuer, exchange, regulator, data vendor, or publication |
 | Title | Document, page, or dataset title |
-| `as_of` | Period, market date, or event date the source describes |
+| `as_of` | Period or market date the source describes; for an upcoming event, its `event_date` |
 | `published_at` | Publication date, if available |
 | `retrieved_at` | Date the source was viewed or fetched |
 | Locator | URL, filing number, accession number, or other stable locator |
@@ -259,7 +263,7 @@ Classify user input before using it. User input is not automatically Tier 1.
 Run these consistency checks and report any failure before the analysis:
 
 - Weights do not sum to the stated total, or exceed 100 percent.
-- A date is in the future, inconsistent with the stated period, or precedes a prerequisite event.
+- An `as_of` date is in the future, inconsistent with the stated period, or precedes a prerequisite event. A future `event_date` is not a failure.
 - A price, market cap, or metric sits far outside the range the sources support.
 - A cited source cannot be located.
 - Two user statements conflict, or a user figure conflicts with the primary source.
