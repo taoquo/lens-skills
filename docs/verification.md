@@ -183,6 +183,151 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-06f — the chain example's data, state card, and retrieval envelopes
+
+**Goal.** M3-01: build the data layer of the chain example — the point-in-time PE series
+and its band, the research state card that is the only source of the document's numbers,
+and the retrieval envelopes of the public sources used — for an `as_of` of 2026-08-27,
+using only what was filed or published on or before that date.
+
+**Method.** The snapshots fetched on 2026-12-06 (round 2026-12-06e) were read by scratch
+scripts under `tmp/`, which is gitignored: they built the peer set, the 32 earnings-quality
+screens, the five-year capital-allocation ledger and the market indicators; one generated
+the illustrative price path; one assembles the card. Every script filters the facts to
+those filed on or before the as-of date. The card generator rebuilds each
+trailing-twelve-month figure and each headline ratio from the raw series and asserts
+equality with the screens script's recorded values before it writes
+`examples/data/chain-nvda-state.json`: 16 sources, 283 core figures, 31 freshness rows,
+3 triggers, 10 bounds. The band was built with the repository's own tools —
+`lens_data.py pit … --pe-method market-cap`, then
+`lens_calc.py band --window 750 --min-obs 250 --method percentile --lower 20 --upper 80
+--table-output`, and a second `rolling_band` call on log(PE) as a cross-check — and the
+three outputs were joined into `examples/data/chain-nvda-band.csv` (1,255 rows, 27
+columns). The price path is a seeded geometric random walk (seed 19, start 22.00 on the
+post-split basis, drift 0.68, volatility 0.35) on 1,255 Cboe trading dates ending on the
+as-of date. Its generator reads no earnings fact and no target multiple; the one fact it
+reads is the filing date of the first post-split cover-page share count, which sets the
+basis switch. The seed was chosen from a 240-path scan so that the path ends inside its
+own band. The document was rendered to Markdown from the card and the band CSV by a
+scratch content model and checked with `scripts/validate_output.py`; the committed builder
+is M3-02.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Card schema | `python3 scripts/mini_schema.py examples/data/chain-nvda-state.json` | Pass — exit 0 |
+| Output validator | `python3 scripts/validate_output.py` on the card and the rendered Markdown | Pass — 0 failed of 43 checks |
+| Trailing-twelve-month rebuild | generator assertion against the screens script | Pass — every rebuilt figure equal within 1e-9 |
+| Screen ratios | generator assertions | Pass — cash conversion, accruals, DSO, DIO, margins, ROIC and the non-operating share recomputed from the raw series |
+| Base-rate series | generator assertion | Pass — 12 quarter ends 2023-10-29 to 2026-07-26, lowest 0.697, none below 0.5 |
+| Band cross-check | `rolling_band` on log(PE), exponentiated | Pass — lower 36.01, middle 45.17, upper 59.63 times |
+| Decomposition | `lens_calc.eps_pe_decomposition` | Fail on the first run (residual 2.302585), Pass after the restatement (residual 0.000000) |
+| Split basis | `build_pit` on two dates with a post-split price on both | Fail — 10.76 with `status: ok` where the pre-split basis gives 107.60; the tool was not changed |
+| Envelopes | each `sha256` recomputed from the payload it names | Pass — 14 envelopes, public-record licence, no contact address |
+| Consistency checker | `python3 scripts/check_consistency.py` | Pass — 18 rules, 0 drift, 103 files |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 567 tests |
+| Validator | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass — 6 skills, 6 packages |
+| Clean clone | the same commands in a fresh `git clone` of the commit | Pass |
+
+**Failures and what fixed them.** The decomposition mixed bases. The band CSV carries the
+window-start trailing-twelve-month EPS on the pre-split basis (4.180161943), because the
+share count known on 2023-10-02 was the pre-split count. The first run restated the
+window-start price to the post-split basis and left the window-start EPS and PE as the CSV
+carries them, so the three log changes did not add up: EPS change +91.46 percent, log EPS
+0.6495, log PE −0.9044, residual ln 10 = 2.302585, dominant "multiple". Restating price,
+EPS and PE on one basis gives price +675.02 percent, EPS +1,814.59 percent, PE −59.52
+percent; log price 2.047717 = 2.952086 + (−0.904370), residual 0.000000, dominant
+"earnings". The assertion on the residual caught it.
+
+The screens script's prior-period trailing twelve months added the wrong half-year:
+`ppttm` read FY2024 + H1FY2026 − H1FY2024 = 131,028 for revenue, where the twelve months
+to 2024-07-28 are FY2024 + H1FY2025 − H1FY2024 = 96,307. The cash conversion cycle row
+therefore read "revenue growth 83.4% vs 26.1%" where the filed figures give 71.6%. The
+row's status was unchanged and the string now reads 71.6%.
+
+The card generator's own first runs failed four times on the rebuild. The fiscal year that
+contains the latest quarter end has no annual fact filed by the as-of date, so the
+trailing-twelve-month helper was rewritten on the fiscal calendar the 10-K filings imply,
+with an open final year. `RevenueFromContractWithCustomerExcludingAssessedTax` and
+`PaymentsToAcquirePropertyPlantAndEquipment` carry no annual or half-year period in the
+NVIDIA facts, so the tags the screens script uses were adopted. The non-operating share
+was computed on net income where the reference computes it on pre-tax profit. The
+prior-year quarter of the base-rate series was read at the wrong index, which is a fiscal
+year end.
+
+`lens_data.py pit` has no split handling. It pairs each price with the cover-page share
+count known on that date and does not check that the two are on the same basis. A
+post-split price of 44.977 on 2023-10-02 paired with the pre-split count of 2,470,000,000
+gives a multiple of 10.76, where the same date on the pre-split basis gives 107.60, and
+both rows carry `status: ok`. The tool was not changed; the example writes its price path
+on the basis of the count known on each date and records the switch date, 2024-08-28, in
+the CSV.
+
+The first `git status` after the build showed a clean tree. The new example data was
+invisible because the `.gitignore` rule `data/` matches a directory of that name at any
+depth, `examples/data/` included. The rule is now anchored to the repository root as
+`/data/`; the two files already tracked under `examples/data/` are unaffected, and only
+the root `data/` directory is ignored.
+
+**Review findings, not test failures.** Three of the six scorecard dimensions are not
+scored. The moat anchor is a judgement whose evidence cell must name the mechanism and at
+least three years of pricing-power or stable-share evidence; ROIC durability needs a WACC
+that cannot be built; and capital allocation needs the return screens against that WACC
+plus seven promise screens whose inputs are not in the registry. No rating is therefore
+issued, and the company layer is a `gap`, not a rating of D. The capital-allocation
+aggregate read is withheld rather than issued from an incomplete count. The regime layer
+carries indicator statuses and no axis score, because `regime-context` has one indicator
+per axis. The catalyst scorecard scores timing certainty 1 and financial impact 3 and
+leaves three dimensions Unavailable, so its total of 4 is partial and the read is
+`watchlist only`. The binding constraint is the earnings-quality red flag, which bounds
+both the stance and the evidence, rather than a chain-constraint row.
+
+The band window is 750 sessions, the least the method allows, not the 1,250 it prefers:
+the illustrative path is 1,255 sessions, so a 1,250-observation window would leave six band
+points. The lower edge is pinned at 36.01 times for 431 observations, from 2024-12-26 to
+2026-08-27, and the diagnostics report it. The seed was selected from 240 candidate paths
+so that the path ends inside its band, so the exhibit is a chosen illustration and not a
+first draw.
+
+A first draft said the eight peers are on eight fiscal calendars; they are on six distinct
+fiscal year-end dates. Peer names are the registrant names as EDGAR records them, and each
+peer figure is the latest fiscal year its filer had filed on or before the as-of date. The
+breach count is 8 on the latest-period basis and 10 counting the two fiscal-year-only
+hits. DPO's threshold, "rising sharply", has no number in the reference; the example
+operationalises it as more than 15 percent year on year and says so in the row. The
+five-year financing section is 464 USD million more negative than the tagged financing
+lines; 19 of that is tagged as other financing activities and 445 has no tagged line, and
+it is carried as a use so that uses equal sources. Current equity securities at the dates
+without the tag are derived by the current-assets identity, and non-current investments
+are read through `OtherLongTermInvestments`. The latest filing of NVIDIA's annual
+`NetIncomeLoss` facts is the DEF 14A filed 2026-05-12, whose values equal the 10-K's.
+
+The registry declares the Treasury feeds Tier 1, while the tier table in
+`data-discipline.md` puts official rates data at Tier 2. The card follows the registry;
+the discrepancy is not resolved here. The Cboe envelope is not redistributed: its licence
+is recorded as "CBOE terms" and was not reviewed, and the VIX close is cited to the
+source.
+
+Reading the rendered Markdown exposed display defects, all fixed in the card and the
+model: yields printed at one decimal, ASCII hyphen-minus in table cells, `->` in a screen
+row, "88.9th percentile", thousands without separators in sentences, a sentence that
+repeated the Unavailable count, and a financing-residual sentence that mixed a negative
+amount with a positive one.
+
+**Not verified.** No second reader: the author, reviewer, reviser and publisher passes
+were run in sequence by the same agent. The scratch scripts are not committed, so the card
+cannot be regenerated from the repository; the tracked artifacts are the card, the band
+CSV, and 14 envelopes, and each envelope names a payload under `data/` that is gitignored,
+so a reader must re-fetch the URL and compare the `sha256`. The illustrative path is not a
+price record, and the band was not compared with a real PE history. The peer figures were
+not reconciled to the peers' Form 10-K documents; only the XBRL company facts were read.
+The notes behind the ten breach rows and the eight Unavailable screens were not read. The
+43 validator checks are structural and do not test a conclusion. The split defect in
+`lens_data.py pit` is recorded, not fixed. The HTML, the PDF, the two example checker
+rules, and the calibration rows are not built (M3-02 to M3-05). The valuation-read load
+miss recorded in round 2026-12-06d is still open.
+
 ### Round 2026-12-06e — the first live feed check and the CSV `as_of` defect
 
 **Goal.** Run the feed registry against the live hosts for the first time, record what

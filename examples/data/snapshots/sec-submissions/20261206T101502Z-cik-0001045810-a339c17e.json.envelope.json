@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "envelope": {
+    "feed_id": "sec-submissions",
+    "url": "https://data.sec.gov/submissions/CIK0001045810.json",
+    "fetched_at": "2026-12-06T10:15:02+00:00",
+    "as_of": null,
+    "error": null,
+    "missing": [],
+    "not_retrieved": [],
+    "pointer": null,
+    "periods": 1,
+    "source": {
+      "host": "data.sec.gov",
+      "dataset": "sec-submissions",
+      "tier": "Tier 1"
+    },
+    "sha256": "07b44b964886d995cee10bb2242af3b832bfba08baf9f2d39e787fd8d4939052",
+    "licence": "US government public record",
+    "snapshot": "data/snapshots/sec-submissions/20261206T101502Z-cik-0001045810-a339c17e.json",
+    "state": "ok",
+    "freshness": "Undated",
+    "retrieval": "network"
+  }
+}

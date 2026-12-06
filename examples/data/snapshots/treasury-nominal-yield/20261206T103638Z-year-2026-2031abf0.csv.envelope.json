@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "envelope": {
+    "feed_id": "treasury-nominal-yield",
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page=&_format=csv",
+    "fetched_at": "2026-12-06T10:36:38+00:00",
+    "as_of": "2026-12-03",
+    "error": null,
+    "missing": [],
+    "not_retrieved": [],
+    "pointer": null,
+    "periods": 231,
+    "source": {
+      "host": "home.treasury.gov",
+      "dataset": "treasury-nominal-yield",
+      "tier": "Tier 1"
+    },
+    "sha256": "05511e054e7953cd0dec90d113bc66b82119ebadfacb7746a80efe64b6993d7a",
+    "licence": "US government public record",
+    "snapshot": "data/snapshots/treasury-nominal-yield/20261206T103638Z-year-2026-2031abf0.csv",
+    "state": "ok",
+    "freshness": null,
+    "retrieval": "network"
+  }
+}

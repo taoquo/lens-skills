@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "envelope": {
+    "feed_id": "sec-companyfacts",
+    "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+    "fetched_at": "2026-12-06T10:15:00+00:00",
+    "as_of": "2026-08-21",
+    "error": null,
+    "missing": [],
+    "not_retrieved": [],
+    "pointer": null,
+    "periods": 176,
+    "source": {
+      "host": "data.sec.gov",
+      "dataset": "sec-companyfacts",
+      "tier": "Tier 1"
+    },
+    "sha256": "19ef503a5770f5660964b3c3aea6937579d9b359da344afe6a9adf59c63d26ff",
+    "licence": "US government public record",
+    "snapshot": "data/snapshots/sec-companyfacts/20261206T101500Z-cik-0001045810-a339c17e.json",
+    "state": "ok",
+    "freshness": null,
+    "retrieval": "network"
+  }
+}

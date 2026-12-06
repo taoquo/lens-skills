@@ -9,8 +9,9 @@ reports/
 tmp/
 research-log/
 
-# Fetched snapshots and feed health (local data, never committed)
-data/
+# Fetched snapshots and feed health (local data, never committed).
+# Anchored to the repository root: an unanchored `data/` also hides `examples/data/`.
+/data/
 
 # Build artifacts
 dist/

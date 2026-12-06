@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "envelope": {
+    "feed_id": "treasury-real-yield",
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2025&page=&_format=csv",
+    "fetched_at": "2026-12-06T10:36:34+00:00",
+    "as_of": "2025-12-31",
+    "error": null,
+    "missing": [],
+    "not_retrieved": [],
+    "pointer": null,
+    "periods": 249,
+    "source": {
+      "host": "home.treasury.gov",
+      "dataset": "treasury-real-yield",
+      "tier": "Tier 1"
+    },
+    "sha256": "d3d3131c41e1f93f4661d227ce7079049d51888b395aaff863b6ad8e08838b64",
+    "licence": "US government public record",
+    "snapshot": "data/snapshots/treasury-real-yield/20261206T103634Z-year-2025-0829f07c.csv",
+    "state": "ok",
+    "freshness": null,
+    "retrieval": "network"
+  }
+}
