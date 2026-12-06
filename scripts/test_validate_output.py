@@ -832,6 +832,63 @@ class ValuationTests(CheckCase):
         card["valuation"]["real_yield"]["currency"] = "EUR"
         self.assertFails("V4", card, text)
 
+    def substitute(self):
+        """The event fixture with T2 run on the nominal substitute."""
+        card, text = self.event()
+        card["valuation"]["tests"]["T2"]["status"] = "Substitute"
+        card["valuation"]["supports_action_stance"] = False
+        card["valuation"]["real_yield"]["basis"] = "nominal-substitute"
+        card["valuation"]["real_yield"]["inflation_basis"] = (
+            "Fixture basis: the same fictional expected-inflation measure in the yield and in the growth."
+        )
+        return card, text
+
+    def test_a_substitute_card_validates_against_the_state_card_schema(self):
+        card, _ = self.substitute()
+        self.assertEqual(mini_schema.validate(card, REPO.schema), [])
+
+    def test_v1_passes_for_a_substitute_t2(self):
+        card, text = self.substitute()
+        self.assertPasses("V1", card, text)
+
+    def test_v1_fails_for_a_substitute_status_outside_t2(self):
+        card, text = self.substitute()
+        card["valuation"]["tests"]["T1"]["status"] = "Substitute"
+        self.assertFails("V1", card, text)
+
+    def test_v2_passes_for_a_substitute_t2_that_supports_no_action_stance(self):
+        card, text = self.substitute()
+        self.assertPasses("V2", card, text)
+
+    def test_v2_fails_for_a_substitute_t2_that_supports_an_action_stance(self):
+        card, text = self.substitute()
+        card["valuation"]["supports_action_stance"] = True
+        self.assertFails("V2", card, text)
+
+    def test_v2_counts_a_substitute_t2_as_partial(self):
+        card, text = self.substitute()
+        card["label"]["conviction"] = "high"
+        self.assertFails("V2", card, text)
+
+    def test_v4_passes_for_a_substitute_t2(self):
+        card, text = self.substitute()
+        self.assertPasses("V4", card, text)
+
+    def test_v4_fails_for_a_substitute_t2_without_the_nominal_basis(self):
+        card, text = self.substitute()
+        del card["valuation"]["real_yield"]["basis"]
+        self.assertFails("V4", card, text)
+
+    def test_v4_fails_for_a_substitute_t2_without_an_inflation_basis(self):
+        card, text = self.substitute()
+        card["valuation"]["real_yield"]["inflation_basis"] = ""
+        self.assertFails("V4", card, text)
+
+    def test_v4_fails_for_a_full_t2_on_the_nominal_basis(self):
+        card, text = self.event()
+        card["valuation"]["real_yield"]["basis"] = "nominal-substitute"
+        self.assertFails("V4", card, text)
+
     def test_v5_passes_for_a_clean_cheap_read(self):
         card, text = self.full()
         card["valuation"]["level_wording"] = "cheap"

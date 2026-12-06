@@ -95,7 +95,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 | CC-10 | A probability is stated without a reference class | Replace the number with directional language; `conviction ≤ medium` |
 | CC-11 | Implied expectations are demanding or priced for perfection | Valuation cannot support `add-candidate`; state the assumption the price requires. See `implied-expectations.md` |
 | CC-12 | Two or fewer of the four valuation tests are Full | Two Full: valuation evidence `partial`. One or none: `not solvable`, evidence `gap`. Valuation cannot raise stance; name the tests that did not run |
-| CC-13 | The rate-adjusted test (T2) is `Partial` or `Missing` | Valuation evidence `partial` at best; every low-multiple statement is `history-relative only`; the valuation level cannot be the reason for `add-candidate` or `trim-review` |
+| CC-13 | The rate-adjusted test (T2) is `Partial`, `Substitute`, or `Missing` | Valuation evidence `partial` at best; every low-multiple statement is `history-relative only`; the valuation level cannot be the reason for `add-candidate` or `trim-review` |
 | CC-14 | A multiple sits on unverified, peak-cycle, or trough-cycle earnings | The word cheap is not used on unverified or peak-cycle earnings, and the word expensive is not used on unverified or trough-cycle earnings; valuation cannot raise stance |
 | CC-15 | Earnings quality shows four or more screen breaches | `stance ≤ hold` on fundamentals until the quality question is resolved. See `earnings-quality-screens.md` |
 | CC-16 | Earnings quality is suspect and implied expectations are demanding | `stance = avoid` |

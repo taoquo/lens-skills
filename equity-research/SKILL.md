@@ -80,7 +80,7 @@ Domain-specific gates. Do not give an action stance or a precise valuation-deriv
 - At least one primary source supports the core financial claim.
 - Valuation uses at least two relevant methods or explains why only one method is defensible.
 - A historical valuation band is a cross-check, not a standalone method: it does not satisfy the two-method gate and cannot support an action stance.
-- A valuation read with two or fewer full tests cannot be the reason for an action stance. When the rate-adjusted test is partial or missing, any low-multiple statement is qualified as history-relative only.
+- A valuation read with two or fewer full tests cannot be the reason for an action stance. When the rate-adjusted test is partial, substitute, or missing, any low-multiple statement is qualified as history-relative only.
 - The earnings-quality gate is symmetric: cheap is withheld on unverified or peak-cycle earnings, expensive on unverified or trough-cycle earnings; the permitted descriptions are a low multiple on unverified or peak-cycle earnings and a high multiple on unverified or trough-cycle earnings. A peak-cycle or trough-cycle read is bounded at `reasonable` on that side; an unverified one is `not solvable`.
 - The implied assumption behind the current price is stated with its discount-rate range, converted to an absolute quantity, and compared with the company own record.
 - The cash-conversion screens have been computed for any conclusion that rests on reported earnings, with the breach count stated.
@@ -106,7 +106,7 @@ Degrade conclusions as follows:
 | Latest filing/report cannot be verified | Do not call the analysis a latest-earnings review |
 | Only secondary financial data is available | Bound conviction at `medium` |
 | Only one valuation input is available | Give directional valuation only |
-| The 10-year real yield is unavailable, nominal, or in another currency | No rate-adjusted test; state the valuation read as history-relative only and bound conviction at `medium` |
+| No same-currency 10-year real yield | No rate-adjusted test, or the substitute where no real curve exists; history-relative only, conviction at most `medium` |
 | No peer set shares the company accounting basis or calendar | No cross-sectional claim; a company-specific and a sector-wide move cannot be separated |
 | The denominator is unverified, or at a cycle peak or trough with no mid-cycle estimate | Grade it `Unverified`; no TTM for T1-T3; valuation evidence `gap`; neither cheap nor expensive |
 | The implied assumption cannot be solved, or WACC is a pure guess | Use the `not solvable` read, give directional language, and do not state a fair value range |

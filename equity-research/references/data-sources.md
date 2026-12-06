@@ -2,12 +2,14 @@
 
 Use primary sources first. Use secondary platforms only to cross-check or fill gaps, and label them as secondary.
 
+A feed a script can fetch carries a `feed_id` from the registry in `../../references/market-data-feeds.md`. A feed that is `candidate`, `manual`, or `disabled` there is not a source until a health check or a person has confirmed it.
+
 ## US
 
 - SEC EDGAR: 10-K, 10-Q, 8-K, DEF 14A, S-1/S-3/S-8, Form 4.
 - Company IR: earnings releases, presentations, transcripts, supplemental metrics.
-- Exchanges and market data: NASDAQ, NYSE, Cboe, FINRA short interest.
-- Macro and rates: FRED, Federal Reserve, New York Fed, US Treasury.
+- Exchanges and market data: NASDAQ, NYSE, Cboe (`cboe-vix-history` for the VIX history file), FINRA short interest.
+- Macro and rates: FRED (`fred-series`), Federal Reserve, New York Fed, US Treasury (`treasury-real-yield`, `treasury-nominal-yield`).
 - Capital allocation: DEF 14A for incentive-plan metrics and insider holdings, Form 4 for insider net activity, and the Issuer Purchases of Equity Securities table in 10-Q and 10-K for monthly repurchase price and volume.
 - Secondary checks: Yahoo Finance, Koyfin, TIKR, Macrotrends, Finviz, analyst consensus sources.
 
@@ -16,7 +18,7 @@ Use primary sources first. Use secondary platforms only to cross-check or fill g
 - HKEXnews / Disclosure of Interests: announcements, annual/interim reports, circulars, shareholding disclosures.
 - Company IR: presentations, results announcements, conference calls.
 - Stock Connect: southbound flows and eligible-stock data from HKEX or exchange data vendors.
-- Market/rates: HKMA, HIBOR fixings, USDHKD, sector index data.
+- Market/rates: HKMA (`hkma-api`), HIBOR fixings, USDHKD, sector index data.
 - Capital allocation: HKEX daily Report on Share Buy-backs for repurchase price and volume, Disclosure of Interests for holder and pledge changes, and the annual report remuneration note, which is the coarsest of the three markets.
 - Secondary checks: AAStocks, ETNet, TradingView, company filings mirrored by financial platforms.
 
@@ -40,30 +42,31 @@ it. Start here, then open the filing to confirm the tag means what its name sugg
 
 | Field | Primary source | Tag or form |
 |---|---|---|
-| Revenue | SEC XBRL `companyfacts` | `RevenueFromContractWithCustomerExcludingAssessedTax`, or `Revenues` for older filers |
-| Net income (total) | SEC XBRL | `NetIncomeLoss`. Includes minorities; not the PE denominator |
-| Net income attributable to parent | SEC XBRL | `NetIncomeLoss` minus `NetIncomeLossAttributableToNoncontrollingInterest`, or the income-statement line "Net income attributable to [company]". `NetIncomeLossAvailableToCommonStockholdersBasic` is after preferred dividends, so it is not the same line |
-| Diluted EPS | SEC XBRL | `EarningsPerShareDiluted` |
-| Diluted shares | SEC XBRL | `WeightedAverageNumberOfDilutedSharesOutstanding` |
-| Operating cash flow | SEC XBRL | `NetCashProvidedByUsedInOperatingActivities` |
-| Capex | SEC XBRL | `PaymentsToAcquirePropertyPlantAndEquipment` |
-| Stock-based compensation | SEC XBRL | `ShareBasedCompensation`. Check the cash-flow statement when the tag is absent |
-| D&A | SEC XBRL | `DepreciationDepletionAndAmortization` |
-| R&D expense | SEC XBRL | `ResearchAndDevelopmentExpense` |
-| Goodwill and intangibles | SEC XBRL | `Goodwill`, `FiniteLivedIntangibleAssetsNet`, `IndefiniteLivedIntangibleAssetsExcludingGoodwill` |
-| Debt and leases | SEC XBRL | `LongTermDebtNoncurrent`, `LongTermDebtCurrent`, `OperatingLeaseLiability`, `FinanceLeaseLiability` |
-| Cash | SEC XBRL | `CashAndCashEquivalentsAtCarryingValue`, `ShortTermInvestments` |
-| Equity | SEC XBRL | `StockholdersEquity` |
-| Latest quarter before the 10-Q | Form 8-K, Item 2.02, Exhibit 99.1 | Earnings release. Tier 1 issuer record, but not yet XBRL-tagged |
-| Segment data | 10-K/10-Q notes, or the XBRL segment axis | The segment note is the record; segment tags are inconsistent across filers |
+| Revenue | SEC XBRL `sec-companyfacts` | `RevenueFromContractWithCustomerExcludingAssessedTax`, or `Revenues` for older filers |
+| Net income (total) | SEC XBRL `sec-companyfacts` | `ProfitLoss`. Includes minorities; not the PE denominator |
+| Net income attributable to parent | SEC XBRL `sec-companyfacts` | `NetIncomeLoss`, the PE denominator. A filer that tags the total and the minority share without `NetIncomeLoss` leaves the parent figure as `ProfitLoss` minus `NetIncomeLossAttributableToNoncontrollingInterest`. `NetIncomeLossAvailableToCommonStockholdersBasic` is after preferred dividends, so it is not the same line |
+| Diluted EPS | SEC XBRL `sec-companyfacts` | `EarningsPerShareDiluted` |
+| Diluted shares | SEC XBRL `sec-companyfacts` | `WeightedAverageNumberOfDilutedSharesOutstanding`. A period weighted average: the EPS denominator, never the market-cap share count |
+| Shares outstanding | SEC XBRL `sec-companyfacts` | `dei:EntityCommonStockSharesOutstanding`. The cover-page count of each filing, a point-in-time number: the market-cap share count |
+| Operating cash flow | SEC XBRL `sec-companyfacts` | `NetCashProvidedByUsedInOperatingActivities` |
+| Capex | SEC XBRL `sec-companyfacts` | `PaymentsToAcquirePropertyPlantAndEquipment` |
+| Stock-based compensation | SEC XBRL `sec-companyfacts` | `ShareBasedCompensation`. Check the cash-flow statement when the tag is absent |
+| D&A | SEC XBRL `sec-companyfacts` | `DepreciationDepletionAndAmortization` |
+| R&D expense | SEC XBRL `sec-companyfacts` | `ResearchAndDevelopmentExpense` |
+| Goodwill and intangibles | SEC XBRL `sec-companyfacts` | `Goodwill`, `FiniteLivedIntangibleAssetsNet`, `IndefiniteLivedIntangibleAssetsExcludingGoodwill` |
+| Debt and leases | SEC XBRL `sec-companyfacts` | `LongTermDebtNoncurrent`, `LongTermDebtCurrent`, `OperatingLeaseLiability`, `FinanceLeaseLiability` |
+| Cash | SEC XBRL `sec-companyfacts` | `CashAndCashEquivalentsAtCarryingValue`, `ShortTermInvestments` |
+| Equity | SEC XBRL `sec-companyfacts` | `StockholdersEquity` |
+| Latest quarter before the 10-Q | Form 8-K, Item 2.02, Exhibit 99.1, located through `sec-submissions` | Earnings release. Tier 1 issuer record, but not yet XBRL-tagged |
+| Segment data | 10-K/10-Q notes, or the XBRL segment axis in `sec-companyfacts` | The segment note is the record; segment tags are inconsistent across filers |
 
 Endpoints (all need a descriptive `User-Agent` header, and stay inside the published rate
 limits):
 
 ```text
-https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json
-https://data.sec.gov/api/xbrl/companyconcept/CIK##########/us-gaap/<Tag>.json
-https://data.sec.gov/api/xbrl/frames/us-gaap/<Tag>/USD/CY2025Q3.json
+sec-companyfacts    https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json
+sec-companyconcept  https://data.sec.gov/api/xbrl/companyconcept/CIK##########/us-gaap/<Tag>.json
+sec-frames          https://data.sec.gov/api/xbrl/frames/us-gaap/<Tag>/USD/CY2025Q3.json
 ```
 
 Rules for using them:
@@ -75,8 +78,9 @@ Rules for using them:
 - A missing tag is a filing-reading task, not a zero. Filers rename tags, use extension tags,
   and report some items only in the notes. Search the filing text before concluding the item
   does not exist.
-- `NetIncomeLoss` is not attributable profit. Using it as the PE denominator overstates
-  earnings for any company with minority interests.
+- `NetIncomeLoss` is attributable to parent and `ProfitLoss` includes minorities. A filer with
+  minority interests usually reports both; the PE denominator is the parent figure, and one
+  series must not mix the two tags.
 - `frames` gives one period across companies and is the right tool for a peer set. It is also
   restated in place: a frame pulled today reflects later filings, so it is not a point-in-time
   series.
@@ -97,19 +101,25 @@ Rules for using them:
 
 - CNINFO and HKEXnews publish PDFs, not a stable structured API. Extract the figures, record
   the page or note number, and do not present a vendor's normalized figure as the filing's.
+- The registry carries `hkex-buyback` for the HKEX daily report. Every other field in this
+  table is read from the filing itself, and `cninfo-announcements` stays `disabled` until its
+  licence for automated access is established.
 - Chinese filings state the accounting standard (CAS) and any CAS–IFRS difference. Do not
   compare a CAS net profit with an IFRS peer without saying so.
 
 ### Rates And The Market Input
 
-| Field | Primary source |
-|---|---|
-| US real 10-year yield | US Treasury real yield curve (daily par real yields) |
-| US nominal 10-year and breakeven | US Treasury nominal curve and the TIPS breakeven series |
-| UK real yield | Bank of England real yield curve (index-linked gilts) |
-| Euro real yield | Bundesbank / ECB real-yield series for the relevant maturity |
-| Japan real yield | Ministry of Finance JGBi real yield |
-| Index PE and earnings yield | Index provider factsheet or the index owner's published methodology; a vendor screen is Tier 3 |
+| Field | Primary source | Registry feed |
+|---|---|---|
+| US real 10-year yield | US Treasury real yield curve (daily par real yields) | `treasury-real-yield` |
+| US nominal 10-year and breakeven | US Treasury nominal curve and the TIPS breakeven series | `treasury-nominal-yield`; `fred-series` candidate `T10YIE` |
+| UK real yield | Bank of England real yield curve (index-linked gilts) | none |
+| Euro real yield | Bundesbank / ECB real-yield series for the relevant maturity | none |
+| Japan real yield | Ministry of Finance JGBi real yield | none |
+| Index PE and earnings yield | Index provider factsheet or the index owner's published methodology; a vendor screen is Tier 3 | none |
+
+A `candidate` feed is unchecked. Until its registry row is `verified`, read the figure from
+the named publisher and record the locator.
 
 ## Source Discipline
 

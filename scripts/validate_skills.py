@@ -13,6 +13,8 @@ Checks, per skill directory discovered under the repository root:
   - references/state-card.schema.json is valid JSON, its required names are properties,
     every schema node is typed, enumerated, or a local $ref, and scripts/mini_schema.py
     accepts it
+  - scripts/feeds.json and the registry tables in references/market-data-feeds.md list the
+    same feeds with the same fields
   - a SKILL.md body over 16 KiB is warned about, not failed: orchestration belongs
     in SKILL.md and step-by-step detail belongs in references/
 
@@ -60,6 +62,11 @@ VERSION_PATH = ROOT / "VERSION"
 CHANGELOG_PATH = ROOT / "CHANGELOG.md"
 EXAMPLES_DIR = ROOT / "examples"
 STATE_CARD_SCHEMA = ROOT / "references" / "state-card.schema.json"
+FEEDS_REGISTRY = ROOT / "scripts" / "feeds.json"
+FEEDS_CATALOGUE = ROOT / "references" / "market-data-feeds.md"
+FEED_TIERS = {"Tier 1", "Tier 2", "Tier 3"}
+FEED_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9.*-]*)`\s*\|(.+)\|\s*$", re.M)
+FEED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SCHEMA_TYPES = {"object", "array", "string", "integer", "number", "boolean", "null"}
 SCHEMA_REF_RE = re.compile(r"^#/\$defs/[A-Za-z0-9_]+$")
 OUTPUT_TEMPLATE_RE = re.compile(
@@ -293,6 +300,109 @@ def check_state_card_schema(errors: list[str], path: Path | None = None) -> None
         errors.append(f"{label}: mini_schema cannot read the schema: {exc}")
 
 
+def parse_feed_rows(text: str, width: int) -> dict[str, list[str | None]]:
+    """The registry rows of the feed catalogue, keyed by feed id.
+
+    A row is a table line whose first cell is a backticked id and that carries `width`
+    further cells, so the column table and the trap tables are not read as feeds.
+    """
+    rows: dict[str, list[str | None]] = {}
+    for match in FEED_ROW_RE.finditer(text):
+        cells = [cell.strip() for cell in match.group(2).split("|")]
+        if len(cells) != width:
+            continue
+        rows[match.group(1)] = [None if cell == "—" else cell for cell in cells]
+    return rows
+
+
+def check_feed_registry_parity(
+    errors: list[str],
+    registry_path: Path | None = None,
+    catalogue_path: Path | None = None,
+) -> None:
+    """scripts/feeds.json and the registry tables in the catalogue must agree.
+
+    The catalogue is what an agent reads and the JSON is what a script reads. A row in one
+    and not the other is a feed that will be cited by a name no tool knows, or fetched by a
+    name no document describes.
+    """
+    registry_path = FEEDS_REGISTRY if registry_path is None else registry_path
+    catalogue_path = FEEDS_CATALOGUE if catalogue_path is None else catalogue_path
+    if not registry_path.is_file():
+        errors.append("scripts/feeds.json is missing")
+        return
+    if not catalogue_path.is_file():
+        errors.append("references/market-data-feeds.md is missing")
+        return
+    try:
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        errors.append(f"scripts/feeds.json is not valid JSON: {exc}")
+        return
+    if not isinstance(registry, dict):
+        errors.append("scripts/feeds.json must be a JSON object")
+        return
+    columns = registry.get("columns")
+    feeds = registry.get("feeds")
+    if not isinstance(columns, list) or not isinstance(feeds, list) or not columns:
+        errors.append("scripts/feeds.json must carry a columns list and a feeds list")
+        return
+    markets = set(registry.get("markets") or [])
+    auth_values = set(registry.get("auth_values") or [])
+    status_values = set(registry.get("status_values") or [])
+
+    documented = parse_feed_rows(catalogue_path.read_text(encoding="utf-8"), len(columns) - 1)
+
+    seen: set[str] = set()
+    for index, feed in enumerate(feeds):
+        if not isinstance(feed, dict):
+            errors.append(f"scripts/feeds.json feeds[{index}] is not an object")
+            continue
+        feed_id = feed.get("feed_id")
+        if not isinstance(feed_id, str) or not feed_id:
+            errors.append(f"scripts/feeds.json feeds[{index}] has no feed_id")
+            continue
+        where = f"feed {feed_id}"
+        if feed_id in seen:
+            errors.append(f"{where} is listed twice in scripts/feeds.json")
+        seen.add(feed_id)
+        missing = [name for name in columns if name not in feed]
+        if missing:
+            errors.append(f"{where} is missing {', '.join(missing)}")
+            continue
+        if feed["market"] not in markets:
+            errors.append(f"{where}: market {feed['market']!r} is not a declared market")
+        if feed["tier"] not in FEED_TIERS:
+            errors.append(f"{where}: tier {feed['tier']!r} is not Tier 1, Tier 2, or Tier 3")
+        if feed["auth"] not in auth_values:
+            errors.append(f"{where}: auth {feed['auth']!r} is not a declared auth value")
+        if feed["status"] not in status_values:
+            errors.append(f"{where}: status {feed['status']!r} is not a declared status")
+        last_checked = feed["last_checked"]
+        if last_checked is not None and not (
+            isinstance(last_checked, str) and FEED_DATE_RE.match(last_checked)
+        ):
+            errors.append(f"{where}: last_checked {last_checked!r} is not a date or null")
+        if feed["status"] == "verified" and last_checked is None:
+            errors.append(f"{where} is verified but carries no last_checked date")
+
+        row = documented.get(feed_id)
+        if row is None:
+            errors.append(f"{where} is in scripts/feeds.json but not in the registry tables")
+            continue
+        for name, cell in zip(columns[1:], row):
+            value = feed[name]
+            expected = None if value is None else str(value)
+            if cell != expected:
+                errors.append(
+                    f"{where}: {name} is {cell!r} in the catalogue "
+                    f"and {expected!r} in scripts/feeds.json"
+                )
+
+    for feed_id in sorted(set(documented) - seen):
+        errors.append(f"feed {feed_id} is in the registry tables but not in scripts/feeds.json")
+
+
 def check_output_blocks(skill: str, text: str, errors: list[str]) -> None:
     match = OUTPUT_TEMPLATE_RE.search(text)
     if not match:
@@ -473,6 +583,7 @@ def main() -> int:
 
     check_shared_reference_use(routed_shared, errors)
     check_state_card_schema(errors)
+    check_feed_registry_parity(errors)
     check_examples(skills, errors)
 
     for warning in warnings:

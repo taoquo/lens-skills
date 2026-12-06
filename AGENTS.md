@@ -185,7 +185,7 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
    spaced or hyphenated variants of the stance values are drift. The round log may quote a
    past spelling it corrected.
 5. **Label grammar** — a backticked token that is a case or separator variant of a current
-   label value is drift. The four-test statuses `Full` / `Partial` / `Missing` are reserved
+   label value is drift. The four-test statuses `Full` / `Partial` / `Substitute` / `Missing` are reserved
    tokens, not labels.
 6. **Invented label** — a backticked hyphenated token that ends in `review`, `watch`,
    `candidate`, `gap`, or `setup` must be a label value, a domain read, a retired label, or
@@ -275,7 +275,7 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   check `Cross-check` column.
 - **Valuation level is a four-test read, and a band is only its first test.** A high-or-low
   question runs T1 own history, T2 rate-adjusted earnings yield, T3 implied requirement, and
-  T4 cross-section; each test is `Full`, `Partial`, or `Missing`, and the aggregate takes the
+  T4 cross-section; each test is `Full`, `Partial`, `Substitute` (T2 only), or `Missing`, and the aggregate takes the
   most conservative available test rather than an average. The method lives in
   `equity-research/references/valuation-framework.md`, not in a new skill or a top-level shared
   file. A partial or missing T2 makes the read history-relative only, and the earnings-quality

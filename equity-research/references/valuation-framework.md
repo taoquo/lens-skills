@@ -174,7 +174,7 @@ rows, and only then state one read. The tests are never averaged.
 | Test | Question | Inputs | If the input is missing |
 |---|---|---|---|
 | T1 Own history | Where does the multiple sit in the company own trailing distribution? | Dated PE or EV/EBITDA series, 750+ observations, prefer 1,250 or a full cycle | Run `Historical Valuation Band`; if the band is not usable, mark T1 `Missing` |
-| T2 Rate-adjusted | Does the earnings yield clear the real risk-free alternative? | Earnings yield series and a real 10-year government yield in the same currency | Compute the level if possible and mark T2 `Partial`, unless the denominator is `Unverified`; the read becomes history-relative only |
+| T2 Rate-adjusted | Does the earnings yield clear the real risk-free alternative? | Earnings yield series and a real 10-year government yield in the same currency | Compute the level if possible and mark T2 `Partial`, unless the denominator is `Unverified`; the read becomes history-relative only. Where no real curve exists, the nominal substitute below gives `Substitute` |
 | T3 Implied requirement | How much growth or return does the price require, against the company own record? | Reverse DCF or the business-type implied variable, a WACC range, a terminal assumption | No `undemanding` or `priced for perfection`; the test is `Missing` |
 | T4 Cross-sectional | Is the multiple low against comparable companies and the market? | Peer set of five or more names on the same accounting basis and calendar; market median | No cross-sectional claim; never substitute a sector ETF or index multiple |
 
@@ -182,6 +182,9 @@ Status words are fixed: `Full` when the test runs on a complete series, `Partial
 test runs on a level without its distribution (for T2, when the growth input for the required
 spread is missing), and `Missing` when the test cannot run. A current multiple with no usable
 band is T1 `Missing`, not `Partial`.
+`Substitute` is a fourth word, on T2 only, for a market with no real-rate curve: the test ran
+on the nominal substitute defined below. It counts as `Partial` in every rule that names a
+status, and a valuation read that carries it may not justify an action stance.
 A verdict is `below`, `in line`, or `above` that test's own reference. Do not use cheap or
 expensive as a test verdict; those are aggregate reads, and they come last. A `Missing` test
 has no verdict: write `not run`.
@@ -218,7 +221,8 @@ Rules:
 - Use a real yield from the same currency: TIPS, index-linked gilt, real Bund/OAT, or JGBi.
   If only a nominal yield is available, subtract a breakeven inflation rate of the same
   maturity and state both inputs. A nominal yield minus a spot CPI print is not a real yield;
-  mark T2 `Missing` rather than compute it.
+  mark T2 `Missing` rather than compute it. Where the market has no real curve and no
+  breakeven series, use the nominal substitute below instead of `Missing`.
 - Use normalized earnings for the earnings yield, per `references/earnings-normalization.md`.
   State which base was used; a spread on peak earnings is as misleading as the PE.
 - Compute the spread percentile over the same trailing window as T1, with at least 250 joined
@@ -269,6 +273,37 @@ shortfall (pp)       = spread - required spread
   implied ERP — is defined in
   `../../market-regime-monitor/references/indicator-definitions.md`. Use the same series for
   T2 and for the regime layer, or the two layers will disagree about the price of risk.
+
+#### The Nominal Substitute
+
+Hong Kong and the A-share market publish no real-rate government curve and no breakeven
+series from which one could be built. There T2 runs on nominal inputs and its status is
+`Substitute`. The availability matrix in `../../references/market-data-feeds.md` fixes
+which markets these are, before the run.
+
+```text
+substitute spread (pp) = nominal earnings yield - nominal 10-year government yield
+required spread (pp)   = relevered beta * ERP - expected nominal growth in earnings per share
+shortfall (pp)         = substitute spread - required spread
+```
+
+- The yield is the same-currency nominal government yield: the Exchange Fund Note yield for
+  HKD, the China government bond yield for CNY. HIBOR is a market rate, not a government
+  curve, and does not stand in for one.
+- The inflation basis must match on both sides. The expected inflation inside the nominal
+  yield and the expected inflation inside the nominal growth are the same measure over the
+  same horizon. A nominal yield against real growth, or two inflation expectations from
+  different sources, makes the subtraction meaningless and the status `Missing`.
+- `Substitute` counts as `Partial` in every rule that names a status: the aggregate read,
+  CC-13, and the output. The read is `history-relative only`. It can support `hold`, but it
+  cannot by itself raise the stance; a stance above `hold` that rests on valuation names
+  the other layer that carries it.
+- Everything else is unchanged: the earnings base is normalized, the percentile needs 250
+  joined observations, the level and the percentile are separate lines, and the
+  earnings-quality gate applies.
+- The substitute is not the Fed-model shortcut. The shortcut compares the earnings yield
+  with the nominal yield and stops. The substitute also subtracts the nominal growth the
+  earnings base already provides and compares the result with the risk premium.
 
 ### T3 Implied Requirement
 
@@ -346,7 +381,8 @@ recurring one-offs, with the breach count stated.
 
 ### Aggregate Read
 
-Count the tests marked `Full`. `Partial` and `Missing` both reduce what the output may claim.
+Count the tests marked `Full`. `Partial`, `Substitute`, and `Missing` all reduce what the output
+may claim; `Substitute` counts as `Partial`.
 
 | Full tests | What the output may state | Conviction bound |
 |---:|---|---|
@@ -357,9 +393,9 @@ Count the tests marked `Full`. `Partial` and `Missing` both reduce what the outp
 
 - When the tests disagree, report all four rows and take the most conservative available
   test as the binding one. Do not average them and do not pick the middle.
-- When T2 is `Partial` or `Missing`, the read is `history-relative only`. The output may say
-  the multiple is below its own history; it may not say the valuation is cheap without that
-  qualification.
+- When T2 is `Partial`, `Substitute`, or `Missing`, the read is `history-relative only`. The
+  output may say the multiple is below its own history; it may not say the valuation is cheap
+  without that qualification.
 - When the gate withholds a word, the read is bounded at `reasonable` on that side, and the
   gate is named as the binding constraint. With an `Unverified` denominator the read is
   `not solvable` and valuation evidence is `gap`.
@@ -369,7 +405,7 @@ Count the tests marked `Full`. `Partial` and `Missing` both reduce what the outp
 | Test or gate | Breaks when | Required handling |
 |---|---|---|
 | T1 | Structural break, peak or collapsed denominator, or history shorter than 750 observations | Use the post-break window, or mark T1 `Missing` and state why |
-| T2 | Negative earnings; nominal-only yield; currency mismatch; a rate regime shift inside the window | `Partial` level only, or `Missing`; state the regime shift so the distribution is not read across it |
+| T2 | Negative earnings; a nominal-only yield where a real curve exists; currency mismatch; a rate regime shift inside the window | `Partial` level only, `Substitute` where the nominal substitute applies, or `Missing`; state the regime shift so the distribution is not read across it |
 | T2 | ERP unstated, or T2 and WACC use different ERP families | Name one ERP family and use it in both; otherwise the test is a level only and the shortfall is not reported |
 | T3 | WACC is a guess; two variables are solved at once; the business model does not fit the method | Build the rate per `../../references/cost-of-capital.md`; switch to the business-type variable; otherwise T3 is `Missing` and the aggregate read is `not solvable` |
 | Denominator | Bridge cannot be built, or the base is at a cycle peak or trough with no mid-cycle estimate | Grade `Unverified`; no cheap or expensive read; T1-T3 do not use TTM; valuation evidence `gap`; the read is `not solvable` |
@@ -382,7 +418,7 @@ Count the tests marked `Full`. `Partial` and `Missing` both reduce what the outp
 When a user asks whether the valuation is high or low, state:
 
 - The four-row table: test, reference, current value, verdict (`below` / `in line` / `above`),
-  and status (`Full` / `Partial` / `Missing`).
+  and status (`Full` / `Partial` / `Substitute` / `Missing`).
 - The aggregate read from the five, the binding test, the number of full tests, and the
   conviction bound.
 - The earnings base: the reported-to-normalized bridge in summary, the denominator grade, and
@@ -390,7 +426,7 @@ When a user asks whether the valuation is high or low, state:
 - The discount rate: the low/base/high WACC, the ERP family and date, and the solved value
   across the range. If the rate was guessed, T3 is `Missing` and the read is `not solvable`.
 - The earnings-quality gate result with the breach count.
-- The named inputs that would move a `Partial` or `Missing` test to `Full`: the exact series
+- The named inputs that would move a `Partial`, `Substitute`, or `Missing` test to `Full`: the exact series
   and window, not "more data".
 
 A worked arithmetic check for T2:

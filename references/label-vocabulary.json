@@ -169,6 +169,7 @@
     "rebalance-watch",
     "Full",
     "Partial",
-    "Missing"
+    "Missing",
+    "Substitute"
   ]
 }

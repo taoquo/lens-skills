@@ -145,7 +145,8 @@ Valuation
 ---------
 * The V group runs only when the card carries a `valuation` object; a card without one
   passes V1-V8 because there is nothing to read.
-* V1: each test status is `Full`, `Partial`, or `Missing`.
+* V1: each test status is `Full`, `Partial`, or `Missing`. `Substitute` is a fourth status
+  on T2 only, for a market with no real-rate curve; it counts as `Partial` in every rule.
 * V2: four Full tests allow any aggregate read except `not solvable`; three allow any read
   and bound conviction at `medium`; two require `valuation.evidence` `partial` and
   `supports_action_stance` false; one or none require `aggregate_read` `not solvable`
@@ -153,10 +154,14 @@ Valuation
   `valuation.evidence` `gap`, which is the effect the domain-read table gives that read.
   The four-Full exclusion follows the failure boundaries of the valuation framework: a
   read is `not solvable` when T3 cannot be built or the denominator is `Unverified`, and
-  in both cases the test that failed is not `Full`.
+  in both cases the test that failed is not `Full`. A T2 `Substitute` requires
+  `supports_action_stance` false, whatever the Full count: a substitute can support `hold`
+  but cannot raise the stance on its own.
 * V3: T3 not `Missing` requires a `valuation.wacc` object.
 * V4: T2 `Full` requires `valuation.real_yield` with the same `currency` as
-  `valuation.currency`, at least 250 observations, and a non-empty `g_basis`.
+  `valuation.currency`, a `basis` of `real`, at least 250 observations, and a non-empty
+  `g_basis`. T2 `Substitute` requires the same object with `basis`
+  `nominal-substitute` and a non-empty `inflation_basis`.
 * V5: `level_wording` `cheap` requires a denominator grade of `Clean` or `Watch`, a
   `cycle_position` other than `peak`, and a `quality_read` other than
   `Suspected quality problem` or `Quality failure`; `expensive` requires a grade of
@@ -1480,7 +1485,8 @@ def check_v1(ctx: Context) -> List[str]:
     tests = _dict(valuation.get("tests"))
     for name in sorted(tests):
         status = _dict(tests[name]).get("status")
-        if status not in TEST_STATUSES:
+        allowed = TEST_STATUSES + ("Substitute",) if name == "T2" else TEST_STATUSES
+        if status not in allowed:
             problems.append("valuation.tests." + name + ".status " + repr(status) + " is not a test status")
     return problems
 
@@ -1497,6 +1503,9 @@ def check_v2(ctx: Context) -> List[str]:
 
     if aggregate not in AGGREGATE_READS:
         problems.append("valuation.aggregate_read " + repr(aggregate) + " is not one of the five reads")
+
+    if _test_status(valuation, "T2") == "Substitute" and valuation.get("supports_action_stance") is not False:
+        problems.append("a Substitute T2 cannot justify an action stance, so supports_action_stance must be false")
 
     if aggregate == "not solvable" and evidence != "gap":
         problems.append(
@@ -1545,13 +1554,14 @@ def check_v4(ctx: Context) -> List[str]:
     valuation = _valuation(ctx.card)
     if valuation is None:
         return []
-    if _test_status(valuation, "T2") != "Full":
+    status = _test_status(valuation, "T2")
+    if status not in ("Full", "Substitute"):
         return []
     if _carried_valuation(ctx.card):
         return []
     real_yield = valuation.get("real_yield")
     if not isinstance(real_yield, dict):
-        return ["T2 is Full, so valuation.real_yield must be an object"]
+        return ["T2 is " + status + ", so valuation.real_yield must be an object"]
     problems: List[str] = []
     if real_yield.get("currency") != valuation.get("currency"):
         problems.append(
@@ -1560,6 +1570,15 @@ def check_v4(ctx: Context) -> List[str]:
             + " is not the valuation currency "
             + repr(valuation.get("currency"))
         )
+    basis = real_yield.get("basis", "real")
+    if status == "Substitute":
+        if basis != "nominal-substitute":
+            problems.append("T2 is Substitute, so valuation.real_yield.basis must be nominal-substitute")
+        if not _non_empty_text(real_yield.get("inflation_basis")):
+            problems.append("a Substitute T2 needs inflation_basis, the expected inflation shared by the yield and the growth")
+        return problems
+    if basis != "real":
+        problems.append("T2 is Full, so valuation.real_yield.basis must be real")
     observations = real_yield.get("observations")
     if isinstance(observations, bool) or not isinstance(observations, int) or observations < 250:
         problems.append("the real-yield series has " + repr(observations) + " observations, T2 Full needs at least 250")

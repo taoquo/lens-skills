@@ -103,7 +103,7 @@
       "additionalProperties": false,
       "required": ["status"],
       "properties": {
-        "status": {"enum": ["Full", "Partial", "Missing"]},
+        "status": {"enum": ["Full", "Partial", "Missing", "Substitute"]},
         "verdict": {"type": ["string", "null"]},
         "reason": {"type": ["string", "null"]},
         "source_ids": {"type": "array", "items": {"type": "string", "pattern": "^S\\d+$"}}
@@ -175,6 +175,8 @@
         "currency": {"type": "string", "minLength": 1},
         "observations": {"type": "integer", "minimum": 0},
         "g_basis": {"type": ["string", "null"]},
+        "basis": {"enum": ["real", "nominal-substitute"]},
+        "inflation_basis": {"type": ["string", "null"]},
         "source_ids": {"type": "array", "items": {"type": "string", "pattern": "^S\\d+$"}}
       }
     },

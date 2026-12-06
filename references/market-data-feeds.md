@@ -1,9 +1,9 @@
 # Market Data Feeds
 
-A feed is a record of what a vendor saw, not the market itself. This file catalogues the
-public endpoints lens agents reach for, the traps that turn a mirror into a false record,
-and the point-in-time rules a historical series must satisfy before it carries a
-valuation conclusion.
+A feed is a record of what a source published, not the market itself. This file is the
+registry of the endpoints lens agents may reach for, the traps that turn a mirror into a
+false record, and the point-in-time rules a historical series must satisfy before it
+carries a valuation conclusion.
 
 It adds no new tier. The tier definitions and silent-failure checks stay in
 `data-discipline.md`; the payload envelope and the three response states are defined here.
@@ -12,9 +12,10 @@ It adds no new tier. The tier definitions and silent-failure checks stay in
 
 | Class | Examples | Tier | Use |
 |---|---|---|---|
+| Documented public API | SEC XBRL, Treasury yield curves, FRED, HKMA, CBOE | Tier 1 or Tier 2 | A decisive claim, when dated; the contract is published, so a change to a field is a versioned event |
 | Official record | Exchange close file, SEC EDGAR, HKEXnews, CNINFO, SSE and SZSE announcements, central-bank and statistics-bureau releases | Tier 1 or Tier 2 | A decisive claim, when dated |
 | Official market data | Exchange index series, official rate and FX fixing | Tier 2 | Prices, market structure, rate inputs |
-| Vendor mirror | Tencent, Eastmoney, Sina, Yahoo, AAStocks, broker portals | Tier 3 | Discovery, context, a second-source check on an official record |
+| Undocumented vendor endpoint | Tencent, Eastmoney, Sina, Yahoo, AAStocks, broker portals | Tier 3 | Discovery, context, a second-source check on an official record |
 | Aggregator render | A finance site or app that re-renders a vendor or official file | Tier 3 | Never sole support; count it as the same source as its upstream |
 
 Rules:
@@ -24,32 +25,121 @@ Rules:
 - Two vendors serving one upstream are one source, not two.
 - A vendor feed can locate a decisive record; the citation goes to the record itself, not to
   the vendor page that displayed it.
-- An endpoint listed here is a set of observations. None of these hosts publishes a stable
-  contract, and any field can move without notice.
+- A documented public API is a contract: its fields, units, and rate limit are published. An
+  undocumented vendor endpoint is a set of observations; none of those hosts publishes a
+  stable contract, and any field can move without notice.
 
-## Endpoint Catalogue
+## Registry
 
-Public, keyless, and undocumented. The hosts are the ones a sibling project's data tooling
-already exercises; each row records what was seen, not what the provider promises.
+`scripts/feeds.json` is the machine-readable twin of the tables below, and
+`scripts/validate_skills.py` fails when the two disagree. One row is one feed.
 
-| Endpoint | Coverage | Carries | Use in lens | Last checked |
+| Column | Meaning |
+|---|---|
+| `feed_id` | The stable id a script, a source pool entry, and a citation use |
+| Market | `us`, `hk`, `a-share`, `global-macro`, or `all` |
+| Endpoint | The URL pattern or host. A pattern is not a promise, and a path marked "not verified" has not been called |
+| Carries | What the payload holds |
+| Tier | `Tier 1`, `Tier 2`, or `Tier 3` |
+| Auth | `none`, `user-agent-contact`, or `api-key-env` |
+| Rate limit | The published limit, or `unknown` |
+| Licence | The terms the payload is used under |
+| Traps | The named traps from `Known Traps`, and the feed's own |
+| Last checked | The date a health check last succeeded. `—` means never |
+| Status | `candidate`, `verified`, `unstable`, `manual`, or `disabled` |
+
+Status rules:
+
+- `candidate` is listed and unchecked. Nothing in this file asserts that a candidate
+  endpoint answers.
+- `verified` is set only by a health check, which records the date in `Last checked`.
+- `unstable` is an interface with no published contract behind a user interface.
+- `manual` is a record a person downloads; a script does not fetch it.
+- `disabled` is off by default. A vendor endpoint can be enabled locally for a snapshot run,
+  and its payload never leaves the machine. A feed disabled for licence reasons stays off
+  until the licence is established.
+- `user-agent-contact` means the request carries a User-Agent with contact information.
+  `api-key-env` means the key is read from the environment; no key is written into this
+  repository or into a snapshot.
+- A row dated earlier than the current run describes the shape seen then. Re-test an old row
+  before a decisive claim, and record the date of the re-test.
+
+Hong Kong and A-share filings stay on HKEXnews, CNINFO, the exchange sites, and issuer IR;
+the registry does not replace them. The map from a decisive figure to the tag or section
+that carries it is `equity-research/references/data-sources.md`.
+
+### United States
+
+| `feed_id` | Market | Endpoint | Carries | Tier | Auth | Rate limit | Licence | Traps | Last checked | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `sec-companyfacts` | us | https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json | Every XBRL fact a filer has reported, by taxonomy, tag, and unit, each with its period and `filed` date | Tier 1 | user-agent-contact | 10 req/s | US government public record | `filed` is the knowledge date, so a restatement adds a second fact for one period; `NetIncomeLoss` is attributable to parent and `ProfitLoss` includes noncontrolling interests, so one series must not mix them | — | candidate |
+| `sec-companyconcept` | us | https://data.sec.gov/api/xbrl/companyconcept/CIK{cik}/{taxonomy}/{tag}.json | One XBRL tag for one filer, with the same period and `filed` fields as `sec-companyfacts` | Tier 1 | user-agent-contact | 10 req/s | US government public record | A tag the filer never used returns an error, which is absent, not zero; the period and `filed` fields behave as in `sec-companyfacts` | — | candidate |
+| `sec-frames` | us | https://data.sec.gov/api/xbrl/frames/{taxonomy}/{tag}/{unit}/{period}.json | One XBRL tag for every filer that reported it in one period | Tier 1 | user-agent-contact | 10 req/s | US government public record | A frame is whoever reported the tag, not a peer set on a common accounting basis; a filer appears only after its `filed` date | — | candidate |
+| `sec-submissions` | us | https://data.sec.gov/submissions/CIK{cik}.json | The filing index: form type, `filingDate`, `acceptanceDateTime`, `primaryDocument`, and the index files of older years | Tier 1 | user-agent-contact | 10 req/s | US government public record | `filingDate` is when the filing was accepted, not the period it describes; the recent list is capped and older years sit in separate index files | — | candidate |
+| `sec-fulltext` | us | efts.sec.gov (EDGAR full-text search; path not verified) | Full-text search over filings, with form and date filters | Tier 1 | user-agent-contact | unknown | US government public record | It is the search interface's backend and publishes no contract; a result count is not a finding | — | unstable |
+| `treasury-real-yield` | us | https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{year}/all?type=daily_treasury_real_yield_curve&field_tdr_date_value={year}&page&_format=csv | Daily real par yield curve rates, 5 to 30 years | Tier 1 | none | unknown; one file per year | US government public record | The real curve starts in 2003, so a long window does not exist; the CSV column order is not stable | — | candidate |
+| `treasury-nominal-yield` | us | https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&page&_format=csv | Daily nominal par yield curve rates, 1 month to 30 years | Tier 1 | none | unknown; one file per year | US government public record | A par yield is not the on-the-run bond's yield; the CSV column order is not stable | — | candidate |
+| `cboe-vix-history` | us | https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv | Daily VIX open, high, low, and close from 1990 | Tier 2 | none | unknown; one file | CBOE terms | The file gained open, high, and low columns in 2021, so a parser must read the header | — | candidate |
+
+### Hong Kong
+
+| `feed_id` | Market | Endpoint | Carries | Tier | Auth | Rate limit | Licence | Traps | Last checked | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `hkma-api` | hk | https://api.hkma.gov.hk/public/ (dataset path not verified) | HKD interest rates: HIBOR, the discount window base rate, and Exchange Fund Note yields | Tier 1 | none | unknown | HKMA terms of use | A HIBOR fixing is a market rate, not a government curve, and no real-rate curve exists for HKD | — | candidate |
+| `hkex-buyback` | hk | www.hkex.com.hk (daily buyback report; manual download) | Next-day disclosure of share buybacks by listed issuers | Tier 1 | none | — | HKEX terms | The report is a file a person downloads; the trade date and the publication date differ | — | manual |
+| `hkex-short-turnover` | hk | www.hkex.com.hk (daily short selling turnover report; manual download) | Short selling turnover by stock for the previous trading day | Tier 1 | none | — | HKEX terms | Turnover is not short interest and says nothing about how much is borrowed | — | manual |
+
+### A-Share
+
+| `feed_id` | Market | Endpoint | Carries | Tier | Auth | Rate limit | Licence | Traps | Last checked | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `cninfo-announcements` | a-share | www.cninfo.com.cn (announcement query; path not verified) | Announcement titles, dates, and document links for A-share issuers | Tier 1 | none | unknown | unknown | The licence for automated access is not established, so the feed stays off until it is | — | disabled |
+| `vendor-eastmoney-valueanalysis` | a-share | Eastmoney RPT_VALUEANALYSIS_DET | PE(TTM), PB, PS, and dividend yield by date, plus a percentile the vendor computes over the requested window | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Window percentile read as a rolling series; Host instability | 2026-11-29 | disabled |
+| `vendor-eastmoney-finmain` | a-share | Eastmoney RPT_F10_FINANCE_MAINFINADATA | Reported revenue, net profit, ROE, margins, leverage, EPS, and BPS for about 12 periods | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Guessed endpoint or report name; Host instability | 2026-09-30 | disabled |
+| `vendor-eastmoney-announcements` | a-share | Eastmoney announcement index | Announcement title, date, and a vendor link | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | A vendor link is not the filing; cite the exchange or CNINFO original | 2026-09-30 | disabled |
+| `vendor-eastmoney-research` | a-share | Eastmoney reportapi research list | Broker reports, ratings, and forecast EPS and PE | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | A forecast list is a lead, not a consensus record; it carries no snapshot date or contributor count | 2026-09-30 | disabled |
+| `vendor-sina-moneyflow` | a-share | Sina MoneyFlow.ssi_ssfx_flzjtj | Order-size inflow and outflow buckets | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Host instability | 2026-09-30 | disabled |
+| `vendor-eastmoney-positioning` | a-share | Eastmoney kamt, RPTA_WEB_RZRQ_GGMX, limit pools, RPT_DAILYBILLBOARD_DETAILSNEW | Stock Connect flow, margin balance, limit-up and limit-down sets, and billboard entries | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Fixed-point scaling; Pre-disclosure nulls; Host instability | 2026-09-30 | disabled |
+
+### Global Macro
+
+| `feed_id` | Market | Endpoint | Carries | Tier | Auth | Rate limit | Licence | Traps | Last checked | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `fred-series` | global-macro | https://fred.stlouisfed.org/graph/fredgraph.csv?id={series} | Macro, rates, credit, volatility, and FX series by series id; candidates are DGS10, DFII10, T10YIE, BAMLH0A0HYM2, BAMLC0A0CM, VIXCLS, SOFR, RRPONTSYD, WALCL, NFCI, DEXCHUS | Tier 2 | none | unknown; one file per series | FRED terms; some series are third-party (ICE Data Indices, CBOE) | A series can be revised, so the latest value is not the vintage a past date saw; a term-premium series is not yet verified | — | candidate |
+| `vendor-eastmoney-macro` | global-macro | Eastmoney macro reports | China GDP, CPI, PPI, PMI, money and credit, retail, investment, and trade series | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Error inside HTTP 200; Guessed endpoint or report name; Host instability | 2026-11-29 | disabled |
+
+### All Markets
+
+| `feed_id` | Market | Endpoint | Carries | Tier | Auth | Rate limit | Licence | Traps | Last checked | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `vendor-tencent-quote` | all | qt.gtimg.cn/q={symbols} | Last price, change, volume, turnover, market cap, PE, a per-market field tail, and quote time for A-share, HK, and US symbols | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Per-market field tail; Symbol case; Quote-time spelling; Host instability | 2026-11-29 | disabled |
+| `vendor-tencent-kline` | all | web.ifzq.gtimg.cn (kline) | OHLCV for A-share, HK, and US symbols at daily, weekly, or monthly frequency; forward-adjusted unless an adjustment is requested | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Forward-adjusted history; Host instability | 2026-11-29 | disabled |
+| `price-*` | all | user-supplied | Prices for a market the public feeds do not cover, registered locally under this prefix | Tier 2 | api-key-env | provider-specific | the user's agreement with the provider | The tier is the provider's, not the prefix's; the key stays in the environment and is never written to a snapshot | — | manual |
+
+## Availability Matrix
+
+What a method can reach is known before a run starts. The matrix is the cap: a run that
+cannot reach a cell reports the cell's fallback instead of looking for a substitute source
+after the fact.
+
+| Method | US | Hong Kong | A-Share | When it is not available |
 |---|---|---|---|---|
-| Tencent `qt.gtimg.cn/q=` | A-share, HK, US, batched | Last price, change, volume, turnover, market cap, PE, a per-market field tail, quote time | Price context and a second-source check | 2026-11-29 |
-| Tencent `web.ifzq.gtimg.cn` kline | A-share, HK, US; daily, weekly, monthly | OHLCV; `qfq` unless an adjustment is requested | Volatility, drawdown; unadjusted close for point-in-time work | 2026-11-29 |
-| Eastmoney `RPT_VALUEANALYSIS_DET` | A-share | PE(TTM), PB, PS, dividend yield by date, plus a percentile the vendor computes over the requested window | Raw series for a band; the percentile is a convenience, not the band test | 2026-11-29 (rows) |
-| Eastmoney `RPT_F10_FINANCE_MAINFINADATA` | A-share | Reported revenue, net profit, ROE, margins, leverage, EPS, BPS, about 12 periods | Discovery index; cite the filing | 2026-09-30 |
-| Eastmoney announcement index | A-share | Announcement title, date, vendor link | Discovery; cite the exchange or CNINFO original | 2026-09-30 |
-| Eastmoney `reportapi` research list | A-share | Broker reports, ratings, forecast EPS and PE | Consensus lead; record the snapshot date and contributor count | 2026-09-30 |
-| Sina `MoneyFlow.ssi_ssfx_flzjtj` | A-share | Order-size inflow and outflow buckets | Short-horizon sentiment context only | 2026-09-30 |
-| Eastmoney positioning sets: `kamt`, `RPTA_WEB_RZRQ_GGMX`, limit pools, `RPT_DAILYBILLBOARD_DETAILSNEW`; Tencent sector rank | China | Stock Connect flow, margin balance, limit-up and limit-down sets, billboard entries, sector rotation | Regime and positioning proxy; always report the window | 2026-09-30 |
-| Eastmoney macro reports | China | GDP, CPI, PPI, PMI, money and credit, retail, investment, trade | Regime inputs | 2026-11-29 (error path), 2026-09-30 (series) |
+| T1 own-history band | Available: prices plus filings | Available | Available | — |
+| T2 rate-adjusted | Available: `treasury-real-yield` | No real-rate curve; nominal substitute on the Exchange Fund Note yield (`hkma-api`) | No real-rate curve; nominal substitute on the China government bond yield (no registry feed) | `Substitute`, counted as `Partial`, or `Missing`; the read is `history-relative only` |
+| T3 implied requirement | Available | Available | Available | No WACC components: `not solvable` |
+| T4 cross-section | Available: `sec-frames` | Expensive: PDFs | Expensive: PDFs | `Missing` |
+| Consensus record | Vendor | Vendor | Research interface | A forward multiple cannot carry a conclusion |
+| Short feasibility | Partial: no borrow data | Partial: no borrow data | Partial: 融券 | `avoid only` |
+| Option implied volatility | Partial | Partial | Partial | Qualitative description of pricing only |
+| Buyback timing | Available: the 10-Q and 10-K table | Available: `hkex-buyback` | Available: repurchase progress announcements | — |
 
-Coverage limits: fundamentals, filings, and flows in this set are A-share only, and macro is
-China only. US and Hong Kong filings stay on SEC EDGAR, HKEXnews, and issuer IR; the
-catalogue does not replace them.
-
-A row dated earlier than the current run describes the shape seen then. Re-test an old row
-before a decisive claim, and record the date of the re-test.
+- A market outside these columns runs T2 on its own real curve when one exists: an
+  index-linked gilt, a real Bund or OAT, or JGBi. The registry carries no feed for those
+  curves, so the figure is read from the publisher and its locator recorded.
+- A `candidate`, `manual`, or `disabled` feed does not make a cell available. The cell is
+  available when the record exists; the feed says only whether a script can fetch it.
+- The nominal substitute, its inflation rule, and the limit on what it may support are
+  defined in `equity-research/references/valuation-framework.md`.
 
 ## Known Traps
 

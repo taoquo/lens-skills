@@ -43,10 +43,10 @@ Use when the user asks whether the current valuation is high or low, expensive o
 - Load `references/valuation-framework.md` and follow `Four-Test Valuation Read`.
 - Build the denominator first: `references/earnings-normalization.md` for the reported-to-normalized bridge and the `Clean` / `Watch` / `Unverified` grade, and `../references/cost-of-capital.md` for the low/base/high discount rate. Neither is optional; a guessed WACC makes T3 `Missing` and the aggregate read `not solvable`.
 - Run the tests in order: own history (T1), rate-adjusted earnings yield (T2), implied requirement (T3), and cross-section against a named peer set (T4). T2's required spread uses the same ERP family as the WACC.
-- Mark each test `Full`, `Partial`, or `Missing`, and report a level and a percentile separately. A level alone cannot answer high or low.
+- Mark each test `Full`, `Partial`, `Substitute` (T2 only, where no real-rate curve exists), or `Missing`, and report a level and a percentile separately. A level alone cannot answer high or low.
 - Apply the earnings-quality gate and the denominator grade before the word cheap appears. On peak-cycle or unverified earnings, the permitted description is a low multiple on unverified or peak-cycle earnings. The gate is symmetric: on trough-cycle or unverified earnings, the word expensive is withheld and the permitted description is a high multiple on unverified or trough-cycle earnings.
 - Aggregate without averaging: name the binding test, the number of full tests, and the conviction bound. Two or fewer full tests means the valuation may not justify an action stance.
-- When T2 is partial or missing, the read is history-relative only, and the output says so in the same sentence as the low-multiple claim.
+- When T2 is partial, substitute, or missing, the read is history-relative only, and the output says so in the same sentence as the low-multiple claim.
 - Continue into `decision-framework` only if the user asks what to do; the read is a valuation-layer input, not a label.
 
 ## `valuation-band`
