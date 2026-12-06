@@ -40,6 +40,10 @@ Structure
 ---------
 * S1: the six required blocks must appear in the contract order. The first occurrence
   of each heading text decides the position; the six must be strictly increasing.
+  The contract lets a skill place domain blocks before `## Red Flags` and between
+  `## What Would Change The View` and `## Data Freshness` only, so a level-1 or
+  level-2 heading between `## Data Freshness` and `## Disclaimer` other than
+  `## Evidence Sources` fails.
 * S2: the disclaimer sentence must appear verbatim. It is also accepted when it is
   broken across lines, because whitespace inside a sentence is a rendering artifact.
 * S3: a table whose header cell is exactly `Score` requires a `Score Summary`,
@@ -79,8 +83,10 @@ Label
   order, so only `=` and `!=` are meaningful there and a `contingency <=` bound fails
   as unenforceable. Every string in a layer's `bounds` must also appear in the
   top-level `bounds` with that layer as `from_layer`.
-* L5: `label.evidence` equals the weakest status among the layers that are not
-  `skipped`. A card whose every layer is skipped has no evidence to derive and fails.
+* L5: `label.evidence` is not stronger than the weakest status among the layers that
+  are not `skipped`. A bound may tighten it further, because a bound never loosens a
+  layer, so a label weaker than every layer passes. A card whose every layer is
+  skipped has no evidence to derive and fails.
 * L6: `review_due` is not before `as_of`.
 * L7: `horizon_days` is a positive integer. The schema enforces it; the check is
   repeated so the id has its own result.
@@ -90,26 +96,34 @@ Label
 
 Evidence
 --------
-* E1: every core figure carries at least one `source_id`.
+* E1: every core figure carries at least one `source_id`. A freshness row may leave
+  `source_id` null only when it is graded `Unavailable`.
 * E2: every `source_ids` entry in the card (core figures, layers, valuation tests, and
   the valuation real-yield series), every `freshness[].source_id`, and every `S<n>`
   token cited in the output text must resolve against `source_pool`.
-* E3: every pool entry carries `tier`, `as_of`, `retrieved_at`, and `locator`.
+* E3: every pool entry carries `tier`, `retrieved_at`, and `locator`. `as_of` may be
+  null, because a record whose period is not stated is undated rather than dated by
+  its publication date; a freshness row that cites such a source is graded `Undated`
+  or `Unavailable` unless it carries an `event_date` of its own.
 * E4: a core figure treated as `Use` or `Use with caveat` must resolve to at least one
   Tier 1 or Tier 2 source, or carry provenance `estimated` or `derived` with a
   non-empty `estimate_method`.
 * E5: no two pool entries share a `locator`, or the same `publisher` + `title` + `as_of`.
 * E6 and E7: the freshness grade and the provenance value are in their closed enums.
   The schema enforces both; the checks are repeated so the ids have their own results.
+  Provenance may be null on a freshness row graded `Unavailable`, which is the only
+  row that has no source to carry a provenance.
 * E8: a freshness row with provenance `illustrative` may not be graded `Fresh` or
   `Lagged`, and an output whose card carries any `illustrative` freshness row or core
   figure must show the word `illustrative` within its first 400 characters.
 
 Data
 ----
-* D1: every freshness row carries `as_of`, `published_at` or `event_date`, and
-  `retrieved_at`; a row graded `Undated` may leave `as_of` null, and a row graded
-  `Unavailable` may leave all three null.
+* D1: every freshness row carries `retrieved_at`, and every row that is not graded
+  `Unavailable` carries at least one of `as_of`, `published_at`, and `event_date`. A
+  row graded `Fresh`, `Lagged`, or `Stale` carries `as_of`, or an `event_date` for an
+  event; `published_at` is never a substitute for `as_of`. A row graded `Undated` may
+  leave all three null, and a row graded `Unavailable` may leave every date null.
 * D2: a card with core figures requires a table whose header has `Cross-check` and
   `Treatment`.
 * D3: `treatment` is in its closed enum.
@@ -150,6 +164,9 @@ Valuation
 * V6: the denominator grade exists and is in its closed enum.
 * V7: a `Watch` grade requires a non-empty `bridge_summary` and a `normalized_multiple`.
 * V8: T1 `Full` requires a `valuation.band` object.
+  V3, V4, and V8 do not apply when `layers.valuation` is a dated `prior-lens-output`:
+  the construction objects were built in the earlier run, and this card carries the test
+  statuses and the aggregate read only.
 
 Chain
 -----
@@ -158,9 +175,14 @@ Chain
   sector, company, valuation, catalyst, and portfolio; `event` requires regime,
   company, valuation, and catalyst; `portfolio` requires portfolio, regime, and
   company; `quick` requires the layer of the skill named with `--skill`, and without
-  `--skill` requires at least one layer that is not `skipped`.
+  `--skill` requires at least one layer that is not `skipped`. `equity-research` owns
+  both `company` and `valuation`, so in `quick` mode at least one of the two must not
+  be `skipped`, and whichever of the two was run is a required layer.
 * C3: a required layer with status `gap` requires `label.evidence` `gap`, and an
   `add-candidate` stance with `conviction` `low`.
+* C6: a required layer with status `gap` is named `Unavailable` on a line of the
+  output's `## Data Freshness` or `## Confidence And Limits` block. The layer name is
+  matched on the words a layer is written with (`trade_plan` as `trade plan`).
 * C4: a portfolio read of `risk-concentrated` requires a stance of `trim-review`,
   `exit-review`, or `avoid`.
 * C5: a trade plan read of `tradable setup` requires the stance `add-candidate`.
@@ -238,6 +260,18 @@ SKILL_LAYER = {
     "portfolio-risk-monitor": "portfolio",
     "trade-plan-risk-manager": "trade_plan",
 }
+# the layers a skill owns in quick mode, when it owns more than one
+QUICK_LAYERS = {"equity-research": ("company", "valuation")}
+# the words a layer is named with in an output
+LAYER_WORDS = {
+    "regime": ("regime",),
+    "sector": ("sector", "industry"),
+    "company": ("company",),
+    "valuation": ("valuation",),
+    "catalyst": ("catalyst",),
+    "portfolio": ("portfolio",),
+    "trade_plan": ("trade plan",),
+}
 # the words a condensed output must carry for the WACC component line
 WACC_COMPONENTS = (
     ("the risk-free rate", ("risk free rate", "risk free")),
@@ -248,7 +282,9 @@ WACC_COMPONENTS = (
     ("the weights", ("weights", "weight")),
 )
 
-BOUND_RE = re.compile(r"^(stance|conviction|evidence|contingency)(<=|!=|=)([a-z-]+)$")
+# a bound is written with ASCII operators or with the symbols the prose uses
+BOUND_RE = re.compile(r"^(stance|conviction|evidence|contingency)(<=|!=|=|≤|≠)([a-z-]+)$")
+BOUND_OPERATORS = {"≤": "<=", "≠": "!="}
 CC_RE = re.compile(r"^CC-\d{2}$")
 TEST_ID_RE = re.compile(r"^T[1-4]$")
 GRAMMAR_ID_RE = re.compile(r"^G[1-7]$")
@@ -433,6 +469,26 @@ def heading_candidates(text: str) -> List[Tuple[int, str, bool]]:
 
     candidates.sort(key=lambda item: item[0])
     return candidates
+
+
+def _top_level_headings(text: str) -> List[Tuple[int, str]]:
+    """(offset, normalized text) for level-1 and level-2 headings outside fenced code."""
+    found: List[Tuple[int, str]] = []
+    offset = 0
+    in_fence = False
+    for line in text.splitlines(keepends=True):
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+        elif not in_fence:
+            match = ATX_RE.match(line)
+            if match and len(match.group(1)) <= 2:
+                found.append((offset, normalize_heading(match.group(2))))
+        offset += len(line)
+    for match in HTML_HEADING_RE.finditer(text):
+        if int(match.group(1)) <= 2:
+            found.append((match.start(), normalize_heading(match.group(2))))
+    found.sort(key=lambda item: item[0])
+    return found
 
 
 def first_heading_position(
@@ -629,6 +685,17 @@ def _test_status(valuation: Dict[str, Any], name: str) -> Optional[str]:
     return status if isinstance(status, str) else None
 
 
+def _carried_valuation(card: Dict[str, Any]) -> bool:
+    """True when the valuation read is a dated prior lens output.
+
+    A carried read was built in an earlier run: this card records its test statuses and
+    aggregate read, not the WACC, real-yield, or band objects that produced them. An
+    undated carried read does not qualify, because an undated input cannot be scored.
+    """
+    layer = _dict(_layers(card).get("valuation"))
+    return layer.get("provenance") == "prior-lens-output" and bool(layer.get("as_of"))
+
+
 def _full_test_count(valuation: Dict[str, Any]) -> int:
     tests = _dict(valuation.get("tests"))
     count = 0
@@ -665,10 +732,23 @@ def _collect_source_refs(card: Dict[str, Any]) -> List[Tuple[str, str]]:
 def _required_layers(ctx: "Context") -> List[str]:
     mode = ctx.card.get("mode")
     if mode == "quick":
-        if ctx.skill:
-            return [SKILL_LAYER[ctx.skill]]
-        return []
+        if not ctx.skill:
+            return []
+        names = QUICK_LAYERS.get(ctx.skill, (SKILL_LAYER[ctx.skill],))
+        layers = _layers(ctx.card)
+        run = [name for name in names if _dict(layers.get(name)).get("status") != "skipped"]
+        return run if run else list(names)
     return list(MODE_LAYERS.get(mode, ())) if isinstance(mode, str) else []
+
+
+def _block_lines(ctx: "Context", block: str) -> List[str]:
+    """The lines of one output block, from its heading to the next heading."""
+    start = first_heading_position(ctx.headings, block)
+    if start is None:
+        return []
+    later = [offset for offset, _, _ in ctx.headings if offset > start]
+    end = min(later) if later else len(ctx.text)
+    return ctx.text[start:end].splitlines()
 
 
 class Context:
@@ -710,6 +790,16 @@ def check_s1(ctx: Context) -> List[str]:
         order = [block for _, block in sorted(found, key=lambda item: item[0])]
         if order != list(REQUIRED_BLOCKS):
             problems.append("required blocks are out of order: " + " -> ".join(order))
+        else:
+            positions = {block: position for position, block in found}
+            start, end = positions["Data Freshness"], positions["Disclaimer"]
+            for offset, heading in _top_level_headings(ctx.text):
+                if start < offset < end and heading not in ("data freshness", "evidence sources"):
+                    problems.append(
+                        "block "
+                        + repr(heading)
+                        + " sits between Data Freshness and Disclaimer; a domain block belongs before Red Flags or between What Would Change The View and Data Freshness"
+                    )
     return problems
 
 
@@ -930,6 +1020,7 @@ def check_l4(ctx: Context) -> List[str]:
             problems.append("bounds[" + str(index) + "] " + repr(text) + " is not a bound string")
             continue
         dimension, operator, value = match.groups()
+        operator = BOUND_OPERATORS.get(operator, operator)
         actual = label.get(dimension)
         origin = str(entry.get("from_layer")) + " via " + str(entry.get("rule"))
 
@@ -1010,11 +1101,13 @@ def check_l5(ctx: Context) -> List[str]:
         return problems
     weakest = max(statuses, key=lambda item: order.index(item[1]))
     actual = _label(ctx.card).get("evidence")
-    if actual != weakest[1]:
+    if actual not in order:
+        problems.append("label.evidence " + repr(actual) + " is not in the vocabulary")
+    elif order.index(actual) < order.index(weakest[1]):
         problems.append(
             "label.evidence "
             + repr(actual)
-            + " is not the weakest layer status "
+            + " is stronger than the weakest layer status "
             + repr(weakest[1])
             + " (layers."
             + weakest[0]
@@ -1075,6 +1168,12 @@ def check_e1(ctx: Context) -> List[str]:
         source_ids = _dict(figure).get("source_ids")
         if not isinstance(source_ids, list) or not source_ids:
             problems.append("core_figures[" + str(index) + "] has no source_id")
+    for index, row in enumerate(_list(ctx.card, "freshness")):
+        row = _dict(row)
+        if row.get("source_id") is None and row.get("freshness") != "Unavailable":
+            problems.append(
+                "freshness[" + str(index) + "] has no source_id; only an Unavailable row may have none"
+            )
     return problems
 
 
@@ -1096,11 +1195,29 @@ def check_e2(ctx: Context) -> List[str]:
 
 def check_e3(ctx: Context) -> List[str]:
     problems: List[str] = []
+    undated: set = set()
     for index, entry in enumerate(_list(ctx.card, "source_pool")):
         entry = _dict(entry)
-        for field in ("tier", "as_of", "retrieved_at", "locator"):
+        for field in ("tier", "retrieved_at", "locator"):
             if not _non_empty_text(entry.get(field)):
                 problems.append("source_pool[" + str(index) + "] has no " + field)
+        if not _non_empty_text(entry.get("as_of")):
+            undated.add(entry.get("id"))
+    for index, row in enumerate(_list(ctx.card, "freshness")):
+        row = _dict(row)
+        if row.get("source_id") not in undated or row.get("freshness") in ("Undated", "Unavailable"):
+            continue
+        if _non_empty_text(row.get("event_date")):
+            continue
+        problems.append(
+            "freshness["
+            + str(index)
+            + "] is graded "
+            + str(row.get("freshness"))
+            + " from source "
+            + str(row.get("source_id"))
+            + ", which has no as_of; a row from an undated source is Undated unless it carries an event_date"
+        )
     return problems
 
 
@@ -1176,7 +1293,10 @@ def check_e6(ctx: Context) -> List[str]:
 def check_e7(ctx: Context) -> List[str]:
     problems: List[str] = []
     for index, row in enumerate(_list(ctx.card, "freshness")):
-        value = _dict(row).get("provenance")
+        row = _dict(row)
+        value = row.get("provenance")
+        if value is None and row.get("freshness") == "Unavailable":
+            continue
         if value not in PROVENANCE_VALUES:
             problems.append("freshness[" + str(index) + "].provenance " + repr(value) + " is not a provenance value")
     for index, figure in enumerate(_list(ctx.card, "core_figures")):
@@ -1225,10 +1345,14 @@ def check_d1(ctx: Context) -> List[str]:
         prefix = "freshness[" + str(index) + "]"
         if not _non_empty_text(row.get("retrieved_at")):
             problems.append(prefix + " has no retrieved_at")
-        if not (_non_empty_text(row.get("published_at")) or _non_empty_text(row.get("event_date"))):
-            problems.append(prefix + " has neither published_at nor event_date")
-        if grade not in ("Undated", "Unavailable") and not _non_empty_text(row.get("as_of")):
-            problems.append(prefix + " has no as_of")
+        if grade == "Undated":
+            continue
+        as_of = _non_empty_text(row.get("as_of"))
+        event_date = _non_empty_text(row.get("event_date"))
+        if not (as_of or event_date or _non_empty_text(row.get("published_at"))):
+            problems.append(prefix + " is graded " + str(grade) + " but carries no as_of, published_at, or event_date")
+        elif not (as_of or event_date):
+            problems.append(prefix + " is graded " + str(grade) + " but has no as_of; a publication date does not date the value")
     return problems
 
 
@@ -1410,6 +1534,8 @@ def check_v3(ctx: Context) -> List[str]:
         return []
     if _test_status(valuation, "T3") == "Missing":
         return []
+    if _carried_valuation(ctx.card):
+        return []
     if not isinstance(valuation.get("wacc"), dict):
         return ["T3 is not Missing, so valuation.wacc must be an object"]
     return []
@@ -1420,6 +1546,8 @@ def check_v4(ctx: Context) -> List[str]:
     if valuation is None:
         return []
     if _test_status(valuation, "T2") != "Full":
+        return []
+    if _carried_valuation(ctx.card):
         return []
     real_yield = valuation.get("real_yield")
     if not isinstance(real_yield, dict):
@@ -1495,6 +1623,8 @@ def check_v8(ctx: Context) -> List[str]:
     if valuation is None:
         return []
     if _test_status(valuation, "T1") != "Full":
+        return []
+    if _carried_valuation(ctx.card):
         return []
     if not isinstance(valuation.get("band"), dict):
         return ["T1 is Full, so valuation.band must be an object"]
@@ -1574,6 +1704,30 @@ def check_c5(ctx: Context) -> List[str]:
     return []
 
 
+def check_c6(ctx: Context) -> List[str]:
+    layers = _layers(ctx.card)
+    gapped = [
+        name
+        for name in _required_layers(ctx)
+        if isinstance(layers.get(name), dict) and _dict(layers[name]).get("status") == "gap"
+    ]
+    if not gapped:
+        return []
+    lines = [
+        search_text(line)
+        for line in _block_lines(ctx, "Data Freshness") + _block_lines(ctx, "Confidence And Limits")
+    ]
+    problems: List[str] = []
+    for name in gapped:
+        if not any(has_word(line, *LAYER_WORDS[name]) and has_word(line, "unavailable") for line in lines):
+            problems.append(
+                "required layer "
+                + name
+                + " is a gap, but no line in Data Freshness or Confidence And Limits names it Unavailable"
+            )
+    return problems
+
+
 CHECKS: List[Tuple[str, Callable[[Context], List[str]]]] = [
     ("S1", check_s1),
     ("S2", check_s2),
@@ -1617,6 +1771,7 @@ CHECKS: List[Tuple[str, Callable[[Context], List[str]]]] = [
     ("C3", check_c3),
     ("C4", check_c4),
     ("C5", check_c5),
+    ("C6", check_c6),
 ]
 
 CHECK_IDS = tuple(check_id for check_id, _ in CHECKS)

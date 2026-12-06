@@ -3,7 +3,7 @@ name: market-regime-monitor
 description: Use when assessing market environment, liquidity, sentiment, positioning, greed/fear, overheating, de-risking, hedging, Fed liquidity, SOFR, MOVE, yen carry trade, NAAIM, institutional allocation, retail flows, valuation crowding, hedge fund leverage, or how macro and sentiment conditions affect US stocks, Hong Kong stocks, A-shares, technology shares, or crypto risk assets.
 license: MIT
 metadata:
-  version: 0.14
+  version: 0.15
 ---
 
 # Market Regime Monitor
@@ -34,7 +34,7 @@ Choose the lightest mode that answers the user:
 
 No regime mode runs `sector`, `company`, `valuation`, `catalyst`, `portfolio`, or `trade_plan`; it sets bounds on them.
 
-`regime-context` is the regime layer of `event` mode: one dated indicator per axis, a three-tier read, the two indicator names, and their dates. It is not a full regime score, but CC-01 and CC-02 apply to it; the mapping is in `references/scoring-model.md`.
+`regime-context` is the regime layer of `event` mode, not a full regime score; CC-01 and CC-02 still apply. The mapping is in `references/scoring-model.md`.
 
 ## Reference Loading
 
@@ -44,6 +44,7 @@ Read only the references needed:
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
 - For the research log, review cadence, and calibration, read `../references/calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
+- For a consensus estimate or forward multiple, read `../references/consensus-record.md`.
 - For credit spreads, real yields, breakevens, and cross-currency basis as risk-appetite inputs, read `../references/credit-and-cross-asset.md`.
 - For the ERP family behind a market-level required spread, read `../references/cost-of-capital.md`.
 - For historical analogues before assigning a probability to a regime path, read `../references/base-rates.md`.
@@ -56,7 +57,7 @@ Read only the references needed:
 
 ## Evidence Standard
 
-Tier definitions and the decisive-claim rule are in `../references/data-discipline.md` and `../references/skill-contract.md`. Domain sources:
+Tier definitions and the decisive-claim rule are in `../references/data-discipline.md`. Domain sources:
 
 | Tier | Sources | Use |
 |---|---|---|
@@ -83,7 +84,7 @@ A single extreme indicator is not a regime. Do not label a regime from one data 
 
 ## Data Freshness Protocol
 
-Apply the timestamp, freshness, and core-figure rules in `../references/data-discipline.md` and `../references/skill-contract.md`. Domain additions:
+Apply the timestamp, freshness, and core-figure rules in `../references/data-discipline.md`. Domain additions:
 
 Regime-specific additions:
 
@@ -172,7 +173,7 @@ Severe funding, Treasury-liquidity, HKD, CNH/FX, or forced-flow stress is a red-
 ```markdown
 # Market Regime Monitor
 
-Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
+Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
 [Regime read, the bounds it sets on downstream stances, conviction, and the main reason. In `regime-context`: the three-tier read, the two indicator names, and their dates.]
@@ -225,8 +226,8 @@ Profile: `full` by default; `condensed` in `quick` mode or on request, per `../r
 |---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| ID | Source | Date | Type | Supports |
-|---|---|---|---|---|
+| ID | Source | Date | Tier | Locator | Used in |
+|---|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

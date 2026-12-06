@@ -3,7 +3,7 @@ name: sector-industry-research
 description: Use when analyzing sectors, industries,产业链, peer groups, industry cycles, supply-demand, inventory, pricing, capacity, profit pools, policy or technology disruption, competitive structure, subsector scorecards, industry beta, sector rotation, trade expression, catalysts, stop-loss/stop-error triggers, or questions like which companies benefit most from an industry trend across US, Hong Kong, or A-share markets.
 license: MIT
 metadata:
-  version: 0.14
+  version: 0.15
 ---
 
 # Sector Industry Research
@@ -54,6 +54,7 @@ Read only the references needed:
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
 - For the research log, review cadence, and calibration, read `../references/calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
+- For a consensus estimate or forward multiple, read `../references/consensus-record.md`.
 - For cycle-duration, capex-cycle, and share-shift base rates before any probability or timing claim, read `../references/base-rates.md`.
 - For the displaced side of an industry shift, and for pairs within a peer set, read `../references/short-and-relative-value.md`.
 - For capital-intensive industries where cost of debt and refinancing set returns on new capacity, read `../references/credit-and-cross-asset.md`.
@@ -131,7 +132,7 @@ Degrade conclusions as follows:
 ```markdown
 # [Industry / Sector] Research
 
-Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
+Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
 [One sector domain read from the seven in `../references/scoring-standard.md`, the bounds it sets, conviction, and the main reason. When segments differ, the read per segment.]
@@ -188,8 +189,8 @@ Profile: `full` by default; `condensed` in `quick` mode or on request, per `../r
 |---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| ID | Source | Date | Type | Supports |
-|---|---|---|---|---|
+| ID | Source | Date | Tier | Locator | Used in |
+|---|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

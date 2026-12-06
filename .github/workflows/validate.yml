@@ -17,3 +17,5 @@ jobs:
         run: bash scripts/build-skills.sh
       - name: Validate packages against the working tree
         run: REQUIRE_DIST=1 bash scripts/validate-skills.sh
+      - name: Run script tests
+        run: bash scripts/test.sh

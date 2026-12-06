@@ -118,7 +118,7 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 ## 跨层覆盖
 
-九份跨层 reference 不归任何单一 skill，因为它们会影响决策链上不止一层。各自的加载触发条件列在 `references/skill-routing.md`：
+十份跨层 reference 不归任何单一 skill，因为它们会影响决策链上不止一层。各自的加载触发条件列在 `references/skill-routing.md`：
 
 - `references/implied-expectations.md`：把估值问题从“值多少钱”反转为“当前价格隐含了什么假设”。先拆分 EV 中的零增长部分与增长部分，再用反向 DCF 只求解一个变量并将其翻译成绝对量（终局年收入、销量、隐含市占率），并将常见倍数读作一条可检验的命题。DCF 不适用的业务模型（银行、保险、REIT、公用事业、周期品、未盈利平台、未有收入生物科技）另有对应的求解对象。安全边际不再表达为对测算公平价值的折价，而是隐含假设与历史记录的距离。
 - `references/cost-of-capital.md`：贴现率是搭出来的，不是选出来的。无风险利率、股权风险溢价的口径、自下而上并在目标资本结构上再加杠杆的 beta、国别风险、债务成本、租赁与少数股东权益、市值权重，共同给出低/中/高三点 WACC，每个分量都标明来源与日期。文件同时给出商业模式替换（银行与保险用股权成本、REIT 用资本化率、公用事业用准许回报、未盈利公司不用 beta 推 WACC）、拒绝不合理贴现率的合理性检查，以及让 T2 的要求利差与 WACC 使用同一口径 ERP 的规则。
@@ -129,6 +129,7 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 - `references/capital-allocation-record.md`：衡量管理层把现金花到哪里去了。先做五年来源与使用账本，两侧必须配平，才允许对记录下判断；再用 12 条回报筛子衡量每条路径挣回了多少，包括含商誉与剔除商誉双口径、三年与五年双窗口的 ROIIC，累计减值对累计并购对价，大额并购前后三年 ROIC 变化，回购均价在公司自身股价区间的分位数，回购金额对 SBC，以及净稀释。另有 7 条筛子衡量说过的话兑现了几次，从指引兑现率到薪酬 KPI 里究竟有没有资本效率指标。聚合读数决定估值允许给出多少再投资信用：`disciplined` 按历史 ROIIC 计，`adequate` 封顶在 WACC，`value-leaking` 低于 WACC，`destructive` 直接切换到零增长锚。
 
 - `references/market-data-feeds.md`：把数据源当作“供应商的记录”，而不是市场本身。文件把来源分为官方记录、官方市场数据、供应商镜像、聚合渲染四类；列出研究实际会用到的公开免密端点（腾讯行情与 K 线、东财估值历史、财务指标、公告、研报、资金与持仓数据、中国宏观），并标注每一行最近一次的核实日期；记录容易被当成真数据的陷阱——按市场不同的字段尾部、大小写不符导致的无匹配、200 响应里的业务错误、前复权序列可能出现负值、三种行情时间格式、窗口分位数不是滚动分位数。时点规则要求使用未复权收盘价与该日已知的盈利，并把固定窗口的单一分位数当作描述性读数，而不是自身历史检验。
+- `references/consensus-record.md`：给一致预期标日期。远期倍数、隐含增长率、预期修正或实际对预期的比较，都要记录 `consensus_date`、贡献者数量、30/90 天修正方向和离散度；没有日期的快照是 `Unverified`，不能支撑倍数结论。
 - `references/label-migration.md`：把 v0.15 之前的输出、日志条目或示例映射到多维标签。旧标签只在这份文件、`CHANGELOG.md` 与 `docs/verification.md` 里出现。
 
 `references/skill-routing.md` 同时给出 `Out Of Scope` 表：加密资产、外汇直盘、商品期货、债券选券、期权策略、可转债定价、未上市公司、基金筛选、组合优化与仓位计算、税务与法律建议、ESG 评分、盘中执行、个人财务规划均不在覆盖范围内。每一行都指明了范围内最接近的替代读数，而不是让模型自行发明框架。
@@ -148,8 +149,8 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 | 模式 | 适用场景 | 层序 |
 |---|---|---|
 | `quick` | 单一层就能回答 | 只走拥有该问题的 skill |
-| `full` | 需要沿决策链给出研究标签 | 市场环境 -> 行业 -> 公司 -> 催化剂 -> 组合 -> 标签 |
-| `event` | 决策点是某个有日期的事件 | 催化剂 -> 公司 -> 交易计划 |
+| `full` | 需要沿决策链给出研究标签 | 市场环境 -> 行业 -> 公司 -> 估值 -> 催化剂 -> 组合 -> 标签 |
+| `event` | 决策点是某个有日期的事件 | 市场环境（背景级） -> 公司 -> 估值 -> 催化剂，需要时再接交易计划 |
 | `portfolio` | 问题是暴露、集中度或优先级 | 组合 -> 市场环境 -> 公司 |
 
 每种模式都给出跳过规则和缺层封顶；一次运行仍然只输出一个标签、一个约束条件和一个复核日期。这些模式是路由辅助，不是新 skill，也不是运行时。
@@ -159,6 +160,8 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 ## 示例
 
 `examples/` 目录包含 7 个使用 Folio 排版的英文验证案例：v0.9 重建的 6 个案例以 NVIDIA 为核心，外加 1 个 v0.13 的四检验估值案例。每个案例都用来检验当前门槛：价格隐含了什么、报表利润能否通过筛子、经营现金流实际流向了哪里，以及结论允许挂什么标签。
+
+这些案例早于 v0.15：仍然使用 v0.15 之前的标签阶梯，正在被替换。
 
 连续长图默认折叠。PDF 适合按 A4 分页阅读，HTML 是排版源文件。
 
@@ -245,7 +248,7 @@ NVIDIA 计划维持 monitor closely，但理由与 5 月相反：估值障碍已
 
 每个案例都带齐六个强制输出块：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。在排版案例里，后两者由页脚的 `Sources` 列表与结尾免责声明承担，不单独立标题。每张 `Data Freshness` 表都记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此每个案例的确信度上限都能追溯到具体某一项缺失或滞后的输入。带评分的输出额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。它们只用于展示输出预览，不构成投资建议。
 
-v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册。
+v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志。本目录里的案例尚未按 v0.15 重建。
 
 ### 重新生成案例
 
@@ -276,12 +279,21 @@ python3 scripts/pe_band_chart.py \
 # 版本一致性和示例覆盖
 bash scripts/validate-skills.sh
 
+# 措辞不变量：标签、枚举、路径、计数、模式矩阵、中英文 README 对齐
+bash scripts/check-consistency.sh
+
+# 脚本测试套件
+bash scripts/test.sh
+
 # 重新打包，并要求 dist/*.skill 与工作区逐字节一致
 bash scripts/build-skills.sh
 REQUIRE_DIST=1 bash scripts/validate-skills.sh
+
+# 用研究状态卡校验一份已完成的输出
+python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
 ```
 
-脚本按目录结构自动发现 skill，新增 skill 无需改脚本或 CI。GitHub Actions 在每次 push 和 pull request 上执行同样的三条命令。结构校验不测试行为；[docs/verification.md](docs/verification.md) 记录标签封顶、来源池、红队审稿、可证伪触发器和静默失败检查的行为场景，并明确哪些尚未运行。
+脚本按目录结构自动发现 skill，新增 skill 无需改脚本或 CI。GitHub Actions 在每次 push 和 pull request 上执行同样的命令。结构校验不测试行为；[docs/verification.md](docs/verification.md) 记录标签封顶、来源池、红队审稿、可证伪触发器和静默失败检查的行为场景，并明确哪些尚未运行。
 
 ## 免责声明
 

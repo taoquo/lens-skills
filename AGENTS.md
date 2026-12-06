@@ -25,7 +25,7 @@ adding or removing a skill directory requires no script or CI edit.
 # Structural validation: frontmatter, reference routing, output blocks, agent metadata
 bash scripts/validate-skills.sh
 
-# Wording invariants: labels and vocabulary, enums, paths, counts, the mode matrix (16 rules)
+# Wording invariants: labels and vocabulary, enums, paths, counts, the mode matrix, size, READMEs (18 rules)
 bash scripts/check-consistency.sh
 
 # Script test suites: mini_schema, output validator, research log, checker rules
@@ -43,7 +43,8 @@ python3 scripts/lens_log.py report --quarter 2026Q4
 # Rebuild the distributable zip packages in dist/ (gitignored)
 bash scripts/build-skills.sh
 
-# CI order: validate, check consistency, build, then require dist/*.skill to match the tree
+# CI order: validate, check consistency, build, require dist/*.skill to match the tree,
+# then run the script tests
 REQUIRE_DIST=1 bash scripts/validate-skills.sh
 
 # Rebuild the example HTML from the tracked builders in tools/examples/
@@ -90,7 +91,7 @@ The shared layer is not optional prose — it is the product's consistency mecha
   red-team pass for strong labels; the output contract requires falsifiable triggers.
   `SKILL.md` keeps only domain-specific deltas.
 - `references/skill-routing.md` — ownership table (which skill owns what), trigger table
-  for the ten cross-cutting files, research desk modes (`quick`, `full`, `event`,
+  for the eleven cross-cutting files, research desk modes (`quick`, `full`, `event`,
   `portfolio`), and the out-of-scope list. A new skill needs one routing entry, not edits
   across every other skill.
 - `references/scoring-standard.md` — 0–3 scorecard direction, conviction, data-quality
@@ -101,14 +102,12 @@ The shared layer is not optional prose — it is the product's consistency mecha
   and the red-team trigger.
 - `references/data-discipline.md` — the three timestamps, the closed freshness enum
   (`Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`), evidence tiers, source pool
-  and claim-citation rules, the consensus-estimate record (consensus date, contributors,
-  30/90-day revision, dispersion), core-figure check, silent-failure checks (including
-  the transient-failure rule), the payload envelope for scripts that fetch data,
-  unit/currency/calendar rules, and user-input classification.
+  and claim-citation rules, core-figure check, silent-failure checks (including
+  the transient-failure rule), unit/currency/calendar rules, and user-input classification.
 - `references/market-data-feeds.md` — feed classes and their tiers, the public endpoint
-  catalogue with the date each row was last checked, the known-traps table, and the
-  point-in-time rules a historical multiple must satisfy. The absent, empty, and
-  unrecognized response states are defined in `data-discipline.md`.
+  catalogue with the date each row was last checked, the known-traps table, the
+  point-in-time rules a historical multiple must satisfy, the payload envelope a fetching
+  script writes, and the absent, empty, and unrecognized response states.
 - `references/review-and-calibration.md` — the pre-publication content review gate (`PASS` /
   `REVISE`, seven blocking conditions, separated author/reviewer/reviser/publisher passes,
   the red-team pass, and bounded revision rounds).
@@ -116,6 +115,9 @@ The shared layer is not optional prose — it is the product's consistency mecha
   on by default, with a `disabled` switch), the `calibration.jsonl` schema, the quarterly
   calibration report, thesis decay, and error attribution. `scripts/lens_log.py` maintains
   the log.
+- `references/consensus-record.md` — the consensus-estimate record (consensus date,
+  contributors, 30/90-day revision, dispersion), loaded when a consensus estimate, a
+  forward multiple, or a beat/miss comparison enters the analysis.
 - `implied-expectations.md`, `earnings-quality-screens.md`, `capital-allocation-record.md`,
   `credit-and-cross-asset.md`, `base-rates.md`, `short-and-relative-value.md`,
   `cost-of-capital.md` — cross-cutting analytical methods loaded by trigger, not by skill.
@@ -213,6 +215,13 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
 16. **Mode matrix** — the layers in the mode matrix exist in the state-card schema, the
     modes are the same in the three mode tables and the schema, the files in the mode-files
     table exist, and every on-demand shared reference has a trigger row.
+17. **Core size budget** — the five always-on shared files stay inside their budgets:
+    `skill-contract.md` 8 KB, `scoring-standard.md` 16 KB, `data-discipline.md` 12 KB,
+    `skill-routing.md` 12 KB, `review-and-calibration.md` 8 KB, and 54 KB in total. A file
+    that grows past its budget gives something back.
+18. **Bilingual parity** — `README.md` and `README.zh-CN.md` carry the same coverage rows,
+    the same `examples/` links, and the same `scripts/` and `tools/` commands. The English
+    README is the source of truth.
 
 The pre-v0.15 examples, their builders, and the implementation plan are on the allow-list
 of the three label rules and of the trigger count; the two READMEs are on the allow-list of
@@ -226,7 +235,7 @@ A rule is added when a real drift was found, not to pad the list. The checker re
 
 - **Version is repo-wide and single-sourced.** Bump `VERSION`, every `SKILL.md`
   `metadata.version`, and the top `CHANGELOG.md` heading together. The current release is
-  0.14; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
+  0.15; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
   four-test valuation case in `examples/lens-v013-*`, with NVIDIA as the core case.
   v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable
   triggers, silent-failure checks, and a behavioral verification record; v0.13 added the
@@ -300,7 +309,9 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   accent, Charter), and each case must still exercise the current release's gates and carry
   the six mandatory blocks (in typeset form, `Evidence Sources` and `Disclaimer` may live in
   the footer). Rebuilding the HTML needs the Folio templates and CLI under
-  `~/.claude/skills/folio`; `tools/examples/README.md` lists the full toolchain.
+  `~/.claude/skills/folio`; `tools/examples/README.md` lists the full toolchain. The
+  current exports predate v0.15 and are being replaced: until the replacement lands they
+  still carry the pre-v0.15 label ladder, and the READMEs say so.
 
 ## Adding or renaming a skill
 

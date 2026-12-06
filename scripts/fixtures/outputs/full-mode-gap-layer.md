@@ -55,6 +55,7 @@ The label is hold with conviction low and evidence gap. A required layer is a ga
 | FICT closing price | USD 62.40 | 2026-11-19 | 2026-11-19 | 2026-11-24 | S1 | Fresh | estimated |
 | Q3 FY26 diluted EPS | USD 1.05 | 2026-10-25 | 2026-11-17 | 2026-11-24 | S2 | Lagged | estimated |
 | Sector capacity utilisation | not published by this source | — | — | 2026-11-24 | S1 | Unavailable | illustrative |
+| Valuation read | not run: no sector read to rest on | — | — | 2026-11-24 | none | Unavailable | — |
 
 ## Evidence Sources
 

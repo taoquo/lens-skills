@@ -22,7 +22,7 @@ multiple should be computed on.
 
 Every test that carries a conclusion also carries a discount rate. Build it with
 `../../references/cost-of-capital.md` rather than choosing a range. A guessed WACC makes T3
-`not solvable`, and the four-test read inherits that cap.
+`Missing` and the aggregate read `not solvable`, and the four-test read inherits that cap.
 
 ## Method Selection
 
@@ -174,15 +174,17 @@ rows, and only then state one read. The tests are never averaged.
 | Test | Question | Inputs | If the input is missing |
 |---|---|---|---|
 | T1 Own history | Where does the multiple sit in the company own trailing distribution? | Dated PE or EV/EBITDA series, 750+ observations, prefer 1,250 or a full cycle | Run `Historical Valuation Band`; if the band is not usable, mark T1 `Missing` |
-| T2 Rate-adjusted | Does the earnings yield clear the real risk-free alternative? | Earnings yield series and a real 10-year government yield in the same currency | Compute the level if possible and mark T2 `Partial`; the read becomes history-relative only |
+| T2 Rate-adjusted | Does the earnings yield clear the real risk-free alternative? | Earnings yield series and a real 10-year government yield in the same currency | Compute the level if possible and mark T2 `Partial`, unless the denominator is `Unverified`; the read becomes history-relative only |
 | T3 Implied requirement | How much growth or return does the price require, against the company own record? | Reverse DCF or the business-type implied variable, a WACC range, a terminal assumption | No `undemanding` or `priced for perfection`; the test is `Missing` |
 | T4 Cross-sectional | Is the multiple low against comparable companies and the market? | Peer set of five or more names on the same accounting basis and calendar; market median | No cross-sectional claim; never substitute a sector ETF or index multiple |
 
-Status words are fixed: `Full` when the test runs on a complete series, `Partial` when only
-the level is computable and the distribution is not (or, for T2, when the growth input for the
-required spread is missing), and `Missing` when the test cannot run.
+Status words are fixed: `Full` when the test runs on a complete series, `Partial` when the
+test runs on a level without its distribution (for T2, when the growth input for the required
+spread is missing), and `Missing` when the test cannot run. A current multiple with no usable
+band is T1 `Missing`, not `Partial`.
 A verdict is `below`, `in line`, or `above` that test's own reference. Do not use cheap or
-expensive as a test verdict; those are aggregate reads, and they come last.
+expensive as a test verdict; those are aggregate reads, and they come last. A `Missing` test
+has no verdict: write `not run`.
 
 ### T1 Own History
 
@@ -194,6 +196,8 @@ EPS/multiple decomposition. Three additions apply to a read:
   span more than the current one.
 - A percentile is a rank in one window, not a probability of reversion. Do not translate it
   into an expected return.
+- Outside a usable band, such as two dated observations, the EPS/multiple decomposition is a
+  `derived` description on the reported basis, not a T1 result.
 - Run the band twice when the denominator grade is `Watch`: once on the reported series and
   once on normalized earnings, and show the gap. A reported series compared with a normalized
   current multiple is two different measurements on one axis.
@@ -217,8 +221,8 @@ Rules:
   mark T2 `Missing` rather than compute it.
 - Use normalized earnings for the earnings yield, per `references/earnings-normalization.md`.
   State which base was used; a spread on peak earnings is as misleading as the PE.
-- Compute the spread percentile over the same trailing window as T1, joining the rate series
-  to the price dates. Forward-fill a rate for at most seven calendar days, about five business
+- Compute the spread percentile over the same trailing window as T1, with at least 250 joined
+  observations, joining the rate series to the price dates. Forward-fill a rate for at most seven calendar days, about five business
   days; a longer gap makes that date missing, and the missing dates are excluded and counted.
 - Report the level and the percentile as separate lines. The level alone is `Partial`: it
   says how much the equity yields over the real bond now, not where that spread sits.
@@ -367,7 +371,7 @@ Count the tests marked `Full`. `Partial` and `Missing` both reduce what the outp
 | T1 | Structural break, peak or collapsed denominator, or history shorter than 750 observations | Use the post-break window, or mark T1 `Missing` and state why |
 | T2 | Negative earnings; nominal-only yield; currency mismatch; a rate regime shift inside the window | `Partial` level only, or `Missing`; state the regime shift so the distribution is not read across it |
 | T2 | ERP unstated, or T2 and WACC use different ERP families | Name one ERP family and use it in both; otherwise the test is a level only and the shortfall is not reported |
-| T3 | WACC is a guess; two variables are solved at once; the business model does not fit the method | Build the rate per `../../references/cost-of-capital.md`; switch to the business-type variable; otherwise `not solvable` |
+| T3 | WACC is a guess; two variables are solved at once; the business model does not fit the method | Build the rate per `../../references/cost-of-capital.md`; switch to the business-type variable; otherwise T3 is `Missing` and the aggregate read is `not solvable` |
 | Denominator | Bridge cannot be built, or the base is at a cycle peak or trough with no mid-cycle estimate | Grade `Unverified`; no cheap or expensive read; T1-T3 do not use TTM; valuation evidence `gap`; the read is `not solvable` |
 | T4 | Fewer than five comparable names; mixed accounting or calendar; peer set chosen after the answer, or a name added after the result was known; an interquartile range wider than half the median | `Missing`; no cross-sectional claim; state which condition failed |
 | Gate | Peak-cycle or unverified earnings | No cheap read; the low multiple is a warning |
@@ -384,7 +388,7 @@ When a user asks whether the valuation is high or low, state:
 - The earnings base: the reported-to-normalized bridge in summary, the denominator grade, and
   which tests used which base.
 - The discount rate: the low/base/high WACC, the ERP family and date, and the solved value
-  across the range. If the rate was guessed, the read is `not solvable`.
+  across the range. If the rate was guessed, T3 is `Missing` and the read is `not solvable`.
 - The earnings-quality gate result with the breach count.
 - The named inputs that would move a `Partial` or `Missing` test to `Full`: the exact series
   and window, not "more data".

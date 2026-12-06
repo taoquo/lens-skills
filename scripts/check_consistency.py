@@ -166,6 +166,20 @@ TRIGGER_COUNT_SKIP = "docs/implementation-plan*.md"
 
 PROVENANCE_VALUES = ["reported", "vendor-derived", "derived", "estimated", "illustrative"]
 
+# The five always-on shared files, in bytes. The plan's 10.1 budgets are decimal KB.
+# scoring-standard.md is 16 KB rather than the plan's 12 KB: the label rewrite and the
+# v0.15 diet took it from 19.1 KB to 15.0 KB, and reaching 12 KB would mean deleting
+# chain constraints or domain reads. The total is 54 KB rather than 52 KB for the same
+# reason. Both numbers are recorded in docs/verification.md.
+CORE_FILE_BUDGETS = {
+    "skill-contract.md": 8_000,
+    "scoring-standard.md": 16_000,
+    "data-discipline.md": 12_000,
+    "skill-routing.md": 12_000,
+    "review-and-calibration.md": 8_000,
+}
+CORE_TOTAL_BUDGET = 54_000
+
 # the shared files every skill loads; every other references/*.md is loaded by trigger
 ALWAYS_LOADED_REFERENCES = {
     "skill-contract.md",
@@ -854,6 +868,83 @@ def rule_mode_matrix() -> list[str]:
     return findings
 
 
+def rule_core_size_budget() -> list[str]:
+    """The five always-on shared files stay inside their budgets.
+
+    Every skill loads these five files, so their total is the fixed cost of any run. A
+    file that grows past its budget has to give something back before it takes more.
+    """
+    findings = []
+    total = 0
+    for name, budget in CORE_FILE_BUDGETS.items():
+        path = ROOT / "references" / name
+        if not path.is_file():
+            findings.append(f"references/{name} is missing")
+            continue
+        size = len(path.read_bytes())
+        total += size
+        if size > budget:
+            findings.append(
+                f"references/{name}: {size} bytes exceeds its budget of {budget}"
+            )
+    if total > CORE_TOTAL_BUDGET:
+        findings.append(
+            f"references: the five always-on files total {total} bytes, "
+            f"over the budget of {CORE_TOTAL_BUDGET}"
+        )
+    return findings
+
+
+# The two READMEs are maintained in parallel and the English one is the source of truth
+# for the skill table and the example coverage. These three patterns read the lists that
+# have to match in both.
+README_COVERAGE_ROW_RE = re.compile(r"^\|\s*`([a-z0-9-]+)`\s*\|\s*`([^`]+)`\s*\|", re.M)
+README_EXAMPLE_LINK_RE = re.compile(r"\((examples/[^)]+\.(?:html|pdf|png))\)")
+README_COMMAND_RE = re.compile(
+    r"^\s*(?:bash|python3)\s+((?:scripts|tools)/[\w./-]+\.(?:sh|py))", re.M
+)
+
+
+def _parity_item(item) -> str:
+    return item if isinstance(item, str) else f"{item[0]} -> {item[1]}"
+
+
+def rule_bilingual_parity() -> list[str]:
+    """The two READMEs carry the same coverage rows, cases, and commands.
+
+    The validator proves that each README maps every skill to a case that exists. It
+    cannot tell that the Chinese README dropped a case link or still shows a command the
+    English one replaced.
+    """
+    findings = []
+    texts = {}
+    for name in ("README.md", "README.zh-CN.md"):
+        path = ROOT / name
+        if not path.is_file():
+            findings.append(f"{name} is missing")
+            continue
+        texts[name] = path.read_text(encoding="utf-8")
+    if len(texts) < 2:
+        return findings
+
+    for label, pattern in (
+        ("coverage row", README_COVERAGE_ROW_RE),
+        ("example link", README_EXAMPLE_LINK_RE),
+        ("command", README_COMMAND_RE),
+    ):
+        en_items = set(pattern.findall(texts["README.md"]))
+        zh_items = set(pattern.findall(texts["README.zh-CN.md"]))
+        for item in sorted(en_items - zh_items):
+            findings.append(
+                f"README.zh-CN.md: {label} {_parity_item(item)} is in README.md only"
+            )
+        for item in sorted(zh_items - en_items):
+            findings.append(
+                f"README.md: {label} {_parity_item(item)} is in README.zh-CN.md only"
+            )
+    return findings
+
+
 RULES = [
     ("agent-entrypoint", rule_agent_entrypoint),
     ("skill-skeleton", rule_skeleton),
@@ -861,6 +952,8 @@ RULES = [
     ("label-vocabulary", rule_label_vocabulary),
     ("vocabulary-crosswalk", rule_vocabulary_crosswalk),
     ("mode-matrix", rule_mode_matrix),
+    ("core-size-budget", rule_core_size_budget),
+    ("bilingual-parity", rule_bilingual_parity),
 ]
 
 FILE_RULES = [

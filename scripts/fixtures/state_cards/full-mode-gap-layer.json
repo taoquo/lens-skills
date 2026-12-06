@@ -176,6 +176,17 @@
       "freshness": "Unavailable",
       "provenance": "illustrative",
       "estimate_method": "The fixture exchange file does not publish this series; the sector layer is a gap."
+    },
+    {
+      "data": "Valuation read",
+      "value": null,
+      "as_of": null,
+      "published_at": null,
+      "retrieved_at": "2026-11-24T09:30:00-05:00",
+      "source_id": null,
+      "freshness": "Unavailable",
+      "provenance": null,
+      "estimate_method": "No valuation test could run on a sector read that does not exist."
     }
   ],
   "triggers": [

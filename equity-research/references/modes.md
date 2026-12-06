@@ -13,11 +13,11 @@ Score each dimension from 0 to 3. Use total score only as a research shorthand, 
 | ROE / ROIC durability | High and stable for 3+ years | Good but uneven | Average or cyclical | Weak or unstable |
 | Balance sheet safety | Net cash or low leverage | Manageable leverage | Needs monitoring | High refinancing or solvency risk |
 | Free cash flow quality | FCF consistently covers earnings | Usually cash generative | Volatile conversion | Negative or poor conversion |
-| Earnings quality | 0-1 screen breaches, all explained | 2-3 breaches, each with a named verification task | 4-6 breaches, or a deteriorating trend | 7+ breaches, or the cash flow statement is unavailable |
+| Earnings quality | 0-1 screen breaches, all explained | 2-3 breaches, each with a named verification task | 4-6 breaches, or a deteriorating trend | 7+ breaches |
 | Capital allocation | `disciplined`: ROIIC above WACC, no net dilution, promises kept | `adequate`: 2-3 breaches, each disclosed and explained | `value-leaking`: 4-6 breaches, or ROIIC trending toward WACC | `destructive`: 7+ breaches, or ROIIC below WACC while spending expands |
 | Moat | Multiple strong moats | One clear moat | Weak advantage | No durable advantage |
 
-Rating: `A` = 15-18, `B` = 10-14, `C` = 5-9, `D` = 0-4. Score the earnings quality dimension from the aggregate read table in `../references/earnings-quality-screens.md`, and the capital allocation dimension from the aggregate read table in `../references/capital-allocation-record.md`. Do not count a screen twice when it appears in both files. For sector-specific replacements, use `references/sector-adjustments.md`.
+Rating: `A` = 15-18, `B` = 10-14, `C` = 5-9, `D` = 0-4. Score the earnings quality dimension from the aggregate read table in `../references/earnings-quality-screens.md`, and the capital allocation dimension from the aggregate read table in `../references/capital-allocation-record.md`. Do not count a screen twice when it appears in both files. For sector-specific replacements, use `references/sector-adjustments.md`. A dimension whose inputs are unavailable is not scored: an unrun scorecard yields no rating, and a missing rating is a company-layer `gap`, never rating `D`.
 
 A high quality score does not create an action conclusion by itself. Compare company quality with valuation, catalyst timing, market regime, and portfolio role before using an action stance.
 
@@ -41,7 +41,7 @@ For tech or growth companies, explicitly test whether the market narrative is ba
 Use when the user asks whether the current valuation is high or low, expensive or cheap, or whether this is a good price, without naming a method. This is the default valuation read; `valuation-band` supplies its own-history test and `decision-framework` consumes the result.
 
 - Load `references/valuation-framework.md` and follow `Four-Test Valuation Read`.
-- Build the denominator first: `references/earnings-normalization.md` for the reported-to-normalized bridge and the `Clean` / `Watch` / `Unverified` grade, and `../references/cost-of-capital.md` for the low/base/high discount rate. Neither is optional; a guessed WACC makes T3 `not solvable`.
+- Build the denominator first: `references/earnings-normalization.md` for the reported-to-normalized bridge and the `Clean` / `Watch` / `Unverified` grade, and `../references/cost-of-capital.md` for the low/base/high discount rate. Neither is optional; a guessed WACC makes T3 `Missing` and the aggregate read `not solvable`.
 - Run the tests in order: own history (T1), rate-adjusted earnings yield (T2), implied requirement (T3), and cross-section against a named peer set (T4). T2's required spread uses the same ERP family as the WACC.
 - Mark each test `Full`, `Partial`, or `Missing`, and report a level and a percentile separately. A level alone cannot answer high or low.
 - Apply the earnings-quality gate and the denominator grade before the word cheap appears. On peak-cycle or unverified earnings, the permitted description is a low multiple on unverified or peak-cycle earnings. The gate is symmetric: on trough-cycle or unverified earnings, the word expensive is withheld and the permitted description is a high multiple on unverified or trough-cycle earnings.

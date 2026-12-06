@@ -586,6 +586,138 @@ class ExistingRuleChangeTest(TreeCase):
         self.assertEqual(findings, [])
 
 
+class CoreSizeBudgetTest(TreeCase):
+    def core_files(self, **sizes) -> dict:
+        return {
+            f"references/{name}": "x" * sizes.get(name, 100)
+            for name in cc.CORE_FILE_BUDGETS
+        }
+
+    def test_flags_a_file_over_its_budget(self):
+        findings = self.run_rule(
+            cc.rule_core_size_budget, self.core_files(**{"skill-contract.md": 8_001})
+        )
+        self.assertEqual(
+            findings,
+            ["references/skill-contract.md: 8001 bytes exceeds its budget of 8000"],
+        )
+
+    def test_flags_a_total_over_the_budget(self):
+        findings = self.run_rule(
+            cc.rule_core_size_budget,
+            self.core_files(**cc.CORE_FILE_BUDGETS),
+        )
+        self.assertEqual(len(findings), 1, findings)
+        self.assertIn("total 56000 bytes, over the budget of 54000", findings[0])
+
+    def test_flags_a_missing_core_file(self):
+        files = self.core_files()
+        del files["references/skill-routing.md"]
+        findings = self.run_rule(cc.rule_core_size_budget, files)
+        self.assertEqual(findings, ["references/skill-routing.md is missing"])
+
+    def test_clean_tree_reports_nothing(self):
+        findings = self.run_rule(
+            cc.rule_core_size_budget,
+            self.core_files(
+                **{
+                    "skill-contract.md": 7_900,
+                    "scoring-standard.md": 14_900,
+                    "data-discipline.md": 11_800,
+                    "skill-routing.md": 11_600,
+                    "review-and-calibration.md": 6_800,
+                }
+            ),
+        )
+        self.assertEqual(findings, [])
+
+
+class BilingualParityTest(TreeCase):
+    ROWS = (
+        "| `equity-research` | `lens-v09-equity-research-nvda` |\n"
+        "| `market-regime-monitor` | `lens-v09-market-regime-nvda` |\n"
+    )
+    LINKS = (
+        "![case](examples/lens-v09-equity-research-nvda.png)\n"
+        "[PDF](examples/lens-v09-market-regime-nvda.pdf)\n"
+    )
+    COMMANDS = "```bash\nbash scripts/validate-skills.sh\npython3 scripts/pe_band_chart.py\n```\n"
+
+    def readmes(self, en: str, zh: str) -> dict:
+        return {"README.md": en, "README.zh-CN.md": zh}
+
+    def test_flags_a_coverage_row_only_in_one_readme(self):
+        findings = self.run_rule(
+            cc.rule_bilingual_parity,
+            self.readmes(self.ROWS + self.LINKS, self.ROWS.splitlines(True)[0] + self.LINKS),
+        )
+        self.assertEqual(
+            findings,
+            [
+                "README.zh-CN.md: coverage row market-regime-monitor -> "
+                "lens-v09-market-regime-nvda is in README.md only"
+            ],
+        )
+
+    def test_flags_an_example_link_only_in_one_readme(self):
+        findings = self.run_rule(
+            cc.rule_bilingual_parity,
+            self.readmes(
+                self.ROWS + self.LINKS,
+                self.ROWS + self.LINKS.splitlines(True)[0],
+            ),
+        )
+        self.assertEqual(
+            findings,
+            [
+                "README.zh-CN.md: example link "
+                "examples/lens-v09-market-regime-nvda.pdf is in README.md only"
+            ],
+        )
+
+    def test_flags_a_command_only_in_one_readme(self):
+        findings = self.run_rule(
+            cc.rule_bilingual_parity,
+            self.readmes(
+                self.ROWS + self.COMMANDS,
+                self.ROWS + "```bash\nbash scripts/validate-skills.sh\n```\n",
+            ),
+        )
+        self.assertEqual(
+            findings,
+            [
+                "README.zh-CN.md: command scripts/pe_band_chart.py is in README.md only"
+            ],
+        )
+
+    def test_flags_a_command_only_in_the_chinese_readme(self):
+        findings = self.run_rule(
+            cc.rule_bilingual_parity,
+            self.readmes(
+                self.ROWS,
+                self.ROWS + "```bash\nbash scripts/test.sh\n```\n",
+            ),
+        )
+        self.assertEqual(
+            findings,
+            ["README.md: command scripts/test.sh is in README.zh-CN.md only"],
+        )
+
+    def test_flags_a_missing_readme(self):
+        findings = self.run_rule(cc.rule_bilingual_parity, {"README.md": self.ROWS})
+        self.assertEqual(findings, ["README.zh-CN.md is missing"])
+
+    def test_clean_pair_reports_nothing(self):
+        findings = self.run_rule(
+            cc.rule_bilingual_parity,
+            self.readmes(
+                self.ROWS + self.LINKS + self.COMMANDS,
+                self.ROWS + self.LINKS + self.COMMANDS,
+            ),
+        )
+        self.assertEqual(findings, [])
+
+
 class RealRepositoryTest(unittest.TestCase):
     def test_the_repository_is_clean(self):
         buffer = io.StringIO()
@@ -594,7 +726,7 @@ class RealRepositoryTest(unittest.TestCase):
         output = buffer.getvalue()
         self.assertEqual(status, 0, output)
         self.assertNotIn("DRIFT", output)
-        self.assertIn("0 drift across 16 rules", output)
+        self.assertIn("0 drift across 18 rules", output)
 
 
 BASE_SCHEMA = {

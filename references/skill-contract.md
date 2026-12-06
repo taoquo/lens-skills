@@ -1,8 +1,7 @@
 # Skill Contract
 
 Shared, non-negotiable rules for every lens skill. Each `SKILL.md` loads this
-file and states only its domain-specific additions. The definitions referenced here
-live in `data-discipline.md` and `scoring-standard.md`.
+file and states only its domain-specific additions.
 
 ## Core Rule
 
@@ -24,13 +23,13 @@ Every `SKILL.md` must route these four shared files:
 - `../references/skill-routing.md`
 - `../references/review-and-calibration.md`
 
-Route the ten cross-cutting files by trigger, as defined in `skill-routing.md`.
+Route the eleven cross-cutting files by trigger, as defined in `skill-routing.md`.
 
 ## Research State Card
 
-When a request spans more than one skill, keep one state card and pass it forward. It is the
-only shared context between layers; do not rely on a downstream skill remembering an
-upstream answer. The card is a JSON object that follows `state-card.schema.json`.
+When a request spans more than one skill, keep one state card and pass it forward: it is the
+only shared context between layers. The card is a JSON object that follows
+`state-card.schema.json`.
 
 | Field | Content |
 |---|---|
@@ -94,7 +93,7 @@ the blocking item is fixed or the conclusion is capped and the residual issue re
 
 Record `as_of`, `published_at`, and `retrieved_at` separately for every data point.
 Use only the five grades `Fresh`, `Lagged`, `Stale`, `Undated`, `Unavailable`. Missing
-data is a limit on conviction and evidence, never a directional signal. Run the core figure check and the
+data is a limit on conviction and evidence, never a directional signal. Run the core figure and
 silent-failure checks in `data-discipline.md` before any claim that carries a conclusion.
 
 ## Output Contract

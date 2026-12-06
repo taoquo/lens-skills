@@ -21,6 +21,7 @@ Use the shortest cadence that matches the thesis:
 | Market regime | Weekly or when liquidity, FX, rates, or positioning indicators move materially |
 | Industry cycle | Monthly, quarterly, or after key demand/supply data |
 | Portfolio risk | After major price moves, new disclosures, or regime changes |
+| A standing label with no dated event | Quarterly, or when the named missing input arrives |
 
 The label carries its own `horizon` in calendar days and its own `review` date. The
 horizon is when the outcome is measured; the review date is when the call is re-examined.
@@ -99,7 +100,7 @@ idempotent for the same row, and neither rewrites a line that is already in the 
 |---|---|---|
 | `schema` | int | `2`. Bump only when a field is removed or its meaning changes |
 | `id` | string | The `run_id`; unique per run |
-| `logged_at` | date | The card's `as_of`, the date of the call |
+| `logged_at` | date | The card's `as_of`: the market date the call describes, not the day the run happened |
 | `ticker` | string or null | Null for a regime or portfolio run |
 | `mode` | enum | `quick`, `full`, `event`, `portfolio` |
 | `label` | object | `stance`, `conviction`, `evidence`, `contingency`, `short`, exactly as spelled in `scoring-standard.md` |

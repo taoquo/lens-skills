@@ -58,7 +58,7 @@
         "event_date": {"$ref": "#/$defs/nullable_date"},
         "horizon_days": {"type": "integer", "minimum": 1},
         "review_due": {"$ref": "#/$defs/date"},
-        "binding_constraint": {"$ref": "#/$defs/rule_id"}
+        "binding_constraint": {"$ref": "#/$defs/binding_id"}
       }
     },
     "valuation": {"$ref": "#/$defs/valuation"},
@@ -94,8 +94,10 @@
     "timestamp": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2})?)?$"},
     "nullable_timestamp": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2})?)?$"},
     "provenance": {"enum": ["reported", "vendor-derived", "derived", "estimated", "illustrative"]},
+    "nullable_provenance": {"type": ["string", "null"], "enum": ["reported", "vendor-derived", "derived", "estimated", "illustrative", null]},
     "rule_id": {"type": "string", "pattern": "^(CC-\\d{2}|G[1-7]|T[1-4]|GAP:[a-z_]+|RED-FLAG:[A-Za-z0-9 _.-]+)$"},
-    "bound_string": {"type": "string", "pattern": "^(stance|conviction|evidence|contingency)(<=|!=|=)[a-z-]+$"},
+    "binding_id": {"type": "string", "pattern": "^(CC-\\d{2}|T[1-4]|GAP:[a-z_]+|RED-FLAG:[A-Za-z0-9 _.-]+)$"},
+    "bound_string": {"type": "string", "pattern": "^(stance|conviction|evidence|contingency)(<=|!=|=|≤|≠)[a-z-]+$"},
     "valuation_test": {
       "type": "object",
       "additionalProperties": false,
@@ -230,7 +232,7 @@
         "tier": {"enum": ["Tier 1", "Tier 2", "Tier 3"]},
         "publisher": {"type": "string", "minLength": 1},
         "title": {"type": "string", "minLength": 1},
-        "as_of": {"$ref": "#/$defs/date"},
+        "as_of": {"$ref": "#/$defs/nullable_date"},
         "published_at": {"$ref": "#/$defs/nullable_date"},
         "retrieved_at": {"$ref": "#/$defs/timestamp"},
         "locator": {"type": "string", "minLength": 1},
@@ -278,9 +280,9 @@
         "event_date": {"$ref": "#/$defs/nullable_date"},
         "published_at": {"$ref": "#/$defs/nullable_date"},
         "retrieved_at": {"$ref": "#/$defs/nullable_timestamp"},
-        "source_id": {"type": "string", "pattern": "^S\\d+$"},
+        "source_id": {"type": ["string", "null"], "pattern": "^S\\d+$"},
         "freshness": {"enum": ["Fresh", "Lagged", "Stale", "Undated", "Unavailable"]},
-        "provenance": {"$ref": "#/$defs/provenance"},
+        "provenance": {"$ref": "#/$defs/nullable_provenance"},
         "estimate_method": {"type": ["string", "null"]}
       }
     },

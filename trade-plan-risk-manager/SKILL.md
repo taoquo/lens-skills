@@ -3,7 +3,7 @@ name: trade-plan-risk-manager
 description: Use when converting market regime, sector, equity, catalyst, or portfolio research into a non-personalized public-market trade plan framework, including setup quality, entry triggers, invalidation conditions, risk unit, stop/review triggers, time stop, event-risk window, liquidity checks, execution checklist, and post-trade review.
 license: MIT
 metadata:
-  version: 0.14
+  version: 0.15
 ---
 
 # Trade Plan Risk Manager
@@ -43,6 +43,7 @@ Read only the references needed:
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
 - For the research log, review cadence, and calibration, read `../references/calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
+- For a consensus estimate or forward multiple, read `../references/consensus-record.md`.
 - For setup quality, edge tests, and the setup read, read `references/setup-quality.md`.
 - For entry, stop, review, and invalidation triggers, read `references/trigger-framework.md`.
 - For risk unit, liquidity, event, volatility, and execution checks, read `references/risk-and-execution.md`.
@@ -132,7 +133,7 @@ Degrade conclusions as follows:
 ```markdown
 # [Instrument / Thesis] Trade Plan Risk Manager
 
-Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
+Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
 [Setup read, the upstream label it rests on, the bounds, conviction, and the main reason.]
@@ -195,8 +196,8 @@ Profile: `full` by default; `condensed` in `quick` mode or on request, per `../r
 |---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| ID | Source | Date | Type | Supports |
-|---|---|---|---|---|
+| ID | Source | Date | Tier | Locator | Used in |
+|---|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

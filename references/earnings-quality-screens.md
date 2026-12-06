@@ -99,7 +99,8 @@ model differs, and say which were replaced.
 
 Count the breaches across the families above and treat the count as the signal. A
 single ratio can always be explained; a pattern across independent families is
-harder to explain away.
+harder to explain away. A screen that could not be computed is neither a breach nor a
+pass: when no screen is computable, state no aggregate read and the reason.
 
 | Breaches | Read | Required handling |
 |---:|---|---|

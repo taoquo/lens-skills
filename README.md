@@ -116,7 +116,7 @@ A skill has no memory between sessions, so `references/calibration.md` defines a
 
 ## Cross-Cutting Coverage
 
-Nine shared references are not owned by any one skill, because they change the conclusion in more than one layer. `references/skill-routing.md` lists the trigger for each:
+Ten shared references are not owned by any one skill, because they change the conclusion in more than one layer. `references/skill-routing.md` lists the trigger for each:
 
 - `references/implied-expectations.md` inverts the valuation question from what a company is worth to what its price requires. It splits enterprise value into the no-growth and growth components, runs a reverse DCF that solves for exactly one variable and translates it into an absolute quantity, reads each common multiple as an implied statement, and names what to solve for when a DCF does not fit the business model. Margin of safety is expressed as the distance between the implied assumption and the historical record, not as a discount to a computed fair value.
 - `references/cost-of-capital.md` builds the discount rate instead of choosing one. The risk-free rate, the equity risk premium family, a bottom-up beta that is relevered at a target structure, country risk, cost of debt, leases, and market-value weights produce a low/base/high WACC with every component sourced and dated. It states the business-model substitutions (cost of equity for banks and insurers, cap rates for REITs, allowed returns for utilities, no beta-based WACC for pre-profit companies), the sanity checks that reject an indefensible rate, and the rule that ties T2's required spread to the same ERP the WACC uses.
@@ -126,6 +126,7 @@ Nine shared references are not owned by any one skill, because they change the c
 - `references/short-and-relative-value.md` adds the short side and the relative-value pair as first-class reads, so a confirmed red flag becomes a research object rather than only a conviction deduction. Short-side language requires verified borrow, float, and crowding data; without them the read stays `avoid only`.
 - `references/capital-allocation-record.md` measures what management did with the cash. A five-year sources-and-uses ledger has to reconcile before any judgement is made, then twelve return screens measure what each destination earned, including ROIIC on both a with-goodwill and an ex-goodwill basis over two windows, cumulative impairment against cumulative acquisition consideration, post-deal ROIC change, buyback timing as a percentile of the company's own trading range, buyback spend against SBC, and net dilution. Seven further screens measure whether stated intentions were met, starting from the guidance hit rate and whether the incentive plan pays for capital efficiency at all. The aggregate read sets the reinvestment credit the valuation is allowed to take: historical ROIIC when `disciplined`, WACC when `adequate`, below WACC when `value-leaking`, and a no-growth anchor when `destructive`.
 - `references/market-data-feeds.md` keeps a feed from being mistaken for the market. It sorts each source into an official record, official market data, a vendor mirror, or an aggregator render; catalogues the public no-key endpoints a research run actually reaches — Tencent quotes and klines, Eastmoney valuation history, financial indicators, announcements, research counts, positioning sets, and China macro — with the date each row was last checked; and records the traps that turn a mirror into a false record: a per-market field tail, a symbol case that returns no match, an error inside a 200, a forward-adjusted series that can go negative, three quote-time formats, and a window percentile that is not a rolling one. Its point-in-time rules require the unadjusted close and the earnings known at that date, and treat a single fixed-window percentile as descriptive rather than the own-history test.
+- `references/consensus-record.md` dates a consensus estimate. A forward multiple, an implied growth rate, an estimate revision, or a beat/miss comparison records its `consensus_date`, contributor count, 30/90-day revision, and dispersion; an undated snapshot is `Unverified` and cannot carry a multiple conclusion.
 - `references/label-migration.md` maps an output, log entry, or example written before v0.15 onto the multi-dimension label. A retired label may appear only in that file, `CHANGELOG.md`, and `docs/verification.md`.
 
 `references/skill-routing.md` also carries an `Out Of Scope` table. Crypto, standalone FX, commodity futures, bond selection, options strategy, convertibles, private companies, fund selection, portfolio optimization, tax and legal advice, ESG scoring, intraday execution, and personal financial planning are outside coverage. Each row names the in-scope adjacent read.
@@ -145,8 +146,8 @@ Market Regime -> Sector / Industry Setup -> Company Quality And Valuation -> Cat
 | Mode | Use when | Layer order |
 |---|---|---|
 | `quick` | One layer owns the question | The owning skill only |
-| `full` | The question needs a research label across the chain | Regime -> sector -> company -> catalyst -> portfolio -> label |
-| `event` | A dated event is the decision point | Catalyst -> company -> trade plan |
+| `full` | The question needs a research label across the chain | Regime -> sector -> company -> valuation -> catalyst -> portfolio -> label |
+| `event` | A dated event is the decision point | Regime (context) -> company -> valuation -> catalyst, then the trade plan if asked |
 | `portfolio` | The question is exposure, concentration, or priority | Portfolio -> regime -> company |
 
 Each mode names its skip rule and missing-layer cap; the run still ends with one label, one binding constraint, and one review date. The modes are a routing aid, not a new skill or runtime.
@@ -156,6 +157,8 @@ Release-by-release changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 ## Examples
 
 The `examples/` folder contains seven English Folio-typeset validation cases: the six v0.9 cases, rebuilt with NVIDIA as the core case, plus a v0.13 four-test valuation case. Each case exercises the current gates: what the price implies, whether the reported earnings survive the screens, where the cash actually went, and which label the answer is allowed to carry.
+
+These cases predate v0.15: they still carry the pre-v0.15 label ladder and are being replaced.
 
 Previews are collapsed because the continuous PNGs are tall. Open the PDF for A4 pagination or the HTML for the source.
 
@@ -242,7 +245,7 @@ The NVIDIA plan stays at monitor closely for the opposite reason than in May: th
 
 Every case carries the six mandatory blocks: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. In the typeset cases the last two are carried by the footer `Sources` list and the closing disclaimer line rather than by their own headings. Each `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound in each case is traceable to a named missing or lagged input. Scored outputs add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. They are output-format previews and do not constitute investment advice.
 
-v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 adds the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook.
+v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log. The cases in this folder have not been rebuilt for v0.15 yet.
 
 ### Rebuilding The Examples
 
@@ -273,12 +276,21 @@ python3 scripts/pe_band_chart.py \
 # version consistency, and example coverage
 bash scripts/validate-skills.sh
 
+# wording invariants: labels, enums, paths, counts, the mode matrix, the README pair
+bash scripts/check-consistency.sh
+
+# script test suites
+bash scripts/test.sh
+
 # rebuild packages, then require dist/*.skill to match the working tree byte for byte
 bash scripts/build-skills.sh
 REQUIRE_DIST=1 bash scripts/validate-skills.sh
+
+# check a finished output against its research state card
+python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
 ```
 
-Skills are discovered from the directory layout, so a new skill needs no script or CI edit. GitHub Actions runs the same three commands on every push and pull request. Structural validation does not test behavior. [docs/verification.md](docs/verification.md) records the behavioral scenarios for label caps, source-pool handling, red-team review, falsifiable triggers, and silent-failure checks, including what has not been run.
+Skills are discovered from the directory layout, so a new skill needs no script or CI edit. GitHub Actions runs the same commands on every push and pull request. Structural validation does not test behavior. [docs/verification.md](docs/verification.md) records the behavioral scenarios for label caps, source-pool handling, red-team review, falsifiable triggers, and silent-failure checks, including what has not been run.
 
 ## Disclaimer
 

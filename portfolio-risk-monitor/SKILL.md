@@ -3,7 +3,7 @@ name: portfolio-risk-monitor
 description: Use when reviewing a public-market portfolio or watchlist for risk concentration, factor exposure, sector/geography/currency overlap, style crowding, drawdown risk, watchlist priority, add/trim/exit candidates, rebalance watch signals, correlated theses, or questions like which names matter most, which holdings share the same risk driver, or whether risk is concentrated in valuation, earnings, policy, FX, rates, liquidity, or market regime.
 license: MIT
 metadata:
-  version: 0.14
+  version: 0.15
 ---
 
 # Portfolio Risk Monitor
@@ -51,6 +51,7 @@ Read only the references needed:
 - Required shared files: `../references/scoring-standard.md`, `../references/data-discipline.md`, `../references/skill-routing.md`, and `../references/review-and-calibration.md`.
 - For the research log, review cadence, and calibration, read `../references/calibration.md`.
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
+- For a consensus estimate or forward multiple, read `../references/consensus-record.md`.
 - For shared refinancing windows, covenant sensitivity, and funding-driven correlation, read `../references/credit-and-cross-asset.md`.
 - For whether a hedge or short leg actually offsets a long, and for gross versus net exposure, read `../references/short-and-relative-value.md`.
 - For the reference class behind any drawdown or stress probability, read `../references/base-rates.md`.
@@ -130,7 +131,7 @@ Degrade conclusions as follows:
 ```markdown
 # Portfolio / Watchlist Risk Monitor
 
-Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
+Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
 [Top portfolio/watchlist risk, the portfolio read (`risk-concentrated` or `balanced`), the bounds it adds, conviction, and key limitation.]
@@ -196,8 +197,8 @@ Profile: `full` by default; `condensed` in `quick` mode or on request, per `../r
 |---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| ID | Source | Date | Type | Supports |
-|---|---|---|---|---|
+| ID | Source | Date | Tier | Locator | Used in |
+|---|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

@@ -3,7 +3,7 @@ name: catalyst-event-monitor
 description: Use when a user asks which upcoming public-market events matter, how to rank catalysts, what expectations are priced in, how an event could move a stock/sector, what data to watch before/after earnings, guidance, approvals, policy decisions, buybacks, unlocks, litigation, M&A, investor days, or whether a completed event strengthened, delayed, impaired, broke, or left neutral an investment thesis.
 license: MIT
 metadata:
-  version: 0.14
+  version: 0.15
 ---
 
 # Catalyst Event Monitor
@@ -43,7 +43,7 @@ Read only the references needed:
 - For source priority, freshness TTL, cross-check rules, and the input availability matrix, read `references/data-sources.md`.
 - For quotes and event-window price series from vendor endpoints, and the payload traps that affect a pre-event or post-event price read, read `../references/market-data-feeds.md`.
 - For catalyst priority scoring, market pricing, pre-event price action, and crowding, read `references/market-pricing.md`.
-- For consensus view, variant view, implied move, risk/reward read, invalidating evidence, and post-event trading window, read `references/trade-setup.md`.
+- For consensus view, variant view, implied move, risk/reward read, invalidating evidence, and post-event trading window, read `references/trade-setup.md` and `../references/consensus-record.md`.
 - For expectation gaps, scenario trees, event reaction paths, and valuation-anchor impact, read `references/scenario-framework.md`.
 - For post-event review and thesis status updates, read `references/post-event-review.md`.
 - For industry-specific event checklists, read `references/sector-event-checklists.md`.
@@ -60,7 +60,7 @@ Read only the references needed:
 
 ## Evidence Standard
 
-Tier definitions and the decisive-claim rule are in `../references/data-discipline.md` and `../references/skill-contract.md`. Domain sources:
+Tier definitions and the decisive-claim rule are in `../references/data-discipline.md`. Domain sources:
 
 | Tier | Sources | Use |
 |---|---|---|
@@ -88,13 +88,13 @@ An important event is not automatically an attractive setup. If the expectation 
 
 ## Data Freshness Protocol
 
-Apply the timestamp, freshness, and core-figure rules in `../references/data-discipline.md` and `../references/skill-contract.md`. Domain additions:
+Apply the timestamp, freshness, and core-figure rules in `../references/data-discipline.md`. Domain additions:
 
 Catalyst-specific additions:
 
 - Classify every event date as confirmed, expected, rumored, or conditional, and keep that status next to the date.
 - For every material event, record time zone and release window when available: pre-market, regular session, post-market, exact clock time, regulatory deadline, exchange effective date, or data-release time.
-- An event that has not happened yet is dated by `event_date`, which may be in the future; `as_of` is never in the future. Grade the freshness of the source that establishes the `event_date`, not the date itself.
+- An event that has not happened yet is dated by `event_date`, which may be in the future; `as_of` never is.
 
 Degrade conclusions as follows:
 
@@ -133,7 +133,7 @@ Degrade conclusions as follows:
 ```markdown
 # [Company / Sector] Catalyst Event Monitor
 
-Profile: `full` by default; `condensed` in `quick` mode or on request, per `../references/skill-contract.md`.
+Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
 [Most important upcoming event, its catalyst read and type, the bounds it sets, conviction, and why.]
@@ -215,8 +215,8 @@ Profile: `full` by default; `condensed` in `quick` mode or on request, per `../r
 |---|---:|---|---|---|---|---|---|
 
 ## Evidence Sources
-| ID | Source | Date | Type | Supports |
-|---|---|---|---|---|
+| ID | Source | Date | Tier | Locator | Used in |
+|---|---|---|---|---|---|
 
 ## Disclaimer
 This is public-market research for reference only and does not constitute investment advice.

@@ -17,7 +17,7 @@ needs one routing entry instead of an edit in every other SKILL.md.
 
 ## Cross-Cutting References
 
-Ten shared files are not owned by any single skill because they change the
+Eleven shared files are not owned by any single skill because they change the
 conclusion in more than one layer. Load them by trigger rather than by skill.
 
 | File | Load when |
@@ -29,7 +29,8 @@ conclusion in more than one layer. Load them by trigger rather than by skill.
 | `references/cost-of-capital.md` | Any DCF, reverse DCF, fair value range, implied-expectation solve, or rate-adjusted spread carries the conclusion; a required return is needed for a bank, insurer, REIT, utility, or pre-profit company; or a market-level implied ERP is being used in the regime layer |
 | `references/earnings-quality-screens.md` | A conclusion rests on reported profit, margin, or growth; cash conversion or working capital looks inconsistent with the income statement; or a red flag in the financial-quality family needs to be measured rather than described |
 | `references/capital-allocation-record.md` | The question is long-term holding quality or management assessment; an acquisition, buyback, dividend policy, or equity issuance is part of the thesis; the valuation credits future reinvestment and needs an ROIIC input; or a capital-allocation red flag needs to be measured. Not needed for a quick multiple check or a pure event-timing question |
-| `references/market-data-feeds.md` | Any price, quote, OHLCV series, valuation percentile, flow, or macro series comes from a vendor endpoint; a historical multiple is rebuilt from a series; or an empty, failed, or unrecognized response has to be classified before it is reported |
+| `references/market-data-feeds.md` | Any price, quote, OHLCV series, valuation percentile, flow, or macro series comes from a vendor endpoint; a historical multiple is rebuilt from a series; a payload written by a fetching script is read as evidence; or an empty, failed, or unrecognized response has to be classified before it is reported |
+| `references/consensus-record.md` | A consensus estimate, forward multiple, implied growth rate, estimate revision, or beat/miss comparison enters the analysis |
 | `references/label-migration.md` | An output, log entry, or example written before v0.15 is being read, or a retired label has to be interpreted |
 | `references/calibration.md` | A run produces a research label and writes its state card to the research log, a review is due, a thesis is being decayed, or a calibration entry or quarterly report is written |
 
@@ -65,7 +66,7 @@ a required layer costs. `scripts/validate_output.py` checks C1-C3 against it.
 
 | Mode | Required layers | Optional layers | When a required layer is `gap` |
 |---|---|---|---|
-| `quick` | The owning skill's own layer | — | That layer's evidence is `gap` |
+| `quick` | The layer the question is about: `company` or `valuation` for equity-research | — | That layer's evidence is `gap` |
 | `full` | `regime`, `sector`, `company`, `valuation`, `catalyst`, `portfolio` | `trade_plan` | `evidence = gap`; a constructive stance has `conviction = low` |
 | `event` | `regime` (context level), `company`, `valuation`, `catalyst` | `sector`, `portfolio`, `trade_plan` | Same |
 | `portfolio` | `portfolio`, `regime`, `company` | `sector`, `catalyst` | Same |
@@ -96,8 +97,7 @@ Rules:
 - Carry the research state card from `skill-contract.md` through the run. Each layer updates
   only its own fields and the source pool.
 - A layer that was not researched has `status` `gap` and `read` `null` in the state card,
-  never neutral support. Apply CC-07 in `scoring-standard.md`: evidence `gap`, conviction
-  `low`, and the missing input named.
+  never neutral support. Apply CC-07 in `scoring-standard.md`.
 - Do not run the full chain when a single skill answers the question. The modes are a
   routing aid, not a completeness contest.
 - In `full` mode, add `trade-plan-risk-manager` only when the user asks for conditional

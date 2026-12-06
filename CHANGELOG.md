@@ -3,6 +3,32 @@
 Release history for MarketLens Skills. Versions match `metadata.version` in each
 `SKILL.md` and the top-level `VERSION` file.
 
+## v0.15 One Label, Four Dimensions: The State Card, The Validator, And The Research Log
+
+v0.14 said how to build a valuation read. This release makes the label itself auditable. A
+label is no longer one rung on a ladder but four dimensions that are bounded separately; one
+research state card carries a run across layers; a validator checks a finished output against
+that card; and a research log records what the label was and what it became. No new skill, no
+runtime, no third-party dependency, and no new mandatory output block.
+
+- `references/scoring-standard.md` (rewritten): the research label is `stance` (`add-candidate` > `hold` > `trim-review` > `exit-review` > `avoid`), `conviction` (`high` > `medium` > `low`), `evidence` (`complete` > `partial` > `gap`), `contingency` (`standing` / `event-dated`), and the optional `short-candidate` flag. Grammar G1-G7, bounds that only tighten, a domain-read table in which a read produces bounds rather than a label, chain constraints CC-01 to CC-21, and adjudication that names one binding constraint instead of averaging conflicting layers. A scorecard dimension whose inputs are unavailable is not scored, so a missing rating is a company-layer `gap`, never `D`.
+- `references/label-vocabulary.json` and `references/label-migration.md` (new): the closed vocabulary the consistency checker enforces, and the mapping from the v0.14 ladder for outputs, log entries, and examples written before this release.
+- `references/state-card.schema.json` (new): one card per run, created before the first layer and tightened by every layer after it. It carries the mode, the profile, the seven layers, the label, the bounds, the source pool, core figures, freshness rows, triggers, open questions, and the review verdict.
+- `references/skill-contract.md`: two output profiles, `full` and `condensed`, each with stated minimum content; the `Evidence Sources` table is the source pool (ID, source, date, tier, locator, used in).
+- `references/skill-routing.md`: the mode matrix `quick` / `full` / `event` / `portfolio`, with required layers, optional layers, the skip rule, and the missing-layer cap.
+- `references/data-discipline.md`: the provenance axis `reported` / `vendor-derived` / `derived` / `estimated` / `illustrative`, orthogonal to the five freshness grades; a publication date no longer stands in for `as_of`; an undated source can be pooled.
+- `references/consensus-record.md` (new): the consensus-estimate record moves out of `data-discipline.md` into its own file, routed when a consensus estimate, a forward multiple, an implied growth rate, or a beat/miss comparison enters the analysis.
+- `references/calibration.md` (new): review cadence, the `research-log/` convention (on by default, gitignored, with a `disabled` switch), the `calibration.jsonl` schema, the quarterly report, thesis decay, and error attribution.
+- `references/review-and-calibration.md`: structure is a gate. A failed `scripts/validate_output.py` check in S1-S4 sends the draft back as `REVISE`.
+- `scripts/validate_output.py` and `scripts/mini_schema.py` (new): 43 checks over a card and a finished output, in seven groups — structure, label, evidence, dates, triggers, valuation, and chain.
+- `scripts/lens_log.py` (new): write a card, append its calibration row, list reviews due, and print the quarterly report.
+- `scripts/check_consistency.py`: 18 rules, including the mode matrix, the provenance enum, the core size budget, and bilingual parity.
+- `scripts/test.sh` and `scripts/test_*.py` (new): four suites, run in CI after the package parity check.
+- `docs/verification.md`: the 22 behavioral scenarios were run and recorded with their failures and fixes.
+- Six `SKILL.md` files, `README.md`, `README.zh-CN.md`, `AGENTS.md`: the profile line, the source pool table, the equity core figure check, the routing entries, and the release number.
+
+The examples in `examples/` predate this release and still carry the pre-v0.15 label ladder.
+
 ## v0.14 Financial Construction: The Denominator, The Discount Rate, And The Ladder
 
 v0.13 said which tests to run. This release supplies the construction those tests silently

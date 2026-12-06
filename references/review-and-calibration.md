@@ -43,7 +43,8 @@ Rules:
 
 Run this gate before a research output is presented as complete. It checks content, not
 structure; `scripts/validate_skills.py` already checks frontmatter, routing, output blocks,
-versions, and example coverage.
+versions, and example coverage. Structure is still a gate: run `scripts/validate_output.py`
+on the card and the draft; a failed structure check (S1-S4) is `REVISE`.
 
 Review the draft against six dimensions:
 
@@ -54,7 +55,7 @@ Review the draft against six dimensions:
 | Balance | The main counter-case, alternative explanation, and failure boundary are stated; a label that meets the `Red-Team Trigger` in `scoring-standard.md` has passed the red-team pass below |
 | Depth | The conclusion rests on a mechanism, dated evidence, and a falsifiable condition; `## What Would Change The View` uses measurable triggers |
 | Structure | The output uses the relevant layer of the decision chain and does not let a downstream read outrun its inputs |
-| Format | The six required output blocks, three timestamps, freshness grades, and exact disclaimer are present |
+| Format | The six required output blocks are present in the contract order, with the three timestamps, freshness grades, and exact disclaimer |
 
 Return one of two verdicts:
 

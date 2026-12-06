@@ -5,8 +5,8 @@ public endpoints lens agents reach for, the traps that turn a mirror into a fals
 and the point-in-time rules a historical series must satisfy before it carries a
 valuation conclusion.
 
-It adds no new tier. The tier definitions, silent-failure checks, and payload envelope stay
-in `data-discipline.md`.
+It adds no new tier. The tier definitions and silent-failure checks stay in
+`data-discipline.md`; the payload envelope and the three response states are defined here.
 
 ## Feed Classes
 
@@ -94,25 +94,66 @@ Re-basing either side to the present answers a different question.
 
 ## Absent, Empty, And Unrecognized
 
-These three outcomes are defined in `data-discipline.md`. In feed work they are usually the
-same empty payload, so separate them before recording anything:
+An empty result has three meanings, and they carry different conclusions. Most vendor calls
+return the same empty payload for all three, so the distinction has to be established, not
+assumed. In feed work an unregistered report or endpoint name is absent, a registered
+endpoint that returns zero rows for a period is empty for that period, and an identifier the
+upstream cannot resolve is unrecognized.
 
-- An unregistered report or endpoint name is absent. The series may exist under another
-  name, or not at all.
-- A registered endpoint that returns zero rows for a period is empty for that period. That
-  is a fact about the period, not about the company.
-- An identifier the upstream cannot resolve is unrecognized. It is a wrong symbol, suffix,
-  or case, not an empty market.
+| State | What happened | Required wording | Payload |
+|---|---|---|---|
+| Absent | The source does not publish the series, or the requested report is not registered | "Not published by this source", and name the record that carries it | `not_retrieved` with the reason, plus `pointer` |
+| Empty | The source publishes the series and this period has no value | "No value reported for [period]" | `periods` for the period, plus `source` |
+| Unrecognized | The identifier could not be resolved | "Identifier not resolved by this source", with the form that failed | the identifier listed under `missing` |
 
-## Payload And Freshness
+Rules:
 
-- Every fetch writes the envelope in `data-discipline.md`: `fetched_at`, the market's own
-  time, `error`, `missing`, and `source`. A payload without them is not usable evidence.
+- Never render an empty result as zero, as "none", or as neutral evidence.
+- Absent and unrecognized are not evidence about the company. An empty period is evidence,
+  but only about that period.
+- Before concluding absent, send one known-positive control through the same call. If the
+  control also returns nothing, the fault is in the call, not in the data.
+- When a series is absent from the working source, name the record that carries it and
+  whether the run reached it. "Not in the vendor feed" is not "not disclosed".
+- A generic provider error message is not a finding. Quote it, and classify the state
+  before drawing any conclusion from the call.
+
+## Payload Envelope
+
+When a skill ships or recommends a script that fetches data, the payload is part of the
+evidence chain. A call that succeeds at the transport level and writes a zero is a data
+failure, not a value.
+
+| Field | Required content |
+|---|---|
+| `fetched_at` | When the script retrieved the payload, with its timezone |
+| `as_of` or the market's own time | The period or market timestamp the values describe. A price without a market time is not usable for a decision |
+| `error` | A failed request writes an error field carrying the upstream's message. A failure is never written as a zero, an empty list, or a null that reads as "none" |
+| `missing` | Identifiers the upstream could not resolve, listed separately. A case-sensitive symbol or a wrongly normalised suffix returns "no match", which is not "no data" |
+| `not_retrieved` | A value the payload does not carry, with its reason: not published by this source, paywalled, expired, or a host still down after bounded retries. A bare null is not a statement about the value |
+| `pointer` | Where the figure lives when this upstream does not publish it: the filing, the exchange page, or the issuer IR record. Report the pointer instead of an estimate |
+| `periods` | The number of periods the payload actually carries, so an empty series is distinguishable from a short one |
+| `source` | The upstream host or dataset the payload came from |
+
+Rules:
+
+- Retry a transient failure a bounded number of times before recording `Unavailable`. One
+  dropped connection is not evidence that the data does not exist.
+- Put JSON on stdout and diagnostics on stderr, so a redirect never corrupts the payload.
+- Never fill a failed field by estimate. Report it as unavailable, and name where the figure
+  lives when the upstream does not publish it.
+- A payload with no retrieval time is `Undated`, however precise its numbers.
+- Document the provider quirks beside the script: which field position means what per market,
+  where a provider returns an error inside a `200`, and which sources are unusable as routine
+  calls. The table above describes these generically; the script is where they are encoded.
+
+## Freshness Floors
+
 - The provider quirks in this file belong beside the code that calls the endpoint, so the
   parser and the documented trap cannot drift apart.
-- Freshness floors: a quote from the latest completed session is `Fresh` as a price
-  cross-check until the next session opens; the last daily close is `Lagged` by one
-  session; a monthly macro series is `Lagged` by design; a payload with no market time is
-  `Undated`.
+- Freshness floors: a quote or daily close from the latest completed session is `Fresh`
+  until the next session opens, including a run on a non-trading day; an earlier close is
+  `Lagged` by the sessions since; a monthly macro series is `Lagged` by design; a payload
+  with no market time is `Undated`.
 - Skill-specific TTLs stay in each skill's data references. These floors are the minimum,
   not a replacement.

@@ -1,16 +1,14 @@
 # Scoring Standard
 
-Use this standard across lens skills whenever a score, scorecard, rating, domain read, or research label is used. Timestamps, freshness grades, provenance, evidence tiers, and user-input handling live in `data-discipline.md`; load it alongside this file.
-
-Any probability, likelihood word, or scenario weight must satisfy `base-rates.md` first. Any valuation that carries a conclusion must state what the price implies, per `implied-expectations.md`. Any conclusion resting on reported earnings must pass `earnings-quality-screens.md`; any conclusion that credits reinvestment or management plans must pass `capital-allocation-record.md`.
+Use this standard whenever a lens skill scores, rates, reads a domain, or writes a research label. Load `data-discipline.md` alongside it; the method files are routed by trigger in `skill-routing.md`.
 
 ## Purpose
 
-Scores are research heuristics, not a trading system, a buy/sell signal, a target weight, or a substitute for evidence. They decide which item deserves more research, which risk overrides the average, which gap limits conviction, and which label the data can carry. Never use them for position size, personal allocation, or mechanical execution.
+Scores are research heuristics, not a trading system, a buy/sell signal, a target weight, or a substitute for evidence. They decide which item deserves more research, which risk overrides the average, which gap limits conviction, and which label the data can carry. Never use them for position size, allocation, or execution.
 
 ## Score Direction
 
-On a 0 to 3 scorecard, 3 is strong, attractive, safer, or clearly supportive; 2 is usable or moderately supportive; 1 is weak, mixed, or needs monitoring; 0 is unproven, unavailable, or high risk. For risk dimensions a high score always means lower pressure or better controlled risk. The market-regime `+1 / 0 / -1 / -2` model is an environment-pressure score, separate from 0 to 3 scorecards, and is never added to company, catalyst, industry, or portfolio totals.
+On a 0 to 3 scorecard, 3 is strong, attractive, safer, or clearly supportive; 2 is usable or moderately supportive; 1 is weak, mixed, or needs monitoring; 0 is unproven or high risk. A dimension whose inputs are unavailable is not scored: an unrun scorecard yields no rating, and a missing rating is a company-layer `gap`, never `D`. For a risk dimension a high score means lower pressure or better controlled risk. The market-regime `+1 / 0 / -1 / -2` score is never added to a 0 to 3 total.
 
 ## Research Label
 
@@ -24,7 +22,7 @@ A label has four dimensions and one optional flag, each with its own ordered val
 | contingency | `standing` / `event-dated` |
 | short (optional) | `short-candidate` |
 
-Stance is the position taken toward holding the name. Conviction is how strongly the evidence supports it. Evidence is how complete the layers and decisive figures behind it are. Contingency says whether it waits on a dated event. The short flag is present only when the short-feasibility record is complete.
+Stance is the position toward holding the name; conviction is how strongly the evidence supports it; evidence is how complete the layers and decisive figures behind it are; contingency says whether it waits on a dated event. The short flag is present only when the short-feasibility record is complete.
 
 `stance ≤ X` means X and every value to its right: `stance ≤ hold` is `hold`, `trim-review`, `exit-review`, or `avoid`.
 
@@ -35,11 +33,7 @@ Write the label on one line with its three companions:
   | horizon <N>d | review <YYYY-MM-DD> | binding constraint: <rule ID or test>
 ```
 
-`horizon` is calendar days. The binding constraint is the chain row, red flag, or evidence gap that set the tightest bound. Example:
-
-```text
-hold · conviction medium · evidence partial · standing | horizon 180d | review 2027-02-23 | binding constraint: CC-13
-```
+`horizon` is calendar days. The binding constraint is defined under `Adjudication`.
 
 An **action stance** is `add-candidate`, `trim-review`, `exit-review`, or `avoid`, or the `short-candidate` flag. `hold` is the only non-action stance. A label never prescribes buying, selling, or allocation.
 
@@ -74,7 +68,7 @@ A domain read describes one layer. It is not a label: it produces bounds, and th
 | Market regime | `risk-on recovery`, `balanced`, `volatile bottoming`, `late-cycle melt-up risk`, `supportive`, `neutral`, `fragile`, `de-risking` | `fragile`, `de-risking`: CC-01. Easy but crowded: CC-02. Others: no bound |
 | Sector / industry | `improving`, `resilient`, `cyclical recovery`, `late-cycle`, `crowded`, `pressured`, `structurally challenged` | First three: no bound, and none can raise stance above `hold` by itself. `late-cycle`: `conviction ≤ medium` for cycle-sensitive names. `crowded`: `stance ≠ add-candidate` without a price gate. `pressured`: `stance ≤ hold`. `structurally challenged`: CC-03 |
 | Company | Rating `A`, `B`, `C`, `D` | `A` or `B`: may support `add-candidate`, subject to every other bound. `C`: `stance ≤ hold`. `D`: `stance = avoid` |
-| Valuation | `undemanding`, `reasonable`, `demanding`, `priced for perfection`, `not solvable` | `undemanding`: may support `add-candidate` only if the quality and evidence gates also pass. `reasonable`: no bound. `demanding`: cannot raise stance. `priced for perfection`: CC-11. `not solvable`: valuation evidence `gap`; not a reason for any action stance |
+| Valuation | `undemanding`, `reasonable`, `demanding`, `priced for perfection`, `not solvable` | `undemanding`: may support `add-candidate` only if the quality and evidence gates also pass. `reasonable`: no bound. `demanding`: cannot raise stance. `priced for perfection`: CC-11. `not solvable`: valuation evidence `gap`, so the layer's status is `gap`; not a reason for any action stance |
 | Earnings quality | `Clean`, `Watch`, `Suspected quality problem`, `Quality failure` | `Clean`: no bound. `Watch`: `conviction ≤ medium`, and `stance ≠ add-candidate` when expectations are demanding. `Suspected quality problem`: `stance ≤ hold`. `Quality failure`: `stance = avoid`, or `hold` with evidence `gap` |
 | Capital allocation | `disciplined`, `adequate`, `value-leaking`, `destructive` | `disciplined`: no bound. `adequate`: reinvestment credited at WACC, and `conviction ≤ medium` for a forecast built on management plans. `value-leaking`: CC-17. `destructive`: CC-18 |
 | Catalyst | `priority catalyst`, `watchlist only`, `likely noise`; type `hard catalyst`, `soft catalyst`, `narrative catalyst`, `noise` | A `priority catalyst` must be a `hard catalyst` and may support `add-candidate`. `soft catalyst`: `contingency = event-dated`. `narrative catalyst`: `conviction ≤ low`. `noise`, `likely noise`: no basis for a stance. `watchlist only`: cannot support an action stance |
@@ -95,13 +89,13 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 | CC-04 | Company valuation is rich against the fair value range | `stance ≠ add-candidate`; use `hold` or `trim-review` |
 | CC-05 | The catalyst is fully priced, crowded, or has a demanding implied move | That catalyst cannot support `add-candidate`; `contingency = event-dated` |
 | CC-06 | The portfolio already holds the same risk driver at high concentration | A new name in the same cluster: `stance ≠ add-candidate`, overlap stated, and `conviction ≤ low` or `evidence = gap` |
-| CC-07 | Any required layer is `gap` | `evidence = gap`; a constructive stance has `conviction = low`; name the missing evidence |
+| CC-07 | Any required layer is `gap` | `evidence = gap`; a constructive stance has `conviction = low`; name the gap as `Unavailable` in `Data Freshness` or `Confidence And Limits` |
 | CC-08 | A maturity, covenant test, or cash-runway limit falls inside the horizon | `conviction ≤ low` until the funding path is sourced. See `credit-and-cross-asset.md` |
 | CC-09 | Credit is weakening while the equity holds | Red flag; `conviction ≤ medium`; name the divergence |
 | CC-10 | A probability is stated without a reference class | Replace the number with directional language; `conviction ≤ medium` |
 | CC-11 | Implied expectations are demanding or priced for perfection | Valuation cannot support `add-candidate`; state the assumption the price requires. See `implied-expectations.md` |
-| CC-12 | Two or fewer of the four valuation tests are Full | Valuation evidence `partial`; valuation cannot raise stance; name the tests that did not run |
-| CC-13 | The rate-adjusted test (T2) is `Partial` or `Missing` | Valuation evidence `partial`; every low-multiple statement is `history-relative only`; the valuation level cannot be the reason for `add-candidate` or `trim-review` |
+| CC-12 | Two or fewer of the four valuation tests are Full | Two Full: valuation evidence `partial`. One or none: `not solvable`, evidence `gap`. Valuation cannot raise stance; name the tests that did not run |
+| CC-13 | The rate-adjusted test (T2) is `Partial` or `Missing` | Valuation evidence `partial` at best; every low-multiple statement is `history-relative only`; the valuation level cannot be the reason for `add-candidate` or `trim-review` |
 | CC-14 | A multiple sits on unverified, peak-cycle, or trough-cycle earnings | The word cheap is not used on unverified or peak-cycle earnings, and the word expensive is not used on unverified or trough-cycle earnings; valuation cannot raise stance |
 | CC-15 | Earnings quality shows four or more screen breaches | `stance ≤ hold` on fundamentals until the quality question is resolved. See `earnings-quality-screens.md` |
 | CC-16 | Earnings quality is suspect and implied expectations are demanding | `stance = avoid` |
@@ -113,7 +107,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 
 ### Adjudication
 
-- The label names its binding constraint: the chain row, red flag, or evidence gap that set the tightest bound. A label without one is incomplete.
+- The label names its binding constraint: the chain row, red flag, or evidence gap that set the tightest bound. A label without one is incomplete. When rules bind different dimensions, name the one that bounds the most dimensions.
 - When layers point in different directions, take the tighter bound on each dimension. Do not average scores, split the difference, or default to the middle.
 - `hold` is a substantive read: state what remains intact, what is missing, and the single dated evidence that would move the label.
 - If the strongest support and the binding constraint cannot be reconciled on the available evidence, set evidence to `gap` and name the missing input.
@@ -121,7 +115,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 
 ### Red-Team Trigger
 
-A label runs the `Red-Team Pass` in `review-and-calibration.md` when the stance is anything other than `hold`, when contingency is `event-dated`, or when `short-candidate` is present. The pass names the strongest opposing case, the evidence for it, and why it fails, is already priced, or is covered by a trigger. A negative stance runs the symmetric bull case. If the opposing case cannot be answered, tighten the label or set evidence to `gap`. Thesis decay and calibration outcome are defined in `calibration.md`.
+A label runs the `Red-Team Pass` in `review-and-calibration.md` when the stance is anything other than `hold`, when contingency is `event-dated`, or when `short-candidate` is present; a negative stance runs the symmetric bull case. If the opposing case cannot be answered, tighten the label or set evidence to `gap`. Thesis decay and calibration outcome are defined in `calibration.md`.
 
 ## Conviction And Data Quality
 
@@ -131,11 +125,11 @@ A label runs the `Red-Team Pass` in `review-and-calibration.md` when the stance 
 | `medium` | Evidence is usable but partly stale, proxy-based, secondary, or incomplete |
 | `low` | Evidence is stale, unavailable, mostly secondary, internally conflicting, or missing a key gate |
 
-`Fresh` Tier 1 or Tier 2 data carries full weight. `Fresh` Tier 3 data is usable but never the sole basis for a decisive conclusion. `Lagged` data carries full weight for a structural read and none for a current-condition read. `Stale` data carries half weight, bounds conviction at `medium`, and rules out precise level language. `Undated` data is not scored. `Unavailable` data, a wrong unit, or a quantity-scale anomaly is excluded or marked proxy only. Missing data is never bullish or bearish by itself; it is a limit on conviction and evidence.
+`Fresh` Tier 1 or Tier 2 data carries full weight; `Fresh` Tier 3 data is never the sole basis for a decisive conclusion; `Lagged` data carries full weight for a structural read and none for a current-condition read. The other grades are handled by the `Freshness Grades` table in `data-discipline.md`.
 
 ## Red Flag Overrides
 
-Red flags cannot be averaged away by a high total score. State each one in `Red Flags` with a status (confirmed, suspected, or watch), tighten the label if needed, and name the evidence that would clear it. The families are: funding or liquidity stress; an unverified price, market cap, filing, event date, or core metric behind a price-sensitive conclusion; governance, accounting, dilution, related-party, pledge, or disclosure risk; balance-sheet survival or refinancing inside the horizon; timing or impact uncertainty on a catalyst that carries conviction; crowding or an implied move that already prices the event; concentration or hidden factor overlap that dominates the name; industry data with the wrong unit, period, or scale; earnings that do not reconcile to cash flow across several periods; an implied valuation assumption with no precedent in the company or industry record; and incremental return on invested capital below WACC while reinvestment spending expands.
+Red flags cannot be averaged away by a high total score. State each one in `Red Flags` with a status (confirmed, suspected, or watch), tighten the label if needed, and name the evidence that would clear it. The families are funding or liquidity stress; an unverified figure behind a price-sensitive conclusion; governance, accounting, dilution, or disclosure risk; balance-sheet survival or refinancing inside the horizon; catalyst timing or impact uncertainty; crowding or an implied move that already prices the event; concentration or hidden factor overlap; industry data with the wrong unit, period, or scale; earnings that do not reconcile to cash flow; an implied valuation assumption with no precedent; and incremental return on invested capital below WACC while reinvestment expands.
 
 ## Cross-Module Decision Chain
 
@@ -143,10 +137,10 @@ Red flags cannot be averaged away by a high total score. State each one in `Red 
 Market Regime -> Sector / Industry -> Company Quality And Valuation -> Catalyst / Timing -> Portfolio Role And Risk -> Research Label
 ```
 
-The chain keeps one attractive score from overpowering the decision context. The research desk modes in `skill-routing.md` select how much of it to run; they do not change the constraints.
+The chain keeps one attractive score from overpowering the decision context. The modes in `skill-routing.md` select how much of it to run; they do not change the constraints.
 
 ## Standard Output Blocks
 
-The required blocks, their order, and the exact disclaimer are defined in `skill-contract.md`. Any output whose read rests on a 0-3 scorecard also carries `## Score Summary` with the columns `Dimension | Score | Evidence | Conviction | Comment`. A skill that judges quality without a numeric scorecard may replace it with a named read table, such as `Setup Quality` in `trade-plan-risk-manager`. A second 0-3 table that records process, not the read, does not require a second `## Score Summary`.
+The required blocks, their order, `## Score Summary`, and the exact disclaimer are defined in `skill-contract.md`.
 
 `## What Would Change The View` carries 2-4 triggers. Each states the metric or dated event, the threshold, the window or date, the direction (`upgrade`, `downgrade`, or `exit-review`), and the layer or constraint it tests; at least one tests the binding constraint. Wording such as `if fundamentals deteriorate` is rejected unless it is tied to a measurable condition. If nothing can be measured with the available data, set evidence to `gap` and name the data that would make it measurable.
