@@ -5,7 +5,9 @@ The script takes a CSV of daily PE observations (or market cap and TTM net
 profit), computes a rolling lower/middle/upper band at every date using only
 the observations available up to that date, and writes a self-contained SVG.
 It is a reference implementation for the lens `Historical Valuation
-Band` method; it is deliberately dependency-free.
+Band` method; it is deliberately dependency-free. The band arithmetic and
+the window diagnostics come from `lens_calc.py`, so the chart and the
+calculator cannot drift apart.
 
 Examples:
     python3 scripts/pe_band_chart.py --input pe.csv --output pe-band.svg
@@ -41,13 +43,18 @@ import csv
 import html
 import json
 import math
-import statistics
 import sys
 from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Iterable
+
+try:
+    import lens_calc as lc
+except ImportError:  # `python -I` drops the script directory from sys.path
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import lens_calc as lc
 
 
 PARCHMENT = "#F6F0EA"
@@ -187,57 +194,12 @@ def read_rows(
     return points, {"mode": mode, "skipped": skipped, "lookahead": lookahead, "not_ok": not_ok}
 
 
-def longest_constant_run(band: list[BandPoint], key: str) -> dict | None:
-    """The longest stretch on which one band value does not move at all."""
-    best: dict | None = None
-    run_start: int | None = None
-    previous: float | None = None
-    for index in range(len(band) + 1):
-        value = getattr(band[index], key) if index < len(band) else None
-        if value is not None and previous is not None and round(value, 6) == round(previous, 6):
-            continue
-        if previous is not None and run_start is not None:
-            length = index - run_start
-            if best is None or length > best["observations"]:
-                best = {
-                    "observations": length,
-                    "start": band[run_start].day.isoformat(),
-                    "end": band[index - 1].day.isoformat(),
-                    "value": round(previous, 4),
-                }
-        if value is not None:
-            run_start = index
-        previous = value
-    return best
-
-
 def decompose(first: Point, last: Point) -> dict | None:
     """Split a price move into its earnings and multiple parts: log P = log EPS + log PE."""
-    if first.price is None or first.eps is None or last.price is None or last.eps is None:
+    result = lc.eps_pe_decomposition(first.price, first.eps, first.pe, last.price, last.eps, last.pe)
+    if result is None:
         return None
-    if min(first.price, first.eps, last.price, last.eps) <= 0:
-        return None
-    log_price = math.log(last.price / first.price)
-    log_eps = math.log(last.eps / first.eps)
-    log_pe = math.log(last.pe / first.pe)
-    if abs(log_eps) > abs(log_pe) * 1.05:
-        dominant = "earnings"
-    elif abs(log_pe) > abs(log_eps) * 1.05:
-        dominant = "multiple"
-    else:
-        dominant = "mixed"
-    return {
-        "start": first.day.isoformat(),
-        "end": last.day.isoformat(),
-        "price_change_pct": round(100.0 * (last.price / first.price - 1), 2),
-        "eps_change_pct": round(100.0 * (last.eps / first.eps - 1), 2),
-        "pe_change_pct": round(100.0 * (last.pe / first.pe - 1), 2),
-        "log_price_change": round(log_price, 6),
-        "log_eps_change": round(log_eps, 6),
-        "log_pe_change": round(log_pe, 6),
-        "residual": round(log_price - log_eps - log_pe, 9),
-        "dominant": dominant,
-    }
+    return {"start": first.day.isoformat(), "end": last.day.isoformat(), **result}
 
 
 def diagnostics(
@@ -248,28 +210,16 @@ def diagnostics(
     normalized: list[BandPoint] | None = None,
 ) -> dict:
     """How much information the latest window carries, and what it is made of."""
+    dates = [point.day.isoformat() for point in points]
+    values = [point.pe for point in points]
+    rows = [{"lower": point.lower, "middle": point.middle, "upper": point.upper} for point in band]
+    common = lc.band_diagnostics(dates, values, rows, args.window)
     start = max(0, len(points) - args.window)
-    sample = [point.pe for point in points[start:]]
-    runs = {key: longest_constant_run(band, key) for key in ("lower", "middle", "upper")}
-    longest = max((run for run in runs.values() if run), key=lambda run: run["observations"], default=None)
-    threshold = max(20, args.window // 10)
-    widths = [point.upper - point.lower for point in band if point.upper is not None and point.lower is not None]
-    last = band[-1]
-    width = None if last.upper is None or last.lower is None else last.upper - last.lower
     result = {
-        "date": last.day.isoformat(),
+        "date": band[-1].day.isoformat(),
         "input_mode": info["mode"],
         "window": args.window,
-        "window_observations": len(sample),
-        "effective_sample": len({round(value, 6) for value in sample}),
-        "pinned_threshold": threshold,
-        "pinned_segment": bool(longest and longest["observations"] >= threshold),
-        "longest_constant_run": longest,
-        "constant_runs": runs,
-        "band_width": None if width is None else round(width, 4),
-        "band_width_percentile": (
-            None if width is None else round(100.0 * sum(1 for value in widths if value <= width) / len(widths), 2)
-        ),
+        **common,
         "eps_pe_decomposition": decompose(points[start], points[-1]),
         "skipped_rows": info["skipped"],
         "lookahead_rows": info["lookahead"],
@@ -277,11 +227,10 @@ def diagnostics(
         "normalized": None,
     }
     if normalized:
+        run = lc.longest_constant_run(dates, [point.upper for point in normalized])
         result["normalized"] = {
             "effective_sample": len({round(point.pe, 6) for point in normalized[start:]}),
-            "pinned_segment": bool(
-                (run := longest_constant_run(normalized, "upper")) and run["observations"] >= threshold
-            ),
+            "pinned_segment": bool(run and run["observations"] >= common["pinned_threshold"]),
         }
     return result
 
@@ -358,9 +307,9 @@ def spread_summary(
     }
     if len(sample) >= args.min_obs:
         ordered = sorted(sample)
-        result["lower"] = round(percentile(ordered, args.lower), 4)
-        result["middle"] = round(percentile(ordered, 50), 4)
-        result["upper"] = round(percentile(ordered, args.upper), 4)
+        result["lower"] = round(lc.percentile(ordered, args.lower), 4)
+        result["middle"] = round(lc.percentile(ordered, 50), 4)
+        result["upper"] = round(lc.percentile(ordered, args.upper), 4)
         result["percentile"] = round(
             100.0 * sum(1 for value in sample if value <= values[-1]) / len(sample), 2
         )
@@ -378,48 +327,29 @@ def write_spread_table(path: Path, rows: list[tuple[date, float, float, float]])
             )
 
 
-def percentile(sorted_values: list[float], pct: float) -> float:
-    if not sorted_values:
-        raise ValueError("percentile of empty list")
-    if len(sorted_values) == 1:
-        return sorted_values[0]
-    position = (len(sorted_values) - 1) * pct / 100.0
-    low = math.floor(position)
-    high = math.ceil(position)
-    if low == high:
-        return sorted_values[low]
-    return sorted_values[low] * (high - position) + sorted_values[high] * (position - low)
-
-
 def build_band(points: list[Point], window: int, min_obs: int, method: str, lower_pct: float, upper_pct: float, k: float) -> list[BandPoint]:
-    values = [p.pe for p in points]
-    band: list[BandPoint] = []
-    for index, point in enumerate(points):
-        start = max(0, index - window + 1)
-        sample = values[start : index + 1]
-        if len(sample) < min_obs:
-            band.append(BandPoint(point.day, point.pe, None, None, None, None))
-            continue
-        ordered = sorted(sample)
-        current_pct = 100.0 * sum(1 for value in sample if value <= point.pe) / len(sample)
-        if method == "percentile":
-            middle = percentile(ordered, 50)
-            lower = percentile(ordered, lower_pct)
-            upper = percentile(ordered, upper_pct)
-        else:
-            middle = statistics.fmean(sample)
-            spread = statistics.stdev(sample) if len(sample) > 1 else 0.0
-            lower = max(0.0, middle - k * spread)
-            upper = middle + k * spread
-        band.append(BandPoint(point.day, point.pe, lower, middle, upper, current_pct))
-    return band
+    """The rolling band from lens_calc.rolling_band, in the chart's own point types."""
+    result = lc.rolling_band(
+        [point.day.isoformat() for point in points],
+        [point.pe for point in points],
+        window=window,
+        min_obs=min_obs,
+        method=method,
+        lower=lower_pct,
+        upper=upper_pct,
+        k=k,
+    )
+    return [
+        BandPoint(point.day, point.pe, row["lower"], row["middle"], row["upper"], row["percentile"])
+        for point, row in zip(points, result["band"])
+    ]
 
 
 def slope_label(values: list[float], lookback: int) -> str:
     if len(values) < lookback * 2:
         return "n/a"
-    recent = percentile(sorted(values[-lookback:]), 50)
-    prior = percentile(sorted(values[-2 * lookback : -lookback]), 50)
+    recent = lc.percentile(sorted(values[-lookback:]), 50)
+    prior = lc.percentile(sorted(values[-2 * lookback : -lookback]), 50)
     if prior <= 0:
         return "n/a"
     change = (recent - prior) / prior
