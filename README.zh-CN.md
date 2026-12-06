@@ -161,15 +161,15 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 ## 示例
 
-`examples/` 目录包含 7 个使用 Folio 排版的英文验证案例：v0.9 重建的 6 个案例以 NVIDIA 为核心，外加 1 个 v0.13 的四检验估值案例。每个案例都用来检验当前门槛：价格隐含了什么、报表利润能否通过筛子、经营现金流实际流向了哪里，以及结论允许挂什么标签。
+`examples/` 目录包含 8 个使用 Folio 排版的英文验证案例：v0.9 重建的 6 个案例以 NVIDIA 为核心、1 个 v0.13 的四检验估值案例，以及 v0.17 的全链条案例。
 
-这些案例早于 v0.15：仍然使用 v0.15 之前的标签阶梯，正在被替换。
+前 7 个案例早于 v0.15：仍然使用 v0.15 之前的标签阶梯，正在被全链条案例替换。
 
 连续长图默认折叠。PDF 适合按 A4 分页阅读，HTML 是排版源文件。
 
 ### 案例索引
 
-覆盖关系是至少一个 skill 对一个案例：6 个 skill 对 7 个案例，其中 `equity-research` 另有一个四检验估值案例。
+覆盖关系是至少一个 skill 对一个案例：6 个 skill 对 8 个案例，其中全链条案例覆盖全部 6 个 skill。
 
 | Skill | 案例 | 页数 | 文件 |
 |---|---|---:|---|
@@ -180,8 +180,23 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 | `catalyst-event-monitor` | `lens-v09-catalyst-nvda-earnings` | 2 | [HTML](examples/lens-v09-catalyst-nvda-earnings.html) · [PDF](examples/lens-v09-catalyst-nvda-earnings.pdf) · [PNG](examples/lens-v09-catalyst-nvda-earnings.png) |
 | `portfolio-risk-monitor` | `lens-v09-portfolio-ai-nvda` | 2 | [HTML](examples/lens-v09-portfolio-ai-nvda.html) · [PDF](examples/lens-v09-portfolio-ai-nvda.pdf) · [PNG](examples/lens-v09-portfolio-ai-nvda.png) |
 | `trade-plan-risk-manager` | `lens-v09-trade-plan-nvda` | 2 | [HTML](examples/lens-v09-trade-plan-nvda.html) · [PDF](examples/lens-v09-trade-plan-nvda.pdf) · [PNG](examples/lens-v09-trade-plan-nvda.png) |
+| `equity-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
+| `market-regime-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
+| `sector-industry-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
+| `catalyst-event-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
+| `portfolio-risk-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
+| `trade-plan-risk-manager` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
 
 ### 案例预览
+
+<details>
+<summary><strong>全链条 · NVIDIA 全链条研究案例</strong> — 26 页</summary>
+
+以 2026-08-27 为基准日重建的一次 full 模式运行：市场环境、行业、公司与估值、催化剂、组合、交易计划，最后给出研究标签 `hold` / 置信度 `low` / 证据 `gap` / 条件 `standing`，约束来自盈利质量红旗。估值带跑在示意价格路径上，不支撑任何结论。每个数字都可追溯到 `examples/data/chain-nvda-state.json` 中的研究状态卡。
+
+![全链条案例](examples/lens-v017-chain-nvda.png)
+
+</details>
 
 <details>
 <summary><strong>equity-research · NVIDIA 质量案例</strong> — 4 页</summary>

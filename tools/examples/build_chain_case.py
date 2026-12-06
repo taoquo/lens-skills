@@ -1,0 +1,1129 @@
+#!/usr/bin/env python3
+"""Build the chain example: `examples/lens-v017-chain-nvda.html` from the research state card.
+
+Usage: python3 tools/examples/build_chain_case.py
+
+The document is one full-chain run on one name: regime, sector, company and valuation, catalyst,
+portfolio, trade plan, and the research label. Every number it prints is read from
+`examples/data/chain-nvda-state.json`, the state card of the run, or from
+`examples/data/chain-nvda-band.csv`, the point-in-time band the valuation calculator produced;
+the builder types no financial figure. The band chart is a Folio line chart built from the last
+`band.window` rows of that CSV, embedded with `embed-drawing` and checked with
+`verify-drawing-host`. Standard library only; the Folio CLI runs under `python3.12`.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import folio_helpers as folio  # noqa: E402
+
+CARD = ROOT / "examples" / "data" / "chain-nvda-state.json"
+BAND = ROOT / "examples" / "data" / "chain-nvda-band.csv"
+CASE = ROOT / "examples" / "lens-v017-chain-nvda.html"
+ARTIFACTS = ROOT / "examples" / "assets" / "folio"
+FIXTURE = ROOT / "reports" / "chain-nvda-band-folio.json"
+TEMPLATE = "long-doc-en.html"
+
+MINUS = "−"
+# The most categories a Folio line chart takes; twelve dates are spaced evenly over the window.
+CHART_POINTS = 12
+# A section at this level opens a chapter of the typeset document.
+LAYER_CHAPTERS = (
+    "Regime",
+    "Sector",
+    "Company And Valuation",
+    "Catalyst",
+    "Portfolio",
+    "Trade Plan",
+    "Research Label",
+)
+# The six blocks every output carries are the sections of one closing chapter.
+CONCLUSION_TITLE = "Conclusion And Evidence"
+CONCLUSION_SECTIONS = (
+    "Red Flags",
+    "Decision Impact",
+    "What Would Change The View",
+    "Data Freshness",
+    "Evidence Sources",
+    "Disclaimer",
+)
+SUMMARY_TITLE = "Question And Summary"
+SUMMARY_LEAD = "One question, one mode, one as-of date, and the label the evidence supports."
+CONCLUSION_LEAD = (
+    "The blocks every lens output carries, in order: red flags, decision impact, the triggers that "
+    "would change the view, data freshness with the core figure check, the evidence sources, and "
+    "the disclaimer."
+)
+EYEBROW = "lens · full-chain research case"
+# Column widths in millimetres for the nine-column core figure check, which sums to the 166 mm
+# text block. The columns hold long locators and cross-check notes, so an automatic layout
+# starves the link column and turns every row into a column of eight-character URL fragments.
+# These are typesetting constants, not figures.
+CORE_WIDTHS = [19, 11, 16, 17, 19, 21, 28, 22, 13]
+
+
+# --------------------------------------------------------------------------------------
+# content model
+# --------------------------------------------------------------------------------------
+
+
+def h(level, text):
+    return {"kind": "heading", "level": level, "text": text}
+
+
+def p(text):
+    return {"kind": "para", "text": text}
+
+
+def table(header, rows, widths=None):
+    block = {"kind": "table", "header": header, "rows": [[str(cell) for cell in row] for row in rows]}
+    if widths:
+        block["widths"] = widths
+    return block
+
+
+def bullets(items):
+    return {"kind": "list", "items": items}
+
+
+def figure(fid, caption):
+    return {"kind": "figure", "id": fid, "caption": caption}
+
+
+def code(text):
+    """Mark inline code; the HTML renderer turns the sentinels into a `<code>` element."""
+    return folio.CODE_OPEN + text + folio.CODE_CLOSE
+
+
+def money(value):
+    return f"{value:,.0f}".replace("-", MINUS)
+
+
+def n1(value):
+    return f"{value:.1f}".replace("-", MINUS)
+
+
+def n2(value):
+    return f"{value:.2f}".replace("-", MINUS)
+
+
+def n4(value):
+    return f"{value:.4f}".replace("-", MINUS)
+
+
+def signed(value, decimals=2):
+    return f"{value:+,.{decimals}f}".replace("-", MINUS)
+
+
+def ordinal(value):
+    """A percentile as an ordinal: 88.9 -> 89th, 2.98 -> 3rd."""
+    whole = int(round(value))
+    suffix = "th" if 10 <= whole % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(whole % 10, "th")
+    return f"{whole}{suffix}"
+
+
+INTEGER_UNITS = {
+    "score", "screens", "filings", "names", "dimensions", "points", "quarter ends",
+    "observations", "sessions", "filers", "dates", "million shares",
+}
+
+
+def display(key, value, unit):
+    """A card value as the document prints it."""
+    if isinstance(value, str):
+        return value
+    if unit == "USD million":
+        return money(value)
+    if unit in ("%", "percentage points", "days"):
+        return n1(value)
+    if unit == "percent":
+        return n2(value)
+    if unit in ("ratio", "times", "index points", "percentile"):
+        return n2(value)
+    if unit == "log change":
+        return n4(value)
+    if unit == "USD per share":
+        return n4(value) if key in ("band.window_start_eps", "band.eps_last") else n2(value)
+    if unit in INTEGER_UNITS:
+        return f"{value:,.0f}".replace("-", MINUS)
+    return str(value)
+
+
+class Card:
+    """The state card, with the lookups the content model needs."""
+
+    def __init__(self, card, band_rows):
+        self.raw = card
+        self.band = band_rows
+        self.fig = {entry["figure"]: entry for entry in card["core_figures"]}
+        self.src = {entry["id"]: entry for entry in card["source_pool"]}
+        self.layers = card["layers"]
+        self.valuation = card["valuation"]
+        self.label = card["label"]
+        self.review = card["review"]
+
+    def v(self, key):
+        value = self.fig[key]["value"]
+        if value is None:
+            raise KeyError(f"{key} has no value")
+        return value
+
+    def s(self, key):
+        return str(self.fig[key]["value"])
+
+    def x(self, key):
+        return self.fig[key]["cross_check"]
+
+    def f(self, key):
+        return display(key, self.v(key), self.fig[key]["unit"])
+
+    def period(self, key):
+        return self.fig[key]["period"]
+
+    def publisher(self, key):
+        return self.src[self.fig[key]["source_ids"][0]]["publisher"]
+
+    def locator(self, key):
+        return self.src[self.fig[key]["source_ids"][0]]["locator"]
+
+    def sources(self, key):
+        return ", ".join(self.fig[key]["source_ids"])
+
+    def freshness(self, needle):
+        for row in self.raw["freshness"]:
+            if needle in row["data"]:
+                return row
+        raise KeyError(needle)
+
+    def lookback(self, key):
+        """The session count a lookback figure covers, read from the figure's own period."""
+        match = re.match(r"(\d+) sessions", self.period(key))
+        if not match:
+            raise KeyError(f"{key} has no session count in its period")
+        return match.group(1)
+
+
+def date_part(timestamp):
+    return timestamp[:10] if timestamp else "—"
+
+
+def load(card_path, band_path):
+    """The state card and the band rows the document is built from."""
+    with open(card_path, encoding="utf-8") as handle:
+        raw = json.load(handle)
+    with open(band_path, newline="", encoding="utf-8") as handle:
+        band_rows = list(csv.DictReader(handle))
+    return Card(raw, band_rows), band_rows
+
+
+def build(c, band_rows):
+    """The document as a flat list of blocks: heading, para, table, list, figure."""
+    raw = c.raw
+    as_of = raw["as_of"]
+    label = c.label
+    val = c.valuation
+    retrieved = date_part(c.src["S4"]["retrieved_at"])
+    peer_ids = [entry["id"] for entry in raw["source_pool"] if "sector" in entry["used_in"]]
+    peer_ends = sorted(c.src[sid]["as_of"] for sid in peer_ids)
+    breach_rows = []
+    for key, entry in c.fig.items():
+        if key.startswith("screen.row."):
+            family, name, status, threshold, latest, fiscal, resolution, note = entry["value"].split("|")
+            breach_rows.append([family, name, status, threshold, latest, fiscal, resolution, note or "—"])
+    counts = {
+        "screens": c.v("screen.count"),
+        "breaches": c.v("screen.breaches_latest"),
+        "fiscal_only": c.v("screen.breaches_fiscal_only"),
+        "unavailable": c.v("screen.unavailable_count"),
+        "passed": c.v("screen.passed_count"),
+    }
+    out = []
+
+    # ------------------------------------------------------------------ title and summary
+    out.append(h(1, f"NVIDIA Corporation (NVDA): full-chain research as of {as_of}"))
+    out.append(
+        p(
+            f"Point-in-time reconstruction. The price path behind the valuation band is illustrative, carries no "
+            f"real price, and is excluded from every conclusion; the portfolio aggregates describe a hypothetical "
+            f"book and no real portfolio. Every figure is the record filed or published on or before {as_of}, and "
+            f"the snapshots retrieved on {retrieved} are filtered to that date."
+        )
+    )
+    blocking = ", ".join(c.review["blocking"]) or "none"
+    out.append(
+        table(
+            ["Item", "Value"],
+            [
+                ["Question", raw["question"]],
+                ["Mode", f"{raw['mode']} — regime, sector, company, valuation, catalyst and portfolio, then the trade plan"],
+                ["As of", as_of],
+                ["Horizon", f"{label['horizon_days']} days; review due {label['review_due']}"],
+                [
+                    "Research label",
+                    f"{code(label['stance'])} · conviction {code(label['conviction'])} · evidence {code(label['evidence'])} · contingency {code(label['contingency'])}",
+                ],
+                ["Binding constraint", code(label["binding_constraint"])],
+                ["Pre-publication review", f"{code(c.review['verdict'])}; blocking items: {blocking}"],
+            ],
+        )
+    )
+
+    # ------------------------------------------------------------------ regime
+    regime = c.layers["regime"]
+    out.append(h(2, "Regime"))
+    out.append(
+        p(
+            f"The regime layer ran in {code('regime-context')}, the light mode: one valid dated indicator on each axis, "
+            f"no axis score and no regime matrix. The read is {code(regime['read'])}: the sentiment indicator is "
+            f"{c.s('regime.sentiment_axis_status')} and the liquidity indicator is {c.s('regime.liquidity_axis_status')}, "
+            f"and the context table reads {code('neutral')} when one indicator is in a watch status. Conviction is "
+            f"{regime['conviction']}."
+        )
+    )
+    out.append(h(3, "Regime Axes"))
+    out.append(
+        table(
+            ["Axis", "Indicator", "Value", "Date", "Status", "Second indicator the axis needs"],
+            [
+                [
+                    "Sentiment",
+                    "Cboe VIX close",
+                    f"{c.f('regime.vix_close')} index points",
+                    as_of,
+                    c.s("regime.sentiment_axis_status"),
+                    "The market-spread row (index earnings yield less the real 10-year yield), which needs index earnings and a defensible g; both are Unavailable",
+                ],
+                [
+                    "Liquidity",
+                    "10-year real Treasury yield",
+                    f"{c.f('regime.real_10y')} percent, {ordinal(c.v('regime.real_10y_percentile_252'))} percentile of the {c.period('regime.real_10y_percentile_252')}",
+                    as_of,
+                    c.s("regime.liquidity_axis_status"),
+                    "HY OAS, which is not in the registry",
+                ],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"Context. VIX: prior close {c.f('regime.vix_prior_close')}, {c.lookback('regime.vix_mean_20')}-session "
+            f"mean {c.f('regime.vix_mean_20')}, {c.lookback('regime.vix_mean_60')}-session mean "
+            f"{c.f('regime.vix_mean_60')}, {c.lookback('regime.vix_min_252')}-session range {c.f('regime.vix_min_252')} "
+            f"to {c.f('regime.vix_max_252')}. Real 10-year yield: prior {c.f('regime.real_10y_prior')}, "
+            f"{c.lookback('regime.real_10y_min_252')}-session range {c.f('regime.real_10y_min_252')} to "
+            f"{c.f('regime.real_10y_max_252')}. Nominal 10-year yield {c.f('regime.nominal_10y')} "
+            f"({ordinal(c.v('regime.nominal_10y_percentile_252'))} percentile of the "
+            f"{c.period('regime.nominal_10y_percentile_252')}, prior {c.f('regime.nominal_10y_prior')}); 10-year "
+            f"breakeven {c.f('regime.breakeven_10y')}. Bounds: none. A neutral regime read adds no bound."
+        )
+    )
+
+    # ------------------------------------------------------------------ sector
+    sector = c.layers["sector"]
+    out.append(h(2, "Sector"))
+    out.append(
+        p(
+            f"The sector layer is {sector['status']} with read {code(sector['read'])} and conviction {sector['conviction']}. "
+            f"The peer set is {c.f('sector.peer_count')} filers, each taken at the latest fiscal year it had filed on or before {as_of}. "
+            f"Those years end between {peer_ends[0]} and {peer_ends[-1]}, on {c.f('sector.peer_fiscal_year_ends')} distinct dates, "
+            f"so every peer figure is used with that caveat. "
+            f"The cycle stage is not measured: segment revenue and margin, industry capacity, inventory and pricing series, and "
+            f"policy notices are Unavailable, so no segment ranking is made and no key force is asserted."
+        )
+    )
+    out.append(h(3, "Peer Set"))
+    peer_table = []
+    for sid in peer_ids:
+        source = c.src[sid]
+        cik = int(re.search(r"CIK (\d+)", source["title"]).group(1))
+        peer_table.append(
+            [
+                source["publisher"],
+                source["as_of"],
+                money(c.v(f"sector.peer_{cik}_revenue")),
+                n1(c.v(f"sector.peer_{cik}_revenue_growth")),
+                n1(c.v(f"sector.peer_{cik}_gross_margin")),
+                n1(c.v(f"sector.peer_{cik}_operating_margin")),
+            ]
+        )
+    peer_table.append(["Total", "—", money(c.v("sector.peer_revenue_total")), n1(c.v("sector.peer_revenue_growth_total")), "—", "—"])
+    peer_table.append(
+        [
+            "Median",
+            "—",
+            "—",
+            n1(c.v("sector.peer_median_revenue_growth")),
+            n1(c.v("sector.peer_median_gross_margin")),
+            n1(c.v("sector.peer_median_operating_margin")),
+        ]
+    )
+    out.append(table(["Company", "Fiscal year end", "Revenue (USD mn)", "Revenue growth (%)", "Gross margin (%)", "Operating margin (%)"], peer_table))
+    out.append(
+        p(
+            f"Company names are the registrant names as EDGAR records them. Prior fiscal years total {money(c.v('sector.peer_revenue_prior_total'))} USD million. The prior-year median gross "
+            f"margin was {n1(c.v('sector.peer_median_gross_margin_prior'))} percent. Median capital expenditure is "
+            f"{n1(c.v('sector.peer_median_capex_to_revenue'))} percent of revenue and median research and development "
+            f"{n1(c.v('sector.peer_median_rnd_to_revenue'))} percent. Bounds: none. An improving sector read cannot raise a "
+            f"stance above {code('hold')} by itself."
+        )
+    )
+
+    # ------------------------------------------------------------------ company and valuation
+    company = c.layers["company"]
+    out.append(h(2, "Company And Valuation"))
+    out.append(
+        p(
+            f"The company layer is a {company['status']} with no rating. Trailing-twelve-month revenue is "
+            f"{money(c.v('company.revenue_ttm'))} USD million, up {n1(c.v('company.revenue_growth_ttm'))} percent on the prior "
+            f"trailing twelve months; gross margin {n1(c.v('company.gross_margin_ttm'))} percent, operating margin "
+            f"{n1(c.v('company.operating_margin_ttm'))} percent, net income {money(c.v('company.net_income_ttm'))}, operating "
+            f"cash flow {money(c.v('company.ocf_ttm'))}, capital expenditure {money(c.v('company.capex_ttm'))} and free cash flow "
+            f"{money(c.v('company.fcf_ttm'))}. Net cash is {money(c.v('company.net_cash'))}."
+        )
+    )
+    out.append(h(3, "Score Summary"))
+    out.append(
+        table(
+            ["Dimension", "Score", "Basis"],
+            [
+                ["ROIC durability", c.s("company.score_roic_durability_status"), c.x("company.score_roic_durability_status")],
+                ["Balance sheet safety", c.f("company.score_balance_sheet"), c.x("company.score_balance_sheet")],
+                ["Free cash flow quality", c.f("company.score_fcf_quality"), c.x("company.score_fcf_quality")],
+                ["Earnings quality", c.f("company.score_earnings_quality"), c.x("company.score_earnings_quality")],
+                ["Capital allocation", c.s("company.score_capital_allocation_status"), c.x("company.score_capital_allocation_status")],
+                ["Moat", c.s("company.score_moat_status"), c.x("company.score_moat_status")],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"Three of six dimensions are scored, so the scorecard is unrun and yields no rating; a missing rating is a "
+            f"company-layer {code('gap')}, never a rating of D. The earnings-quality aggregate read is "
+            f"{code(val['quality_read'])}: {counts['breaches']} breaches on the latest-period basis, "
+            f"{counts['breaches'] + counts['fiscal_only']} counting the fiscal-year-only hits, {counts['unavailable']} screens "
+            f"Unavailable and {counts['passed']} passes, out of {counts['screens']} screens. Weighting: each breach is counted "
+            f"once on the latest period; the cash-conversion-trend screen is defined on three consecutive annual declines and "
+            f"carries the persistence; the fiscal-year-only hits are listed but not counted."
+        )
+    )
+    out.append(h(3, "Earnings-Quality Screens"))
+    out.append(
+        table(
+            ["Family", "Screen", "Status", "Threshold", "Latest period", "Fiscal years", "Disclosure that would resolve it", "Note"],
+            breach_rows,
+        )
+    )
+    out.append(
+        p(
+            f"The other screens: {counts['passed']} pass and {counts['unavailable']} are Unavailable: "
+            f"{c.freshness('Notes and MD&A')['value']}. The cash-conversion series is "
+            f"{c.f('screen.ocf_ni_fy2022')}, {c.f('screen.ocf_ni_fy2023')}, {c.f('screen.ocf_ni_fy2024')}, "
+            f"{c.f('screen.ocf_ni_fy2025')} and {c.f('screen.ocf_ni_fy2026')} across the five fiscal years, and "
+            f"{c.f('screen.ocf_ni_prior_ttm')} then {c.f('screen.ocf_ni_ttm')} on the prior and current trailing twelve months. "
+            f"Free cash flow to net income is {c.f('screen.fcf_ni_ttm')} on the trailing twelve months. Return on invested "
+            f"capital is {n1(c.v('screen.roic_ttm'))} percent on the trailing twelve months and "
+            f"{n1(c.v('screen.roic_fy2026'))} percent in fiscal 2026: a level only, because there is no WACC to compare it with."
+        )
+    )
+    out.append(h(3, "Capital Allocation"))
+    ledger_period = c.period("capital.ocf")
+    out.append(
+        table(
+            [f"Sources, {ledger_period}", "USD mn", f"Uses, {ledger_period}", "USD mn"],
+            [
+                ["Operating cash flow", money(c.v("capital.ocf")), "Maintenance capital expenditure (depreciation)", money(c.v("capital.maintenance_capex"))],
+                ["Net new debt", money(c.v("capital.net_new_debt")), "Growth capital expenditure", money(c.v("capital.growth_capex"))],
+                ["Stock plans", money(c.v("capital.stock_plans")), "Acquisitions", money(c.v("capital.acquisitions"))],
+                ["", "", "Share repurchases", money(c.v("capital.buybacks"))],
+                ["", "", "Dividends", money(c.v("capital.dividends"))],
+                ["", "", "Tax withholding on share-based awards", money(c.v("capital.tax_withholding"))],
+                ["", "", "Net investments", money(c.v("capital.net_investments"))],
+                ["", "", "Increase in cash", money(c.v("capital.cash_increase"))],
+                ["", "", "Financing residual", money(c.v("capital.financing_residual_use"))],
+                ["Total sources", money(c.v("capital.sources_total")), "Total uses", money(c.v("capital.uses_total"))],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"Reinvestment rate {n1(c.v('capital.reinvestment_rate'))} percent; shareholder return rate "
+            f"{n1(c.v('capital.shareholder_return_rate'))} percent; external funding dependence "
+            f"{n1(c.v('capital.external_funding_dependence'))} percent. ROIIC over five years is "
+            f"{n1(c.v('capital.roiic_5y_incl'))} percent including goodwill and {n1(c.v('capital.roiic_5y_excl'))} percent "
+            f"excluding goodwill and intangibles; over three years {n1(c.v('capital.roiic_3y_incl'))} and "
+            f"{n1(c.v('capital.roiic_3y_excl'))} percent. Net dilution is {signed(c.v('capital.net_dilution_cagr'))} percent a "
+            f"year. Repurchases are {n2(c.v('capital.buyback_net_effect_5y'))} times share-based compensation over five years "
+            f"and {n2(c.v('capital.buyback_net_effect_ttm'))} times on the trailing twelve months. Goodwill and intangibles are "
+            f"{n1(c.v('capital.goodwill_intangibles_share_ic_fy2026'))} percent of invested capital at the fiscal 2026 end and "
+            f"{n1(c.v('capital.goodwill_intangibles_share_ic_latest'))} percent at the latest balance sheet date; the impairment "
+            f"rate is {n1(c.v('capital.impairment_rate'))} percent. The financing residual carried as a use is "
+            f"{money(c.v('capital.financing_residual_use'))} USD million: "
+            f"{money(abs(c.v('capital.financing_residual_tagged')))} of it is tagged as other financing activities and "
+            f"{money(abs(c.v('capital.financing_residual_untagged')))} has no tagged line in the filings. "
+            f"The aggregate read is {c.s('capital.aggregate_read_status')}: {c.x('capital.aggregate_read_status')}."
+        )
+    )
+    out.append(h(3, "Four-Test Valuation Read"))
+    test_names = {"T1": "T1 own history", "T2": "T2 rate-adjusted earnings yield", "T3": "T3 implied requirement", "T4": "T4 cross-section"}
+    out.append(
+        table(
+            ["Test", "Status", "Verdict", "Reason"],
+            [[test_names[key], test["status"], test["verdict"], test["reason"]] for key, test in val["tests"].items()],
+        )
+    )
+    out.append(
+        p(
+            f"Aggregate read {code(val['aggregate_read'])}; valuation evidence {code(val['evidence'])}. With no full test, the "
+            f"level wording is {code(val['level_wording'])}: neither the word cheap nor the word expensive is used. The "
+            f"valuation layer is a {c.layers['valuation']['status']}."
+        )
+    )
+    out.append(h(3, "Discount Rate"))
+    out.append(
+        p(
+            "The WACC cannot be built: the equity risk premium family, a bottom-up beta and market-value weights are "
+            "Unavailable. A guessed rate would make T3 not solvable, so T3 is Missing and the implied requirement is not computed."
+        )
+    )
+    out.append(h(3, "Reported To Normalized Bridge"))
+    out.append(
+        table(
+            ["Step", "USD mn"],
+            [
+                ["Reported trailing-twelve-month net income", money(c.v("company.net_income_ttm"))],
+                ["Less investment gains after tax", money(c.v("company.investment_gains_after_tax"))],
+                ["Less interest income after tax", money(c.v("company.interest_income_after_tax"))],
+                ["Core net income candidate", money(c.v("company.core_net_income_candidate"))],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"{val['denominator']['bridge_summary']} The denominator grade is {code(val['denominator']['grade'])} and the cycle "
+            f"position is {val['denominator']['cycle_position']}."
+        )
+    )
+    out.append(h(3, "Valuation Band (Illustrative)"))
+    window = int(c.v("band.window"))
+    window_start = band_rows[-window]["date"]
+    out.append(
+        figure(
+            "chain-band",
+            f"Point-in-time reconstruction on an illustrative path: {c.f('band.window')} sessions from {window_start} to "
+            f"{as_of}, of which {c.f('band.effective_sample')} are effective at the latest date. The solid line is the "
+            f"trailing-twelve-month PE on a seeded random-walk price path, not a price record; the dashed lines are the "
+            f"{ordinal(c.v('band.lower_percentile'))} and {ordinal(c.v('band.upper_percentile'))} percentiles of the "
+            f"{c.f('band.window')} observations ending at each date, so every point is scored against the band it actually "
+            f"faced. On {as_of} the multiple is {c.f('band.pe_latest')} times against a {c.f('band.lower')} lower edge, a "
+            f"{c.f('band.middle')} middle and a {c.f('band.upper')} upper edge: the {ordinal(c.v('band.percentile'))} "
+            f"percentile of the window. The exhibit is descriptive: it supports no conclusion, no level and no probability "
+            f"of reversion.",
+        )
+    )
+    out.append(
+        table(
+            ["Diagnostic", "Value"],
+            [
+                ["Latest multiple", f"{c.f('band.pe_latest')} times"],
+                ["Band: lower / middle / upper", f"{c.f('band.lower')} / {c.f('band.middle')} / {c.f('band.upper')} times"],
+                ["Position in the window", f"{ordinal(c.v('band.percentile'))} percentile"],
+                ["Effective sample", f"{c.f('band.effective_sample')} of {c.f('band.window')} observations"],
+                [
+                    "Pinned segment",
+                    f"lower edge at {c.f('band.pinned_value')} times for {c.f('band.pinned_observations')} observations, {c.period('band.pinned_observations')}",
+                ],
+                ["Band width", f"{c.f('band.band_width')} times, {ordinal(c.v('band.band_width_percentile'))} percentile of the window's own widths"],
+                ["Rolling median one year earlier", f"{c.f('band.middle_252_sessions_earlier')} times on {c.period('band.middle_252_sessions_earlier')}"],
+                ["Rolling median two years earlier", f"{c.f('band.middle_504_sessions_earlier')} times on {c.period('band.middle_504_sessions_earlier')}"],
+                ["Price on the post-split basis", f"{c.f('band.price_first')} to {c.f('band.price_last')}; range {c.f('band.price_min')} to {c.f('band.price_max')}; largest drawdown {c.f('band.max_drawdown_pct')} percent"],
+                ["Multiple range", f"{c.f('band.pe_min')} to {c.f('band.pe_max')} times; first observation {c.f('band.pe_first')} times"],
+                ["Path parameters", c.s("band.path_parameters")],
+            ],
+        )
+    )
+    out.append(
+        table(
+            ["Window decomposition", "Change (%)", "Log change"],
+            [
+                ["Price", signed(c.v("band.decomp_price_change_pct")), n4(c.v("band.decomp_log_price"))],
+                ["Trailing-twelve-month EPS", signed(c.v("band.decomp_eps_change_pct")), n4(c.v("band.decomp_log_eps"))],
+                ["PE", signed(c.v("band.decomp_pe_change_pct")), n4(c.v("band.decomp_log_pe"))],
+                ["Residual", "—", n4(c.v("band.decomp_residual"))],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"The decomposition runs from {c.period('band.window_start_price')} (price {c.f('band.window_start_price')}, EPS "
+            f"{c.f('band.window_start_eps')}, PE {c.f('band.window_start_pe')}) to {as_of} (price {c.f('band.price_last')}, EPS "
+            f"{c.f('band.eps_last')}, PE {c.f('band.pe_latest')}) on the post-split basis. The move is earnings-led. The whole "
+            f"exhibit carries treatment Exclude: it is shown to exercise the band method, and it supports no conclusion, no "
+            f"level and no probability of reversion."
+        )
+    )
+
+    # ------------------------------------------------------------------ catalyst
+    catalyst = c.layers["catalyst"]
+    out.append(h(2, "Catalyst"))
+    out.append(
+        p(
+            f"The catalyst layer is {catalyst['status']} with read {code(catalyst['read'])} and conviction {catalyst['conviction']}. "
+            f"The next quarterly report is expected on or about {c.s('catalyst.next_10q_expected')} for the quarter ending "
+            f"{c.s('catalyst.next_10q_quarter_end')}; the date is a cadence estimate and the company had not confirmed it on the "
+            f"as-of date. Expectation gap, market pricing and crowding are Unavailable, so no variant-perception claim, no "
+            f"implied-move arithmetic and no scenario tree with dated price paths are produced."
+        )
+    )
+    out.append(h(3, "Catalyst Scorecard"))
+    out.append(
+        table(
+            ["Dimension", "Score", "Basis"],
+            [
+                ["Timing certainty", c.f("catalyst.score_timing_certainty"), c.x("catalyst.score_timing_certainty")],
+                ["Financial impact", c.f("catalyst.score_financial_impact"), c.x("catalyst.score_financial_impact")],
+                ["Expectation gap", "Unavailable", c.freshness("Consensus estimates")["value"]],
+                ["Market pricing", "Unavailable", c.freshness("Options-implied move")["value"]],
+                ["Crowding", "Unavailable", c.freshness("Options-implied move")["value"]],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"Partial total {c.f('catalyst.score_total_partial')} points from {c.f('catalyst.score_dimensions_scored')} scored "
+            f"dimensions; {c.f('catalyst.score_dimensions_unavailable')} dimensions are Unavailable. The band for that total is "
+            f"{code('watchlist only')}, and any Unavailable dimension caps the tier at {code('watchlist only')}. A watchlist-only "
+            f"catalyst cannot support an action stance, so the bound is {code('stance!=add-candidate')}."
+        )
+    )
+    out.append(h(3, "Event Calendar"))
+    events = []
+    event_keys = sorted((key for key in c.fig if key.startswith("catalyst.event_")), key=lambda key: int(key.rsplit("_", 1)[1]))
+    for key in event_keys:
+        when, form, event, status, terms = c.s(key).split("|")
+        events.append([when, form, event, status, terms])
+    out.append(table(["Date", "Form and items", "Event", "Status", "Terms"], events))
+    out.append(
+        p(
+            f"The filing index carries {c.f('catalyst.periodic_filings_5y')} periodic filings in the five years to {as_of} and "
+            f"{c.f('catalyst.prior_q3_filings')} prior third-quarter Forms 10-Q. The post-event data point defined in advance is "
+            f"the trailing-twelve-month operating cash flow to net income in the next Form 10-Q, together with the "
+            f"earnings-quality breach count."
+        )
+    )
+    out.append(h(3, "Base Rates"))
+    out.append(
+        table(
+            ["Claim", "Reference class", "Window", "Observed rate", "Sample", "Regime note", "Source", "Adjusted estimate"],
+            [
+                [
+                    "Trailing-twelve-month operating cash flow covers less than half of trailing-twelve-month net income at the next Form 10-Q",
+                    "The company's own trailing-twelve-month operating cash flow to net income at each of the last quarter ends",
+                    c.period("catalyst.base_rate_sample"),
+                    f"{c.f('catalyst.base_rate_ocf_ni_below_half')} of {c.f('catalyst.base_rate_sample')}",
+                    f"{c.f('catalyst.base_rate_sample')} quarter ends (an anecdote: fewer than roughly twenty cases)",
+                    f"the window is the data-centre ramp; the series falls from {c.f('catalyst.base_rate_ocf_ni_first')} to {c.f('screen.ocf_ni_ttm')}, its lowest reading",
+                    c.sources("catalyst.base_rate_sample"),
+                    "none; directional language only",
+                ],
+                [
+                    "A Form 8-K Item 4.02 or a Form 12b-25 is filed for the next quarter",
+                    "The company's own periodic filings",
+                    c.period("catalyst.periodic_filings_5y"),
+                    f"{c.f('catalyst.accounting_events_5y')} such events in {c.f('catalyst.periodic_filings_5y')} periodic filings",
+                    f"{c.f('catalyst.periodic_filings_5y')} filings",
+                    "a zero count in the company's own record is not a rate for accounting-quality events",
+                    c.sources("catalyst.periodic_filings_5y"),
+                    "none",
+                ],
+                [
+                    "The illustrative band's position reverts to its middle",
+                    "none",
+                    "—",
+                    "—",
+                    "—",
+                    "the method forbids a probability of reversion, and the path is illustrative",
+                    "none",
+                    "none",
+                ],
+            ],
+        )
+    )
+
+    # ------------------------------------------------------------------ portfolio
+    portfolio = c.layers["portfolio"]
+    out.append(h(2, "Portfolio"))
+    out.append(
+        p(
+            f"The portfolio layer is a {portfolio['status']} with read {code(portfolio['read'])} on an assumed book: a "
+            f"hypothetical {c.f('portfolio.names')}-name equal-weight book in which the subject is one name at "
+            f"{c.f('portfolio.weight_each_pct')} percent. The aggregates are illustrative and describe no real portfolio. "
+            f"Provenance is {code(portfolio['provenance'])}, so CC-21 bounds conviction at {code('low')}."
+        )
+    )
+    out.append(
+        table(
+            ["Measure", "Value (%)", "Threshold (%)", "Breached"],
+            [
+                ["Top-three combined weight", c.f("portfolio.top3_weight_pct"), c.f("portfolio.threshold_top3_pct"), "no"],
+                ["Largest single name", c.f("portfolio.largest_name_pct"), c.f("portfolio.threshold_single_pct"), "no"],
+                ["Largest correlated cluster share", c.f("portfolio.largest_cluster_pct"), c.f("portfolio.threshold_cluster_pct"), "no"],
+            ],
+        )
+    )
+    out.append(
+        table(
+            ["Cluster", "Names", "Share (%)", "Driver", "Evidence"],
+            [
+                [
+                    "semiconductor demand",
+                    c.f("portfolio.cluster_names"),
+                    c.f("portfolio.largest_cluster_pct"),
+                    "the same profit pool",
+                    "assumed, not measured: no dated return history",
+                ]
+            ],
+        )
+    )
+    out.append(
+        p(
+            "Dated return history is Unavailable, so the quant risk snapshot block is omitted and portfolio evidence is "
+            f"{code('gap')}. A balanced read adds no bound of its own."
+        )
+    )
+
+    # ------------------------------------------------------------------ trade plan
+    plan = c.layers["trade_plan"]
+    out.append(h(2, "Trade Plan"))
+    out.append(
+        p(
+            f"The trade plan layer is {plan['status']} with read {code(plan['read'])} and conviction {plan['conviction']}. The "
+            f"upstream stance is not {code('add-candidate')}, the current price is missing, liquidity is unmeasured, and no time "
+            f"stop can be bound to a verified calendar date. Each of those caps the read at {code('conditional setup')}."
+        )
+    )
+    out.append(h(3, "Setup Quality"))
+    out.append(
+        table(
+            ["Dimension", "Score", "Basis"],
+            [
+                ["Thesis clarity", c.f("plan.score_thesis_clarity"), c.x("plan.score_thesis_clarity")],
+                ["Edge / expectation gap", c.f("plan.score_edge"), c.x("plan.score_edge")],
+                ["Timing", c.f("plan.score_timing"), c.x("plan.score_timing")],
+                ["Asymmetry", c.f("plan.score_asymmetry"), c.x("plan.score_asymmetry")],
+                ["Regime alignment", c.f("plan.score_regime_alignment"), c.x("plan.score_regime_alignment")],
+                ["Liquidity / execution", "not scored", "average daily volume, spread and free float are Unavailable, so the band is unmeasured"],
+                ["Invalidation clarity", c.f("plan.score_invalidation_clarity"), c.x("plan.score_invalidation_clarity")],
+            ],
+        )
+    )
+    out.append(
+        p(
+            "There is no entry trigger, no stop, no position size and no time stop. Risk is expressed in risk units only: no "
+            "share count, percentage allocation or leverage ratio is set. The review trigger is the evidence trigger in What "
+            "Would Change The View."
+        )
+    )
+
+    # ------------------------------------------------------------------ label
+    out.append(h(2, "Research Label"))
+    out.append(
+        table(
+            ["Dimension", "Value"],
+            [
+                ["Stance", code(label["stance"])],
+                ["Conviction", code(label["conviction"])],
+                ["Evidence", code(label["evidence"])],
+                ["Contingency", code(label["contingency"])],
+                ["Short flag", "none"],
+                ["Horizon", f"{label['horizon_days']} days"],
+                ["Review due", label["review_due"]],
+                ["Binding constraint", code(label["binding_constraint"])],
+            ],
+        )
+    )
+    out.append(h(3, "Bounds"))
+    out.append(table(["Rule", "Bound", "From layer"], [[code(row["rule"]), code(row["bound"]), row["from_layer"]] for row in raw["bounds"]]))
+    out.append(
+        p(
+            f"The binding constraint is the earnings-quality red flag, which bounds both the stance and the evidence. It is "
+            f"testable by world-observable triggers, and it is not an average of the layers."
+        )
+    )
+    out.append(h(3, "Red-Team Record"))
+    red = c.review["red_team"]
+    out.append(
+        p(
+            f"The red-team trigger does not apply: the stance is {code('hold')}, the contingency is not event-dated and the "
+            f"short flag is not set, so {'the pass ran' if red['ran'] else 'no red-team pass was run'}. The strongest remaining objection is stated "
+            f"here in its place. First, the breach count is dominated by working-capital growth during a revenue ramp: "
+            f"receivables are up {n1(c.v('screen.receivables_growth'))} percent and inventory "
+            f"{n1(c.v('screen.inventory_growth'))} percent against revenue growth of "
+            f"{n1(c.v('company.revenue_growth_ttm'))} percent. In a ramp that pattern can be benign, and the notes that would "
+            f"settle it are not in the registry. Second, the label describes the evidence, not the company: with a real price "
+            f"series and a discount rate the four tests could run, and the read could differ. The label is therefore "
+            f"{code('hold')} with conviction {code('low')} and evidence {code('gap')}, not a view on the price."
+        )
+    )
+
+    # ------------------------------------------------------------------ required blocks
+    out.append(h(2, "Red Flags"))
+    out.append(
+        table(
+            ["Flag", "Status", "Evidence", "Release condition"],
+            [
+                [
+                    f"Earnings quality: {val['quality_read']}",
+                    "Suspected",
+                    f"{counts['breaches']} breaches on the latest-period basis; treated as a quality failure until disproven",
+                    "the notes behind the unavailable screens, then the next Form 10-Q",
+                ],
+                [
+                    "Cash conversion is falling",
+                    "Suspected",
+                    f"operating cash flow to net income {c.f('screen.ocf_ni_prior_ttm')} then {c.f('screen.ocf_ni_ttm')} on the prior and current trailing twelve months",
+                    "the notes on working capital and customer payment terms, and the MD&A discussion of cash flow",
+                ],
+                [
+                    "Balance-sheet accrual",
+                    "Suspected",
+                    f"{n1(c.v('screen.bs_accrual_latest'))} percent; invested capital {money(c.v('company.invested_capital'))} against {money(c.v('company.invested_capital_prior'))}; current equity securities at the earlier dates are derived by the current-assets identity",
+                    "the notes on the equity securities carried at fair value",
+                ],
+                [
+                    "Working-capital build",
+                    "Suspected",
+                    f"days sales outstanding {c.f('screen.dso_latest')} ({signed(c.v('screen.dso_change_pct'), 1)} percent); days inventory outstanding {c.f('screen.dio_latest')} ({signed(c.v('screen.dio_change_pct'), 1)} percent)",
+                    "the notes on receivables, customer concentration, inventory and purchase commitments",
+                ],
+                [
+                    "Illustrative price path",
+                    "Watch",
+                    "the band exhibit carries no real price; treatment Exclude",
+                    "a Tier 2 unadjusted daily close",
+                ],
+                [
+                    "Unread material filings",
+                    "Watch",
+                    f"the Forms 8-K of {events[1][0]} and {events[2][0]} and the June Form 424B5 are indexed but their text is not in the registry",
+                    "the document text",
+                ],
+            ],
+        )
+    )
+    out.append(h(2, "Decision Impact"))
+    out.append(
+        p(
+            f"The label is {code('hold')} with conviction {code('low')} and evidence {code('gap')}. It is a statement about the "
+            f"evidence filed by {as_of}, not a view on the price, and it supports no action stance: the catalyst bound excludes "
+            f"{code('add-candidate')}, the valuation layer is {code('not solvable')}, and the portfolio layer is a gap. No short "
+            f"case is constructed, because the feasibility checks were not run. The review on {label['review_due']} re-tests the "
+            f"binding constraint."
+        )
+    )
+    out.append(h(2, "What Would Change The View"))
+    out.append(
+        table(
+            ["Metric", "Threshold", "Window", "Direction", "Tests"],
+            [[row["metric"], row["threshold"], row["window"], code(row["direction"]), code(row["tests"])] for row in raw["triggers"]],
+        )
+    )
+    out.append(
+        p(
+            f"Every trigger tests the binding constraint {code(label['binding_constraint'])}. The upgrade trigger lifts only the "
+            f"quality ceiling: even then the valuation layer stays {code('not solvable')} and the portfolio layer stays a gap, so "
+            f"the label would be at most {code('hold')} with conviction {code('medium')}."
+        )
+    )
+    out.append(h(2, "Data Freshness"))
+    out.append(
+        table(
+            ["Data", "Value", "As of", "Retrieved", "Source", "Freshness", "Provenance"],
+            [
+                [
+                    row["data"],
+                    row["value"] if row["value"] is not None else "—",
+                    row["as_of"] or row.get("event_date") or "—",
+                    date_part(row["retrieved_at"]),
+                    row["source_id"] or "—",
+                    row["freshness"],
+                    row["provenance"] or "—",
+                ]
+                for row in raw["freshness"]
+            ],
+        )
+    )
+    out.append(bullets(
+        [
+            "Company layer: Unavailable for a rating — three of six scorecard dimensions are not scored, so no company rating exists.",
+            f"Valuation layer: Unavailable for a level — all four tests are Missing, so the read is {code('not solvable')}.",
+            "Portfolio layer: Unavailable for a quantitative snapshot — dated return history is missing, so the quant block is omitted.",
+        ]
+    ))
+    decisive = [
+        "regime.vix_close", "regime.real_10y", "regime.nominal_10y", "regime.breakeven_10y",
+        "sector.peer_count", "sector.peer_revenue_total", "sector.peer_revenue_growth_total", "sector.peer_median_gross_margin", "sector.peer_median_operating_margin",
+        "company.revenue_ttm", "company.revenue_growth_ttm", "company.net_income_ttm", "company.ocf_ttm", "company.capex_ttm", "company.fcf_ttm",
+        "company.net_cash", "company.invested_capital", "company.score_balance_sheet", "company.score_fcf_quality", "company.score_earnings_quality",
+        "company.investment_gains_after_tax", "company.interest_income_after_tax", "company.core_net_income_candidate",
+        "screen.ocf_ni_ttm", "screen.bs_accrual_latest", "screen.cf_accrual_ttm", "screen.dso_latest", "screen.dio_latest",
+        "screen.breaches_latest", "screen.breaches_fiscal_only", "screen.count", "screen.unavailable_count",
+        "capital.sources_total", "capital.uses_total", "capital.buybacks", "capital.roiic_5y_incl", "capital.shareholder_return_rate", "capital.aggregate_read_status",
+        "band.pe_latest", "band.lower", "band.middle", "band.upper", "band.effective_sample", "band.pinned_observations", "band.band_width_percentile",
+        "band.decomp_price_change_pct", "band.decomp_eps_change_pct", "band.decomp_pe_change_pct",
+        "catalyst.next_10q_expected", "catalyst.score_total_partial", "catalyst.base_rate_sample", "catalyst.base_rate_ocf_ni_below_half",
+        "portfolio.top3_weight_pct", "portfolio.largest_cluster_pct",
+        "plan.score_thesis_clarity", "plan.score_edge", "plan.score_timing", "plan.score_asymmetry", "plan.score_regime_alignment", "plan.score_invalidation_clarity",
+    ]
+    out.append(h(3, "Core Figure Check"))
+    out.append(
+        table(
+            ["Metric", "Original Wording", "Value", "Unit", "Period", "Publisher", "Link", "Cross-check", "Treatment"],
+            [
+                [
+                    folio.breakable(key),
+                    c.fig[key].get("original_wording") or "—",
+                    c.f(key),
+                    c.fig[key]["unit"],
+                    c.fig[key]["period"],
+                    c.publisher(key),
+                    c.locator(key),
+                    c.x(key),
+                    c.fig[key]["treatment"],
+                ]
+                for key in decisive
+            ],
+            widths=CORE_WIDTHS,
+        )
+    )
+    out.append(
+        p(
+            f"The table lists the decisive figures; the state card carries all {len(c.fig)} core figures with the same columns."
+        )
+    )
+    out.append(h(2, "Evidence Sources"))
+    out.append(
+        table(
+            ["ID", "Tier", "Publisher", "Title", "As of", "Retrieved", "Locator", "Used in"],
+            [
+                [entry["id"], entry["tier"], entry["publisher"], entry["title"], entry["as_of"] or "—", date_part(entry["retrieved_at"]), entry["locator"], ", ".join(entry["used_in"])]
+                for entry in raw["source_pool"]
+            ],
+        )
+    )
+    out.append(
+        p(
+            "The EDGAR XBRL company facts are the machine-readable rendering of the filings, not an independent source: a "
+            "figure sourced to a Form 10-K or 10-Q and the same figure sourced to the company facts are one source. The "
+            "retrieval envelopes of the public snapshots used here are kept under examples/data/snapshots; the Cboe file is "
+            "not redistributed."
+        )
+    )
+    out.append(h(2, "Disclaimer"))
+    out.append(p(folio.DISCLAIMER))
+    return out
+
+
+# --------------------------------------------------------------------------------------
+# the band chart
+# --------------------------------------------------------------------------------------
+
+
+def band_fixture(c, band_rows):
+    """The Folio line-chart fixture: the PE line against the two edges of its rolling band.
+
+    Only the last `band.window` rows are plotted, the window the caption names, so every
+    plotted date carries a band. Twelve dates are spaced evenly on the calendar and the
+    x-axis is a time scale, because a Folio line chart takes at most twelve categories.
+    """
+    segment = band_rows[-int(c.v("band.window")) :]
+    first = date.fromisoformat(segment[0]["date"])
+    last = date.fromisoformat(segment[-1]["date"])
+    step = (last - first).days / (CHART_POINTS - 1)
+    categories = []
+    values = {"pe": [], "lower": [], "upper": []}
+    for index in range(CHART_POINTS):
+        target = (first + timedelta(days=round(index * step))).isoformat()
+        row = [item for item in segment if item["date"] <= target][-1]
+        categories.append(row["date"])
+        for name in values:
+            values[name].append(round(float(row[name]), 1))
+    lower = int(c.v("band.lower_percentile"))
+    upper = int(c.v("band.upper_percentile"))
+    return {
+        "schema_version": "3.0",
+        "kind": "line-chart",
+        "title": "PE(TTM) against its rolling band",
+        "unit": "x",
+        "locale": "en-US",
+        "language": "en-US",
+        "source": (
+            f"Illustrative seeded price path; PE(TTM) and the rolling {ordinal(lower)} and "
+            f"{ordinal(upper)} percentiles of the {c.f('band.window')} observations ending at each date"
+        ),
+        "value_format": {"precision": 1, "compact": False, "grouping": False, "unit_position": "suffix"},
+        "categories": categories,
+        "series": [
+            {"id": "pe", "label": "PE(TTM)", "values": values["pe"]},
+            {"id": "lower", "label": f"Lower band P{lower}", "values": values["lower"]},
+            {"id": "upper", "label": f"Upper band P{upper}", "values": values["upper"]},
+        ],
+        "focus_series": "pe",
+        "x_scale": "time",
+        "height": 440,
+    }
+
+
+# --------------------------------------------------------------------------------------
+# typesetting
+# --------------------------------------------------------------------------------------
+
+EXTRA_CSS = """
+/* chain case: a long document of dense tables with one embedded chart */
+h1 { string-set: section-title content(); bookmark-level: 1; bookmark-label: content(); }
+h2 { bookmark-level: 2; bookmark-label: content(); }
+.toc h2 { bookmark-level: none; }
+table { break-inside: auto; }
+table.keep { break-inside: avoid; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+table.compact th, table.compact td { padding: 3pt 5pt; }
+table.dense { font-size: 7.2pt; }
+table.dense th { font-size: 6.8pt; padding: 2pt 3pt; }
+table.dense td { padding: 2pt 3pt; line-height: 1.3; }
+table.fixed { table-layout: fixed; }
+table.fixed th, table.fixed td { overflow-wrap: anywhere; }
+table.fixed th { padding-left: 2pt; padding-right: 2pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.url { overflow-wrap: anywhere; word-break: break-all; }
+code { font-size: 0.92em; overflow-wrap: anywhere; }
+figure[data-folio-diagram-slot="chain-band"] { margin: 10pt 0 12pt; }
+figure[data-folio-diagram-slot="chain-band"] svg { width: 100%; height: auto; display: block; }
+figure[data-folio-diagram-slot="chain-band"] figcaption { font-size: 8pt; line-height: 1.4; }
+.folio-data-summary { font-size: 7pt !important; margin: 4pt 0 2pt !important; }
+.folio-data-fallback { margin-top: 4pt !important; }
+.folio-data-fallback table { font-size: 6.8pt !important; }
+.folio-data-fallback th, .folio-data-fallback td { padding: 1pt 4pt !important; font-size: 6.8pt !important; line-height: 1.25 !important; }
+"""
+
+
+def chapters(blocks):
+    """Group the flat block list into the chapters of the typeset document.
+
+    The first three blocks are the title, the banner, and the summary table: they become the
+    cover and the first chapter. Each layer section then opens a chapter of its own, and the
+    six required blocks share the closing chapter.
+    """
+    grouped = [{"title": SUMMARY_TITLE, "lead": SUMMARY_LEAD, "parts": [folio.table(blocks[2]["header"], blocks[2]["rows"])]}]
+    current = grouped[0]
+    closing = False
+    for block in blocks[3:]:
+        kind = block["kind"]
+        if kind == "heading" and block["level"] == 2:
+            name = block["text"]
+            if name == CONCLUSION_SECTIONS[0]:
+                # the first required block opens the closing chapter and keeps its own heading
+                current = {"title": CONCLUSION_TITLE, "lead": CONCLUSION_LEAD, "parts": []}
+                grouped.append(current)
+                closing = True
+            elif name in LAYER_CHAPTERS:
+                # a layer section becomes the chapter's own title
+                current = {"title": name, "lead": None, "parts": []}
+                grouped.append(current)
+                closing = False
+                continue
+            current["parts"].append(folio.heading(2, name))
+        elif kind == "heading":
+            current["parts"].append(folio.heading(3 if closing else 2, block["text"]))
+        elif kind == "para":
+            if current["lead"] is None and not current["parts"] and not closing:
+                current["lead"] = block["text"]
+            else:
+                current["parts"].append(folio.para(block["text"]))
+        elif kind == "table":
+            css = "dense" if len(block["header"]) >= 7 else "compact"
+            current["parts"].append(folio.table(block["header"], block["rows"], css, block.get("widths")))
+        elif kind == "list":
+            current["parts"].append(folio.ul(block["items"]))
+        elif kind == "figure":
+            current["parts"].append(folio.figure_slot(block["id"]))
+        else:
+            raise SystemExit(f"unknown block {kind!r}")
+    return grouped
+
+
+def render_body(c, blocks, version):
+    """The document body: cover, contents, and one section per chapter."""
+    as_of = c.raw["as_of"]
+    retrieved = date_part(c.src["S4"]["retrieved_at"])
+    grouped = chapters(blocks)
+    toc = "".join(
+        f'<div class="toc-item"><span class="toc-num">{index:02d}</span>'
+        f'<span class="toc-title">{folio.inline(chapter["title"])}</span></div>'
+        for index, chapter in enumerate(grouped, start=1)
+    )
+    body = [
+        '<section class="cover">',
+        "<div>",
+        f'<div class="cover-eyebrow">{folio.inline(EYEBROW)}</div>',
+        f'<div class="cover-title">{folio.inline(blocks[0]["text"])}</div>',
+        f'<div class="cover-sub">{folio.inline(blocks[1]["text"])}</div>',
+        "</div>",
+        '<div class="cover-meta">',
+        f"<strong>lens</strong><br>{version} case<br>As of {as_of} · snapshots retrieved {retrieved}",
+        "</div>",
+        "</section>",
+        '<section class="toc">',
+        "<h2>Contents</h2>",
+        toc,
+        "</section>",
+    ]
+    for index, chapter in enumerate(grouped, start=1):
+        body.append('<section class="chapter">')
+        body.append('<div class="chapter-opener">')
+        body.append(f'<div class="chapter-num">{index:02d} · {folio.inline(chapter["title"])}</div>')
+        body.append(folio.heading(1, chapter["title"]))
+        if chapter["lead"]:
+            body.append(folio.para(chapter["lead"], "lead"))
+        body.append("</div>")
+        body.extend(chapter["parts"])
+        body.append("</section>")
+    return "\n".join(body)
+
+
+def main():
+    c, band_rows = load(CARD, BAND)
+    blocks = build(c, band_rows)
+    version = folio.version_label()
+    text = folio.fill_head(
+        folio.load(TEMPLATE),
+        blocks[0]["text"],
+        f"A full-chain lens research case on NVIDIA reconstructed as of {c.raw['as_of']}: regime, sector, "
+        "company and valuation, catalyst, portfolio, trade plan, and the research label.",
+        "NVIDIA,NVDA,full-chain research,research state card,research label,valuation band,earnings quality",
+    )
+    text = folio.with_body(text, render_body(c, blocks, version), EXTRA_CSS)
+    CASE.write_text(text, encoding="utf-8")
+
+    fixture = band_fixture(c, band_rows)
+    FIXTURE.parent.mkdir(parents=True, exist_ok=True)
+    FIXTURE.write_text(json.dumps(fixture, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    folio.folio("validate-drawing", str(FIXTURE))
+    chart = next(block for block in blocks if block["kind"] == "figure")
+    folio.embed_drawing(FIXTURE, CASE, chart["id"], chart["caption"], ARTIFACTS)
+
+    kinds = {}
+    for block in blocks:
+        kinds[block["kind"]] = kinds.get(block["kind"], 0) + 1
+    print(f"wrote {CASE.relative_to(ROOT)}: {version} label, {len(blocks)} blocks {kinds}")
+
+
+if __name__ == "__main__":
+    main()

@@ -183,6 +183,82 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-06g — the chain example's typeset document and its number trace
+
+**Goal.** M3-02: typeset the chain example — build `examples/lens-v017-chain-nvda.html`, its
+PDF and its continuous PNG from the state card and the band CSV with a committed builder, so
+that the document's numbers have no source other than the card.
+
+**Method.** `tools/examples/build_chain_case.py` holds the content model and the typesetting;
+`tools/examples/folio_helpers.py` holds what the two older builders each carried (template
+loading, head fill, inline code, tables, the Folio CLI calls). The builder reads the card and
+`examples/data/chain-nvda-band.csv`, formats every figure through card accessors, writes the
+host HTML, writes the line-chart fixture to `reports/` (gitignored), and runs the Folio
+pipeline `validate-drawing`, `embed-drawing`, `verify-drawing-host`; the traced SVG is written
+beside the example under `examples/assets/folio/`. The chart takes the last `band.window` rows
+of the CSV at twelve evenly spaced dates. The release label on the cover is read from
+`VERSION`. `scripts/render-examples.sh` renders the PDF and the PNG. Two card figures,
+`band.lower_percentile` and `band.upper_percentile`, were added (283 to 285 core figures) so
+that the chart's series labels and its caption read their parameters from the card and not
+from the builder.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Output validator | `python3 scripts/validate_output.py` on the card and the HTML | Pass — 0 failed of 43 checks |
+| Card schema | `python3 scripts/mini_schema.py examples/data/chain-nvda-state.json` | Pass — exit 0 |
+| Card regeneration | the scratch generator run again, byte-compared | Pass — identical to the tracked file; the diff against the previous commit is the two added figures |
+| Drawing host | `folio.py verify-drawing-host … --format json` | Pass — status `valid`; host-fit warning: smallest text 3.9pt |
+| Number trace | the `example-numbers-traceable` prototype on the card, the band CSV and the HTML | Pass — 656 number tokens in 24 tables, 36 of them in the chart's fallback table, 0 untraceable |
+| Negative controls | one card figure changed to 43.56; one chart cell changed to 43.7 | Both caught — 1 untraceable each |
+| Builder literals | AST walk of `build_chain_case.py` for numeric constants | Pass — 12 chart points, 440 chart height, nine column widths, heading levels, indices, precisions; no financial figure |
+| Column fit | every number of nine characters or more in the core figure table measured against its column | Pass — 6 long numbers, 0 that do not fit, after one fix |
+| Page inspection | the 26 rendered pages read as images | Pass after two fixes |
+| Consistency checker | `python3 scripts/check_consistency.py` | Pass — 18 rules, 0 drift, 106 files |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 567 tests |
+| Validator | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass — 6 skills, 6 packages |
+| Clean clone | the same commands in a fresh `git clone` of the commit | Pass |
+
+**Failures and what fixed them.** The PDF outline showed the first child of "Conclusion And
+Evidence" as "Decision Impact": the chapter grouper opened the closing chapter and skipped
+the heading that opened it, so `Red Flags` had no heading. After the fix the outline carries
+all six required blocks and the output validator reports 0 failed of 43.
+
+The core figure check was unreadable in the first render. Under automatic layout the
+nine-column table gave the link column about 10 mm, URLs broke into eight-character lines,
+and each row was about 55 mm tall; the table ran 15 pages and the document 36. Fixed column
+widths in millimetres summing to the 166 mm text block (19, 11, 16, 17, 19, 21, 28, 22, 13),
+with break opportunities at the dots and underscores of the metric keys, bring the table to 5
+pages (21 to 25) and the document to 26. A measurement of every long number against its
+column then found one that did not fit: `192,879,000,000` is 19.1 mm wide in an 18.9 mm
+column and broke as `192,879,000,00` and `0`. The cross-check column was widened to 22 mm and
+the count is now 0.
+
+The first traceability prototype was too permissive. It accepted a number found anywhere in
+the 1,255-row band CSV, so a wrong 43.56 passed because some session's multiple lay within
+0.005 of it. The rule now ties the band CSV to the chart's fallback table by date and series
+and takes every other table's numbers from the card alone; both negative controls are caught.
+
+**Review findings, not test failures.** The cover carries the version read from `VERSION`,
+which is 0.16 until M3-07 bumps it: the example must be rebuilt after the bump so that the
+label reads v0.17. The chart's host-fit warning (smallest text 3.9pt, preferred 6pt or more)
+is the same as the v0.13 case, a 960-unit drawing in a 166 mm slot, and is not silenced. The
+builder writes digits that are not financial figures — form names and item numbers (`10-Q`,
+`8-K`, `12b-25`, `424B5`, `4.02`), the twelve chart dates, the chart height and the column
+widths — and each is either a card string or a layout constant. The disclaimer now shares the
+last page with the evidence note. The U+2212 minus renders as a minus in the PDF. The
+builder's own formatting defaults (two decimals on a signed change, one on a screen ratio)
+are display precision, not figures.
+
+**Not verified.** No second reader: the same agent built, rendered and inspected the
+document. The traceability rule is a scratch prototype and is not in the checker; the two
+example rules go live at M3-04. The pages were inspected as images; the continuous PNG was
+not opened in full. The 43 validator checks are structural and do not test a conclusion. The
+seven older examples are still in place (M3-03). The Treasury tier discrepancy recorded in
+round 2026-12-06f and the valuation-read load miss recorded in round 2026-12-06d are still
+open.
+
 ### Round 2026-12-06f — the chain example's data, state card, and retrieval envelopes
 
 **Goal.** M3-01: build the data layer of the chain example — the point-in-time PE series

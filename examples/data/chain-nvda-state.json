@@ -3657,6 +3657,32 @@
       "estimate_method": "rolling window length"
     },
     {
+      "figure": "band.lower_percentile",
+      "value": 20,
+      "unit": "percentile",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "the lower edge of the band, as a percentile of the trailing window at each date",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "lower percentile of the rolling band"
+    },
+    {
+      "figure": "band.upper_percentile",
+      "value": 80,
+      "unit": "percentile",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "the upper edge of the band, as a percentile of the trailing window at each date",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "upper percentile of the rolling band"
+    },
+    {
       "figure": "band.effective_sample",
       "value": 745,
       "unit": "observations",

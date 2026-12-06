@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<!-- ==================================================================
+     LONG DOCUMENT · English · parchment design system
+     Multi-page A4 white paper / tech report / annual review
+     Flow: cover -> toc -> exec summary -> chapters -> appendix
+     ================================================================== -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NVIDIA Corporation (NVDA): full-chain research as of 2026-08-27</title>
+<meta name="author" content="lens">
+<meta name="description" content="A full-chain lens research case on NVIDIA reconstructed as of 2026-08-27: regime, sector, company and valuation, catalyst, portfolio, trade plan, and the research label.">
+<meta name="keywords" content="NVIDIA,NVDA,full-chain research,research state card,research label,valuation band,earnings quality">
+<meta name="generator" content="Folio">
+<style>
+  /* Palatino is a system font, no @font-face needed */
+
+  @page {
+    size: A4;
+    margin: 20mm 22mm 22mm 22mm;
+    background: #F6F0EA;
+
+    @top-right {
+      content: string(section-title);
+      font-family: var(--serif);
+      font-size: 8pt;
+      color: var(--color-text-muted);
+    }
+
+    @bottom-center {
+      content: counter(page) "  ·  NVIDIA Corporation (NVDA): full-chain research as of 2026-08-27";
+      font-family: var(--serif);
+      font-size: 9pt;
+      color: var(--color-text-muted);
+    }
+  }
+  @page:first {
+    @top-right { content: ""; }
+    @bottom-center { content: ""; }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --color-surface-page: #F6F0EA;
+    --color-surface-card:     #FBF7F3;
+    --color-text-primary:#191514;
+    --color-text-warm: #3A312D;
+    --color-text-secondary:     #5A4A43;
+    --color-text-muted: #756A63;
+    --color-accent-brand:     #B83D2E;
+    --color-border-default: #E6DACD;
+    --color-border-soft: #E5DBCD;
+    --color-accent-tag:    #F1D2CC;
+
+    --serif: "Source Serif 4", Charter, Georgia,
+             Palatino, "Times New Roman", serif;
+    --sans: var(--serif);
+    --mono:  "JetBrains Mono", "SF Mono", "Fira Code",
+             Consolas, Monaco, monospace;
+  }
+
+  html, body { background: var(--color-surface-page); }
+
+  @media screen {
+    body { max-width: 210mm; margin: 0 auto; padding: 20mm 22mm 22mm 22mm; }
+  }
+
+  body {
+    color: var(--color-text-primary);
+    font-family: var(--serif);
+    font-size: 10.5pt;
+    line-height: 1.55;
+    /* Paragraph flow; declared in references/profiles/typography/folio-v1.yaml. */
+    widows: 2;
+    orphans: 2;
+    hyphens: manual;
+  }
+
+  .sans { font-family: var(--sans); }
+
+  /* COVER */
+  .cover {
+    min-height: 240mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 40mm 0 0 0;
+    break-after: page;
+  }
+  .cover-eyebrow {
+    font-family: var(--sans);
+    font-size: 10pt;
+    color: var(--color-accent-brand);
+    letter-spacing: 2pt;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 18pt;
+  }
+  .cover-title {
+    font-size: 40pt;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    line-height: 1.12;
+    letter-spacing: -0.5pt;
+    margin-bottom: 16pt;
+  }
+  .cover-sub {
+    font-family: var(--sans);
+    font-size: 14pt;
+    color: var(--color-text-secondary);
+    line-height: 1.45;
+    max-width: 85%;
+    margin-bottom: 30pt;
+  }
+  .cover-meta {
+    font-family: var(--sans);
+    font-size: 10pt;
+    color: var(--color-text-muted);
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+  }
+  .cover-meta strong { color: var(--color-text-warm); font-weight: 500; }
+
+  /* TOC */
+  .toc { break-after: page; }
+  .toc h2 {
+    font-size: 22pt;
+    font-weight: 500;
+    margin-bottom: 14pt;
+    border-left: 2.5pt solid var(--color-accent-brand);
+    border-radius: 1.5pt;
+    padding-left: 8pt;
+  }
+  .toc-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6pt 0;
+    border-bottom: 0.3pt dotted var(--color-border-default);
+    font-size: 11pt;
+  }
+  .toc-item:last-of-type { border-bottom: none; }
+  .toc-num {
+    color: var(--color-accent-brand);
+    font-weight: 500;
+    min-width: 30pt;
+    font-variant-numeric: tabular-nums;
+  }
+  .toc-title {
+    flex: 1;
+    color: var(--color-text-primary);
+    padding-left: 6pt;
+  }
+  .toc-page {
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* HEADINGS */
+  h1 {
+    font-size: 24pt;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.3pt;
+    margin: 0 0 10pt 0;
+    border-left: 2.5pt solid var(--color-accent-brand);
+    border-radius: 1.5pt;
+    padding-left: 8pt;
+    color: var(--color-text-primary);
+    break-after: avoid;
+  }
+  h2 {
+    font-size: 16pt;
+    font-weight: 500;
+    line-height: 1.25;
+    margin: 24pt 0 6pt 0;
+    color: var(--color-text-primary);
+    break-after: avoid;
+    string-set: section-title content();
+  }
+  h3 {
+    font-size: 13pt;
+    font-weight: 500;
+    line-height: 1.3;
+    margin: 18pt 0 4pt 0;
+    color: var(--color-text-warm);
+    break-after: avoid;
+  }
+
+  .chapter-num {
+    font-family: var(--sans);
+    font-size: 10pt;
+    color: var(--color-accent-brand);
+    letter-spacing: 1pt;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 6pt;
+  }
+
+  .chapter-opener {
+    padding: 18pt 0 12pt 0;
+    margin-bottom: 8pt;
+    border-top: 0.8pt solid var(--color-text-primary);
+    break-inside: avoid;
+  }
+  .chapter-opener h1 {
+    border-left: none;
+    padding-left: 0;
+    margin-bottom: 8pt;
+  }
+  .chapter-opener .lead {
+    max-width: none;
+    margin-bottom: 0;
+  }
+
+  /* PARAGRAPHS */
+  p { margin: 0 0 10pt 0; line-height: 1.55; color: var(--color-text-primary); }
+
+  .lead {
+    font-size: 12pt;
+    line-height: 1.55;
+    color: var(--color-text-warm);
+    margin-bottom: 14pt;
+  }
+
+  .sidenote {
+    float: right;
+    width: 38mm;
+    margin: 2pt 0 8pt 14pt;
+    padding-top: 5pt;
+    border-top: 0.5pt solid var(--color-border-default);
+    color: var(--color-text-muted);
+    font-size: 8.8pt;
+    line-height: 1.42;
+    break-inside: avoid;
+  }
+
+  .footnote {
+    margin-top: 8pt;
+    padding-top: 5pt;
+    border-top: 0.3pt dotted var(--color-border-default);
+    color: var(--color-text-muted);
+    font-size: 8.8pt;
+    line-height: 1.42;
+  }
+
+  .hl { color: var(--color-accent-brand); font-weight: 500; }
+  strong { font-weight: 500; }
+
+  /* LISTS */
+  ul, ol {
+    margin: 6pt 0 10pt 0;
+    padding-left: 20pt;
+    line-height: 1.55;
+  }
+  ul li::marker { color: var(--color-accent-brand); }
+  ol li::marker { color: var(--color-accent-brand); font-weight: 500; }
+
+  /* QUOTE */
+  blockquote, .quote {
+    border-left: 2pt solid var(--color-accent-brand);
+    margin: 12pt 0;
+    padding: 4pt 0 4pt 16pt;
+    color: var(--color-text-secondary);
+    line-height: 1.55;
+    break-inside: avoid;
+  }
+  blockquote .cite, .quote .cite {
+    display: block;
+    font-family: var(--sans);
+    font-size: 9pt;
+    color: var(--color-text-muted);
+    margin-top: 4pt;
+  }
+
+  /* CODE */
+  code {
+    font-family: var(--mono);
+    font-size: 9pt;
+    background: var(--color-surface-card);
+    padding: 1pt 4pt;
+    border-radius: 2pt;
+    color: var(--color-text-warm);
+  }
+  pre {
+    font-family: var(--mono);
+    font-size: 9pt;
+    line-height: 1.5;
+    background: var(--color-surface-card);
+    border-radius: 4pt;
+    padding: 10pt 14pt;
+    margin: 10pt 0;
+    white-space: pre-wrap;
+    color: var(--color-text-primary);
+    break-inside: avoid;
+  }
+  pre code { background: transparent; padding: 0; font-size: inherit; }
+
+  /* TABLE (folio-table) */
+  table, .folio-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+    margin: 12pt 0;
+    break-inside: avoid;
+  }
+  table th, .folio-table th {
+    text-align: left;
+    font-family: var(--sans);
+    font-weight: 500;
+    color: var(--color-text-warm);
+    padding: 6pt 8pt;
+    border-bottom: 1pt solid var(--color-border-default);
+    background: var(--color-surface-card);
+  }
+  table td, .folio-table td {
+    padding: 5pt 8pt;
+    border-bottom: 0.3pt solid var(--color-border-soft);
+    vertical-align: top;
+  }
+  table.compact th, .folio-table.compact th { padding: 3pt 6pt; font-size: 8pt; }
+  table.compact td, .folio-table.compact td { padding: 2pt 6pt; font-size: 8pt; line-height: 1.4; }
+  table.financial td:not(:first-child), .folio-table.financial td:not(:first-child) {
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+  table.financial th:not(:first-child), .folio-table.financial th:not(:first-child) { text-align: right; }
+  table.striped tbody tr:nth-child(even) td, .folio-table.striped tbody tr:nth-child(even) td {
+    background: var(--color-surface-card);
+  }
+  table .total td, .folio-table .total td {
+    font-weight: 500; border-top: 1pt solid var(--color-accent-brand); border-bottom: none; color: var(--color-text-primary);
+  }
+
+  /* CALLOUT / TAKEAWAY */
+  .callout {
+    background: var(--color-surface-card);
+    border-left: 2pt solid var(--color-accent-brand);
+    padding: 10pt 14pt;
+    border-radius: 3pt;
+    margin: 12pt 0;
+    line-height: 1.55;
+    break-inside: avoid;
+  }
+  .callout blockquote,
+  .callout .quote {
+    border-left: none;
+    padding-left: 0;
+    margin: 6pt 0;
+    color: var(--color-text-secondary);
+  }
+  .callout blockquote:first-child,
+  .callout .quote:first-child { margin-top: 0; }
+  .callout blockquote:last-child,
+  .callout .quote:last-child  { margin-bottom: 0; }
+  .takeaway {
+    background: var(--color-surface-card);
+    border-radius: 4pt;
+    padding: 10pt 14pt;
+    margin: 14pt 0;
+    break-inside: avoid;
+  }
+  .takeaway-label {
+    font-family: var(--sans);
+    font-size: 9pt;
+    color: var(--color-accent-brand);
+    letter-spacing: 1pt;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 4pt;
+  }
+
+  /* TAG */
+  .tag {
+    display: inline-block;
+    background: var(--color-accent-tag);
+    color: var(--color-accent-brand);
+    font-family: var(--sans);
+    font-size: 9pt;
+    font-weight: 500;
+    padding: 1pt 6pt;
+    border-radius: 3pt;
+    letter-spacing: 0.4pt;
+    text-transform: uppercase;
+    margin-right: 4pt;
+  }
+
+  /* FIGURE */
+  figure { margin: 14pt 0; break-inside: avoid; }
+  figure img { max-width: 100%; border-radius: 4pt; }
+  figcaption {
+    font-family: var(--sans);
+    font-size: 9pt;
+    color: var(--color-text-muted);
+    margin-top: 6pt;
+    text-align: left;
+    padding-top: 4pt;
+    border-top: 0.3pt dotted var(--color-border-default);
+  }
+
+  /* CHAPTER BREAK */
+  .chapter { break-before: page; }
+
+/* chain case: a long document of dense tables with one embedded chart */
+h1 { string-set: section-title content(); bookmark-level: 1; bookmark-label: content(); }
+h2 { bookmark-level: 2; bookmark-label: content(); }
+.toc h2 { bookmark-level: none; }
+table { break-inside: auto; }
+table.keep { break-inside: avoid; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+table.compact th, table.compact td { padding: 3pt 5pt; }
+table.dense { font-size: 7.2pt; }
+table.dense th { font-size: 6.8pt; padding: 2pt 3pt; }
+table.dense td { padding: 2pt 3pt; line-height: 1.3; }
+table.fixed { table-layout: fixed; }
+table.fixed th, table.fixed td { overflow-wrap: anywhere; }
+table.fixed th { padding-left: 2pt; padding-right: 2pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.url { overflow-wrap: anywhere; word-break: break-all; }
+code { font-size: 0.92em; overflow-wrap: anywhere; }
+figure[data-folio-diagram-slot="chain-band"] { margin: 10pt 0 12pt; }
+figure[data-folio-diagram-slot="chain-band"] svg { width: 100%; height: auto; display: block; }
+figure[data-folio-diagram-slot="chain-band"] figcaption { font-size: 8pt; line-height: 1.4; }
+.folio-data-summary { font-size: 7pt !important; margin: 4pt 0 2pt !important; }
+.folio-data-fallback { margin-top: 4pt !important; }
+.folio-data-fallback table { font-size: 6.8pt !important; }
+.folio-data-fallback th, .folio-data-fallback td { padding: 1pt 4pt !important; font-size: 6.8pt !important; line-height: 1.25 !important; }
+
+</style>
+<style id="folio-diagram-host-styles">
+  .folio-diagram-artifact { display: flex; justify-content: center; width: 100%; max-width: var(--folio-host-max-width, 100%); overflow: hidden; }
+  .folio-diagram-artifact svg { display: block; width: 100% !important; max-width: var(--folio-host-fit-width, 100%); height: auto; max-height: var(--folio-host-max-height, none); min-width: 0 !important; }
+  .folio-data-fallback { margin-top: 8pt; break-inside: avoid; }
+  .folio-data-summary { margin: 0 0 4pt; color: #5A4A43; font-size: 8.5pt; }
+  .folio-data-fallback table { width: 100%; border-collapse: collapse; font-size: 7.5pt; }
+  .folio-data-fallback th { text-align: left; color: #5A4A43; border-bottom: 0.75pt solid #E9DED4; padding: 2pt 4pt; }
+  .folio-data-fallback td { border-bottom: 0.5pt solid #E9DED4; padding: 2pt 4pt; }
+</style>
+</head>
+<body>
+<section class="cover">
+<div>
+<div class="cover-eyebrow">lens · full-chain research case</div>
+<div class="cover-title">NVIDIA Corporation (NVDA): full-chain research as of 2026-08-27</div>
+<div class="cover-sub">Point-in-time reconstruction. The price path behind the valuation band is illustrative, carries no real price, and is excluded from every conclusion; the portfolio aggregates describe a hypothetical book and no real portfolio. Every figure is the record filed or published on or before 2026-08-27, and the snapshots retrieved on 2026-12-06 are filtered to that date.</div>
+</div>
+<div class="cover-meta">
+<strong>lens</strong><br>v0.16 case<br>As of 2026-08-27 · snapshots retrieved 2026-12-06
+</div>
+</section>
+<section class="toc">
+<h2>Contents</h2>
+<div class="toc-item"><span class="toc-num">01</span><span class="toc-title">Question And Summary</span></div><div class="toc-item"><span class="toc-num">02</span><span class="toc-title">Regime</span></div><div class="toc-item"><span class="toc-num">03</span><span class="toc-title">Sector</span></div><div class="toc-item"><span class="toc-num">04</span><span class="toc-title">Company And Valuation</span></div><div class="toc-item"><span class="toc-num">05</span><span class="toc-title">Catalyst</span></div><div class="toc-item"><span class="toc-num">06</span><span class="toc-title">Portfolio</span></div><div class="toc-item"><span class="toc-num">07</span><span class="toc-title">Trade Plan</span></div><div class="toc-item"><span class="toc-num">08</span><span class="toc-title">Research Label</span></div><div class="toc-item"><span class="toc-num">09</span><span class="toc-title">Conclusion And Evidence</span></div>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">01 · Question And Summary</div>
+<h1>Question And Summary</h1>
+<p class="lead">One question, one mode, one as-of date, and the label the evidence supports.</p>
+</div>
+<table class="compact keep"><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody><tr><td>Question</td><td>Run the full chain for NVIDIA as of 2026-08-27: is the valuation high or low, and what research label does the evidence filed by that date support?</td></tr><tr><td>Mode</td><td>full — regime, sector, company, valuation, catalyst and portfolio, then the trade plan</td></tr><tr><td>As of</td><td class="num">2026-08-27</td></tr><tr><td>Horizon</td><td>90 days; review due 2026-11-25</td></tr><tr><td>Research label</td><td><code>hold</code> · conviction <code>low</code> · evidence <code>gap</code> · contingency <code>standing</code></td></tr><tr><td>Binding constraint</td><td><code>RED-FLAG:earnings-quality</code></td></tr><tr><td>Pre-publication review</td><td><code>PASS</code>; blocking items: none</td></tr></tbody></table>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">02 · Regime</div>
+<h1>Regime</h1>
+<p class="lead">The regime layer ran in <code>regime-context</code>, the light mode: one valid dated indicator on each axis, no axis score and no regime matrix. The read is <code>neutral</code>: the sentiment indicator is Supportive and the liquidity indicator is Watch, and the context table reads <code>neutral</code> when one indicator is in a watch status. Conviction is low.</p>
+</div>
+<h2>Regime Axes</h2>
+<table class="compact keep"><thead><tr><th>Axis</th><th>Indicator</th><th>Value</th><th class="num">Date</th><th>Status</th><th>Second indicator the axis needs</th></tr></thead><tbody><tr><td>Sentiment</td><td>Cboe VIX close</td><td class="num">14.51 index points</td><td class="num">2026-08-27</td><td>Supportive</td><td>The market-spread row (index earnings yield less the real 10-year yield), which needs index earnings and a defensible g; both are Unavailable</td></tr><tr><td>Liquidity</td><td>10-year real Treasury yield</td><td>2.34 percent, 89th percentile of the 252 sessions to 2026-08-27</td><td class="num">2026-08-27</td><td>Watch</td><td>HY OAS, which is not in the registry</td></tr></tbody></table>
+<p>Context. VIX: prior close 15.21, 20-session mean 15.32, 60-session mean 16.90, 252-session range 13.47 to 31.05. Real 10-year yield: prior 2.34, 252-session range 1.67 to 2.47. Nominal 10-year yield 4.67 (94th percentile of the 252 sessions to 2026-08-27, prior 4.66); 10-year breakeven 2.33. Bounds: none. A neutral regime read adds no bound.</p>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">03 · Sector</div>
+<h1>Sector</h1>
+<p class="lead">The sector layer is partial with read <code>improving</code> and conviction low. The peer set is 8 filers, each taken at the latest fiscal year it had filed on or before 2026-08-27. Those years end between 2025-08-28 and 2025-12-31, on 6 distinct dates, so every peer figure is used with that caveat. The cycle stage is not measured: segment revenue and margin, industry capacity, inventory and pricing series, and policy notices are Unavailable, so no segment ranking is made and no key force is asserted.</p>
+</div>
+<h2>Peer Set</h2>
+<table class="compact keep"><thead><tr><th>Company</th><th>Fiscal year end</th><th>Revenue (USD mn)</th><th class="num">Revenue growth (%)</th><th>Gross margin (%)</th><th>Operating margin (%)</th></tr></thead><tbody><tr><td>Intel Corporation</td><td class="num">2025-12-27</td><td class="num">52,853</td><td class="num">−0.5</td><td class="num">34.8</td><td class="num">−4.2</td></tr><tr><td>QUALCOMM INC/DE</td><td class="num">2025-09-28</td><td class="num">44,284</td><td class="num">13.7</td><td class="num">55.4</td><td class="num">27.9</td></tr><tr><td>Broadcom Inc.</td><td class="num">2025-11-02</td><td class="num">63,887</td><td class="num">23.9</td><td class="num">67.8</td><td class="num">39.9</td></tr><tr><td>TEXAS INSTRUMENTS INC</td><td class="num">2025-12-31</td><td class="num">17,682</td><td class="num">13.0</td><td class="num">57.0</td><td class="num">34.1</td></tr><tr><td>ADVANCED MICRO DEVICES INC</td><td class="num">2025-12-27</td><td class="num">34,639</td><td class="num">34.3</td><td class="num">49.5</td><td class="num">10.7</td></tr><tr><td>Micron Technology, Inc.</td><td class="num">2025-08-28</td><td class="num">37,378</td><td class="num">48.9</td><td class="num">39.8</td><td class="num">26.1</td></tr><tr><td>NXP Semiconductors N.V.</td><td class="num">2025-12-31</td><td class="num">12,269</td><td class="num">−2.7</td><td class="num">54.7</td><td class="num">24.8</td></tr><tr><td>Analog Devices, Inc.</td><td class="num">2025-11-01</td><td class="num">11,020</td><td class="num">16.9</td><td class="num">61.5</td><td class="num">26.6</td></tr><tr><td>Total</td><td>—</td><td class="num">274,012</td><td class="num">18.0</td><td>—</td><td>—</td></tr><tr><td>Median</td><td>—</td><td>—</td><td class="num">15.3</td><td class="num">55.1</td><td class="num">26.4</td></tr></tbody></table>
+<p>Company names are the registrant names as EDGAR records them. Prior fiscal years total 232,215 USD million. The prior-year median gross margin was 56.3 percent. Median capital expenditure is 4.0 percent of revenue and median research and development 18.2 percent. Bounds: none. An improving sector read cannot raise a stance above <code>hold</code> by itself.</p>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">04 · Company And Valuation</div>
+<h1>Company And Valuation</h1>
+<p class="lead">The company layer is a gap with no rating. Trailing-twelve-month revenue is 302,970 USD million, up 83.4 percent on the prior trailing twelve months; gross margin 74.7 percent, operating margin 65.2 percent, net income 192,880, operating cash flow 134,360, capital expenditure 7,354 and free cash flow 127,006. Net cash is 66,003.</p>
+</div>
+<h2>Score Summary</h2>
+<table class="compact keep"><thead><tr><th>Dimension</th><th>Score</th><th>Basis</th></tr></thead><tbody><tr><td>ROIC durability</td><td>not scored</td><td>every anchor compares ROIC with a WACC, and no WACC can be built</td></tr><tr><td>Balance sheet safety</td><td class="num">3</td><td>net cash of 66,003</td></tr><tr><td>Free cash flow quality</td><td class="num">2</td><td>three-year average free cash flow to net income of 0.849 is at or above 0.7 and below 0.9 in each year</td></tr><tr><td>Earnings quality</td><td class="num">0</td><td>8 breaches on the latest-period basis</td></tr><tr><td>Capital allocation</td><td>not scored</td><td>the return screens compare ROIIC with a WACC that cannot be built, and the seven promise screens need guidance, proxy and insider records that are not in the registry, so the breach count is incomplete</td></tr><tr><td>Moat</td><td>not scored</td><td>gross margin 72.7, 75.0, 71.1 and 74.7 percent across four periods is the pricing-power evidence; the mechanism is in Item 1 of the Form 10-K, which the registry does not carry</td></tr></tbody></table>
+<p>Three of six dimensions are scored, so the scorecard is unrun and yields no rating; a missing rating is a company-layer <code>gap</code>, never a rating of D. The earnings-quality aggregate read is <code>Quality failure</code>: 8 breaches on the latest-period basis, 10 counting the fiscal-year-only hits, 9 screens Unavailable and 13 passes, out of 32 screens. Weighting: each breach is counted once on the latest period; the cash-conversion-trend screen is defined on three consecutive annual declines and carries the persistence; the fiscal-year-only hits are listed but not counted.</p>
+<h2>Earnings-Quality Screens</h2>
+<table class="dense keep"><thead><tr><th>Family</th><th>Screen</th><th>Status</th><th>Threshold</th><th>Latest period</th><th>Fiscal years</th><th>Disclosure that would resolve it</th><th>Note</th></tr></thead><tbody><tr><td>Cash conversion</td><td>Cash conversion trend</td><td>Breach</td><td>declining three years running</td><td>PTTM 0.89 → TTM 0.70</td><td>0.93 → 1.29 → 0.94 → 0.88 → 0.86</td><td>the notes on working capital and customer payment terms, and the MD&amp;A discussion of cash flow</td><td>3 consecutive annual declines; the screen is defined on the annual series, the TTM basis has two periods only</td></tr><tr><td>Cash conversion</td><td>Accrual ratio, balance sheet</td><td>Breach</td><td>above 10 percent</td><td>Q2 FY2027 87.9% (NOA 102,326 vs 39,855)</td><td>FY2026 81.9%; FY2023 12.5% FY2024 10.6% FY2025 60.1%</td><td>the notes on receivables, inventory and the equity securities carried at fair value</td><td>current equity securities derived by the current-assets identity at: FY2022 0, FY2023 0, FY2024 0, FY2025 0, Q2FY2025 0, Q2FY2026 0</td></tr><tr><td>Cash conversion</td><td>Accrual ratio, cash flow</td><td>Breach</td><td>above 5 percent, or worst quintile of peers</td><td>TTM 57.9% vs prior TTM 29.6%</td><td>FY2023 −20.3% FY2024 22.9% FY2025 32.9% FY2026 43.7%</td><td>the investing cash flow detail and the notes on purchases of investments</td><td>peer quintile unavailable</td></tr><tr><td>Working capital</td><td>DSO</td><td>Breach</td><td>rising more than 15 percent YoY</td><td>76.0 days, 23.7% YoY (prior 61.4 days)</td><td>FY2026 65.0 days, 0.8% YoY</td><td>the notes on receivables, customer concentration and payment terms</td><td>—</td></tr><tr><td>Working capital</td><td>DIO</td><td>Breach</td><td>rising more than 15 percent YoY</td><td>150.2 days, 37.0% YoY (prior 109.6 days)</td><td>FY2026 125.0 days, 10.9% YoY</td><td>the notes on inventory and purchase commitments</td><td>—</td></tr><tr><td>Working capital</td><td>Cash conversion cycle</td><td>Breach (fiscal year only)</td><td>lengthening while revenue growth slows</td><td>154.5 days, +50 days YoY; revenue growth 83.4% vs 71.6%</td><td>FY2026 132.7 days, +26 days; revenue growth 65.5% vs 114.2%</td><td>the notes on working capital and the MD&amp;A discussion of revenue growth</td><td>—</td></tr><tr><td>Working capital</td><td>Receivables versus revenue growth</td><td>Breach</td><td>above 10 percentage points</td><td>126.8% vs revenue 83.4% = +43.4pp</td><td>FY2026 66.8% vs 65.5% = +1.3pp</td><td>the notes on receivables and the customer concentration disclosure</td><td>—</td></tr><tr><td>Working capital</td><td>Inventory versus revenue growth</td><td>Breach</td><td>above 10 percentage points</td><td>111.0% vs revenue 83.4% = +27.7pp</td><td>FY2026 112.3% vs 65.5% = +46.9pp</td><td>the notes on inventory and purchase commitments</td><td>—</td></tr><tr><td>Margin</td><td>Amortization of intangibles</td><td>Breach (fiscal year only)</td><td>falling while the intangible balance rises</td><td>TTM 23.8% on 2,998 (FY2026 balance 3,306)</td><td>FY2026 14.8% on 3,306 vs FY2025 73.5% on 807</td><td>the notes on goodwill and intangibles, with the acquired asset lives</td><td>the FY2026 fall coincides with the acquisition that added the intangibles</td></tr><tr><td>Balance sheet</td><td>Asset turnover</td><td>Breach</td><td>declining while capex rises</td><td>TTM 1.31 vs prior TTM 1.46; capex 46.7% YoY</td><td>FY2026 1.36 vs FY2025 1.47; capex 86.7% YoY</td><td>the notes on property and equipment and the MD&amp;A discussion of capital expenditure</td><td>—</td></tr></tbody></table>
+<p>The other screens: 13 pass and 9 are Unavailable: 8 need notes or MD&amp;A disclosures: Allowance ratio, Capitalization rate, Depreciation adequacy, Gross margin without explanation, Adjusted versus reported gap, Impairment absence, Off-balance-sheet obligations, Related-party share; the ninth, ROIC versus WACC, needs a discount rate. The cash-conversion series is 0.93, 1.29, 0.94, 0.88 and 0.86 across the five fiscal years, and 0.89 then 0.70 on the prior and current trailing twelve months. Free cash flow to net income is 0.66 on the trailing twelve months. Return on invested capital is 162.1 percent on the trailing twelve months and 137.5 percent in fiscal 2026: a level only, because there is no WACC to compare it with.</p>
+<h2>Capital Allocation</h2>
+<table class="compact keep"><thead><tr><th>Sources, fiscal years 2022-2026</th><th>USD mn</th><th>Uses, fiscal years 2022-2026</th><th class="num">USD mn</th></tr></thead><tbody><tr><td>Operating cash flow</td><td class="num">209,646</td><td>Maintenance capital expenditure (depreciation)</td><td class="num">6,049</td></tr><tr><td>Net new debt</td><td class="num">1,477</td><td>Growth capital expenditure</td><td class="num">7,107</td></tr><tr><td>Stock plans</td><td class="num">2,173</td><td>Acquisitions</td><td class="num">15,937</td></tr><tr><td></td><td></td><td>Share repurchases</td><td class="num">93,364</td></tr><tr><td></td><td></td><td>Dividends</td><td class="num">3,000</td></tr><tr><td></td><td></td><td>Tax withholding on share-based awards</td><td class="num">21,040</td></tr><tr><td></td><td></td><td>Net investments</td><td class="num">56,577</td></tr><tr><td></td><td></td><td>Increase in cash</td><td class="num">9,758</td></tr><tr><td></td><td></td><td>Financing residual</td><td class="num">464</td></tr><tr><td>Total sources</td><td class="num">213,296</td><td>Total uses</td><td class="num">213,296</td></tr></tbody></table>
+<p>Reinvestment rate 10.3 percent; shareholder return rate 49.0 percent; external funding dependence 1.7 percent. ROIIC over five years is 454.3 percent including goodwill and 435.9 percent excluding goodwill and intangibles; over three years 469.4 and 468.0 percent. Net dilution is −0.83 percent a year. Repurchases are 4.82 times share-based compensation over five years and 7.64 times on the trailing twelve months. Goodwill and intangibles are 30.0 percent of invested capital at the fiscal 2026 end and 23.6 percent at the latest balance sheet date; the impairment rate is 0.0 percent. The financing residual carried as a use is 464 USD million: 19 of it is tagged as other financing activities and 445 has no tagged line in the filings. The aggregate read is withheld: the return screens compare ROIIC with a WACC that cannot be built, and the seven promise screens need guidance, proxy and insider records that are not in the registry, so the breach count is incomplete.</p>
+<h2>Four-Test Valuation Read</h2>
+<table class="compact keep"><thead><tr><th>Test</th><th>Status</th><th>Verdict</th><th>Reason</th></tr></thead><tbody><tr><td>T1 own history</td><td>Missing</td><td>not run</td><td>The only dated price series is illustrative, so there is no Tier 2 unadjusted close to build a point-in-time PE band. The exhibit&#x27;s lower edge is also pinned for 431 of 750 observations and its band width sits at the 2.98th percentile of its own history, so it would not support a read even if the prices were real.</td></tr><tr><td>T2 rate-adjusted earnings yield</td><td>Missing</td><td>not run</td><td>The real 10-year yield is available (2.34 percent on 2026-08-27), but the earnings yield needs a real price and the denominator is Unverified, so no level and no distribution are computed.</td></tr><tr><td>T3 implied requirement</td><td>Missing</td><td>not run</td><td>The WACC cannot be built: no equity risk premium family, no bottom-up beta and no market-value weights. The normalized base is not accepted either, so a reverse DCF would run on reported earnings.</td></tr><tr><td>T4 cross-section</td><td>Missing</td><td>not run</td><td>The 8-name peer set is on 6 distinct fiscal year-end dates, there is no market median, and no peer multiple can be computed without prices.</td></tr></tbody></table>
+<p>Aggregate read <code>not solvable</code>; valuation evidence <code>gap</code>. With no full test, the level wording is <code>neither</code>: neither the word cheap nor the word expensive is used. The valuation layer is a gap.</p>
+<h2>Discount Rate</h2>
+<p>The WACC cannot be built: the equity risk premium family, a bottom-up beta and market-value weights are Unavailable. A guessed rate would make T3 not solvable, so T3 is Missing and the implied requirement is not computed.</p>
+<h2>Reported To Normalized Bridge</h2>
+<table class="compact keep"><thead><tr><th>Step</th><th class="num">USD mn</th></tr></thead><tbody><tr><td>Reported trailing-twelve-month net income</td><td class="num">192,880</td></tr><tr><td>Less investment gains after tax</td><td class="num">25,650</td></tr><tr><td>Less interest income after tax</td><td class="num">1,871</td></tr><tr><td>Core net income candidate</td><td class="num">165,359</td></tr></tbody></table>
+<p>Reported trailing-twelve-month net income 192,880. Removing investment gains of 30,552 and interest income of 2,229 at the 16.0 percent effective tax rate gives a core candidate of 165,359. The candidate is not accepted as a normalized base: the three tests for an adjustment are not assessed, because the notes that would show whether the gains recur at a similar scale are not in the registry, and the cycle position is unknown with no mid-cycle estimate. No normalized multiple is computed because there is no real price. The denominator grade is <code>Unverified</code> and the cycle position is unknown.</p>
+<h2>Valuation Band (Illustrative)</h2>
+<figure data-folio-diagram-slot="chain-band" data-folio-kind="line-chart" data-folio-profile="embed" data-folio-theme="folio" data-folio-variant="plain" data-folio-fixture-sha256="1ac69336474bf2113b4af23eabf1569ead088bfb6e6b6ae7ad92d361792cb7e7" data-folio-artifact-sha256="9127dc8ec08d26f97900bdc68b4896d743d61784991308f0e87b66f4b7c85f15" role="group" aria-labelledby="folio-caption-chain-band" aria-describedby="folio-data-chain-band">
+<div class="folio-diagram-artifact" style="--folio-host-max-width:166mm;--folio-host-max-height:140.25mm;--folio-host-fit-width:166.0mm">
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" style="display:block;width:100%;height:auto" viewBox="0 0 960 440" role="img" aria-labelledby="host-chain-band-1ac6933647--drawing-title host-chain-band-1ac6933647--drawing-description" lang="en-US" data-folio-namespace="host-chain-band-1ac6933647" data-folio-variant="plain"><title id="host-chain-band-1ac6933647--drawing-title" data-folio-id="drawing-title">PE(TTM) against its rolling band</title><desc id="host-chain-band-1ac6933647--drawing-description" data-folio-id="drawing-description">PE(TTM) against its rolling band. PE(TTM): 2023-10-02 107.6, 2024-01-05 57.3, 2024-04-12 36.0, 2024-07-17 36.8, 2024-10-21 35.8, 2025-01-24 43.0, 2025-05-02 41.3, 2025-08-07 48.1, 2025-11-11 61.0, 2026-02-13 75.1, 2026-05-22 45.9, 2026-08-27 43.6; Lower band P20: 2023-10-02 78.9, 2024-01-05 77.3, 2024-04-12 71.8, 2024-07-17 60.0, 2024-10-21 37.3, 2025-01-24 36.0, 2025-05-02 36.0, 2025-08-07 36.0, 2025-11-11 36.0, 2026-02-13 36.0, 2026-05-22 36.0, 2026-08-27 36.0; Upper band P80: 2023-10-02 178.1, 2024-01-05 175.7, 2024-04-12 170.2, 2024-07-17 145.4, 2024-10-21 140.9, 2025-01-24 140.9, 2025-05-02 140.9, 2025-08-07 140.9, 2025-11-11 138.7, 2026-02-13 105.1, 2026-05-22 64.4, 2026-08-27 59.6. Source: Illustrative seeded price path; PE(TTM) and the rolling 20th and 80th percentiles of the 750 observations ending at each date</desc><rect data-folio-role="canvas" x="0" y="0" width="960" height="440" fill="#F6F0EA" /><text x="480" y="40" fill="#191514" font-size="24" font-family='"Source Serif 4", Charter, Georgia, serif' text-anchor="middle">PE(TTM) against its rolling band</text><line id="host-chain-band-1ac6933647--grid:0" data-folio-id="grid:0" x1="100" y1="320" x2="820" y2="320" fill="none" stroke="#E6DACD" stroke-width="0.8" /><text x="88" y="324" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="end">0.0x</text><line id="host-chain-band-1ac6933647--grid:1" data-folio-id="grid:1" x1="100" y1="260" x2="820" y2="260" fill="none" stroke="#E6DACD" stroke-width="0.8" /><text x="88" y="264" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="end">50.0x</text><line id="host-chain-band-1ac6933647--grid:2" data-folio-id="grid:2" x1="100" y1="200" x2="820" y2="200" fill="none" stroke="#E6DACD" stroke-width="0.8" /><text x="88" y="204" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="end">100.0x</text><line id="host-chain-band-1ac6933647--grid:3" data-folio-id="grid:3" x1="100" y1="140" x2="820" y2="140" fill="none" stroke="#E6DACD" stroke-width="0.8" /><text x="88" y="144" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="end">150.0x</text><line id="host-chain-band-1ac6933647--grid:4" data-folio-id="grid:4" x1="100" y1="80" x2="820" y2="80" fill="none" stroke="#E6DACD" stroke-width="0.8" /><text x="88" y="84" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="end">200.0x</text><line id="host-chain-band-1ac6933647--axis:y" data-folio-id="axis:y" x1="100" y1="80" x2="100" y2="320" fill="none" stroke="#5A4A43" stroke-width="1" /><line id="host-chain-band-1ac6933647--axis:x" data-folio-id="axis:x" x1="100" y1="320" x2="820" y2="320" fill="none" stroke="#5A4A43" stroke-width="1" /><text x="100" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2023-10-02</text><text x="164" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2024-01-05</text><text x="232" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2024-04-12</text><text x="296" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2024-07-17</text><text x="360" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2024-10-21</text><text x="428" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2025-01-24</text><text x="492" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2025-05-02</text><text x="560" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2025-08-07</text><text x="624" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2025-11-11</text><text x="688" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2026-02-13</text><text x="756" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2026-05-22</text><text x="820" y="344" fill="#5A4A43" font-size="8" font-family="'JetBrains Mono', monospace" text-anchor="middle">2026-08-27</text><circle id="host-chain-band-1ac6933647--point:pe:61ab5a0418" data-folio-id="point:pe:61ab5a0418" role="listitem" data-reading-order="0" cx="100" cy="192" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:be918546c4" data-folio-id="point:pe:be918546c4" role="listitem" data-reading-order="1" cx="164" cy="252" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:cdd40a6b88" data-folio-id="point:pe:cdd40a6b88" role="listitem" data-reading-order="2" cx="232" cy="276" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:c213cfc0bc" data-folio-id="point:pe:c213cfc0bc" role="listitem" data-reading-order="3" cx="296" cy="276" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:8a155a1f95" data-folio-id="point:pe:8a155a1f95" role="listitem" data-reading-order="4" cx="360" cy="276" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:3fcac24925" data-folio-id="point:pe:3fcac24925" role="listitem" data-reading-order="5" cx="428" cy="268" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:991201f224" data-folio-id="point:pe:991201f224" role="listitem" data-reading-order="6" cx="492" cy="272" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:5ee0b1f3d4" data-folio-id="point:pe:5ee0b1f3d4" role="listitem" data-reading-order="7" cx="560" cy="264" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:6ba49dda85" data-folio-id="point:pe:6ba49dda85" role="listitem" data-reading-order="8" cx="624" cy="248" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:01d3e2483b" data-folio-id="point:pe:01d3e2483b" role="listitem" data-reading-order="9" cx="688" cy="228" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:389a6ce1c4" data-folio-id="point:pe:389a6ce1c4" role="listitem" data-reading-order="10" cx="756" cy="264" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:pe:cde101dfb8" data-folio-id="point:pe:cde101dfb8" role="listitem" data-reading-order="11" cx="820" cy="268" r="4" fill="#F6F0EA" stroke="#B83D2E" stroke-width="1.4" /><polyline id="host-chain-band-1ac6933647--line:pe:0" data-folio-id="line:pe:0" points="100,192 164,252 232,276 296,276 360,276 428,268 492,272 560,264 624,248 688,228 756,264 820,268" fill="none" stroke="#B83D2E" stroke-width="1.6" /><text x="844" y="112" fill="#B83D2E" font-size="9" font-family='"Source Serif 4", Charter, Georgia, serif'>PE(TTM)</text><circle id="host-chain-band-1ac6933647--point:lower:61ab5a0418" data-folio-id="point:lower:61ab5a0418" role="listitem" data-reading-order="12" cx="100" cy="224" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:be918546c4" data-folio-id="point:lower:be918546c4" role="listitem" data-reading-order="13" cx="164" cy="228" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:cdd40a6b88" data-folio-id="point:lower:cdd40a6b88" role="listitem" data-reading-order="14" cx="232" cy="232" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:c213cfc0bc" data-folio-id="point:lower:c213cfc0bc" role="listitem" data-reading-order="15" cx="296" cy="248" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:8a155a1f95" data-folio-id="point:lower:8a155a1f95" role="listitem" data-reading-order="16" cx="360" cy="276" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:3fcac24925" data-folio-id="point:lower:3fcac24925" role="listitem" data-reading-order="17" cx="428" cy="276" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:991201f224" data-folio-id="point:lower:991201f224" role="listitem" data-reading-order="18" cx="492" cy="276" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:5ee0b1f3d4" data-folio-id="point:lower:5ee0b1f3d4" role="listitem" data-reading-order="19" cx="560" cy="276" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:6ba49dda85" data-folio-id="point:lower:6ba49dda85" role="listitem" data-reading-order="20" cx="624" cy="276" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:01d3e2483b" data-folio-id="point:lower:01d3e2483b" role="listitem" data-reading-order="21" cx="688" cy="276" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:389a6ce1c4" data-folio-id="point:lower:389a6ce1c4" role="listitem" data-reading-order="22" cx="756" cy="276" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:lower:cde101dfb8" data-folio-id="point:lower:cde101dfb8" role="listitem" data-reading-order="23" cx="820" cy="276" r="4" fill="#F6F0EA" stroke="#74665F" stroke-width="1.4" /><polyline id="host-chain-band-1ac6933647--line:lower:0" data-folio-id="line:lower:0" points="100,224 164,228 232,232 296,248 360,276 428,276 492,276 560,276 624,276 688,276 756,276 820,276" fill="none" stroke="#74665F" stroke-width="1.6" stroke-dasharray="4 3" /><text x="844" y="136" fill="#5A4A43" font-size="9" font-family='"Source Serif 4", Charter, Georgia, serif'>Lower band P20</text><circle id="host-chain-band-1ac6933647--point:upper:61ab5a0418" data-folio-id="point:upper:61ab5a0418" role="listitem" data-reading-order="24" cx="100" cy="108" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:be918546c4" data-folio-id="point:upper:be918546c4" role="listitem" data-reading-order="25" cx="164" cy="108" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:cdd40a6b88" data-folio-id="point:upper:cdd40a6b88" role="listitem" data-reading-order="26" cx="232" cy="116" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:c213cfc0bc" data-folio-id="point:upper:c213cfc0bc" role="listitem" data-reading-order="27" cx="296" cy="144" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:8a155a1f95" data-folio-id="point:upper:8a155a1f95" role="listitem" data-reading-order="28" cx="360" cy="152" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:3fcac24925" data-folio-id="point:upper:3fcac24925" role="listitem" data-reading-order="29" cx="428" cy="152" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:991201f224" data-folio-id="point:upper:991201f224" role="listitem" data-reading-order="30" cx="492" cy="152" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:5ee0b1f3d4" data-folio-id="point:upper:5ee0b1f3d4" role="listitem" data-reading-order="31" cx="560" cy="152" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:6ba49dda85" data-folio-id="point:upper:6ba49dda85" role="listitem" data-reading-order="32" cx="624" cy="152" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:01d3e2483b" data-folio-id="point:upper:01d3e2483b" role="listitem" data-reading-order="33" cx="688" cy="192" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:389a6ce1c4" data-folio-id="point:upper:389a6ce1c4" role="listitem" data-reading-order="34" cx="756" cy="244" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><circle id="host-chain-band-1ac6933647--point:upper:cde101dfb8" data-folio-id="point:upper:cde101dfb8" role="listitem" data-reading-order="35" cx="820" cy="248" r="4" fill="#F6F0EA" stroke="#8B8078" stroke-width="1.4" /><polyline id="host-chain-band-1ac6933647--line:upper:0" data-folio-id="line:upper:0" points="100,108 164,108 232,116 296,144 360,152 428,152 492,152 560,152 624,152 688,192 756,244 820,248" fill="none" stroke="#8B8078" stroke-width="1.6" stroke-dasharray="6 4" /><text x="844" y="160" fill="#5A4A43" font-size="9" font-family='"Source Serif 4", Charter, Georgia, serif'>Upper band P80</text></svg>
+</div>
+<figcaption id="folio-caption-chain-band">Point-in-time reconstruction on an illustrative path: 750 sessions from 2023-10-02 to 2026-08-27, of which 745 are effective at the latest date. The solid line is the trailing-twelve-month PE on a seeded random-walk price path, not a price record; the dashed lines are the 20th and 80th percentiles of the 750 observations ending at each date, so every point is scored against the band it actually faced. On 2026-08-27 the multiple is 43.55 times against a 36.01 lower edge, a 45.17 middle and a 59.63 upper edge: the 44th percentile of the window. The exhibit is descriptive: it supports no conclusion, no level and no probability of reversion.</figcaption>
+<div class="folio-data-fallback" id="folio-data-chain-band">
+<p class="folio-data-summary">12 categories across 3 series.</p>
+<table class="folio-table compact" data-folio-data-table="true"><thead><tr>
+<th scope="col">Category</th>
+<th scope="col">PE(TTM)</th>
+<th scope="col">Lower band P20</th>
+<th scope="col">Upper band P80</th>
+</tr></thead><tbody>
+<tr>
+<td>2023-10-02</td>
+<td>107.6</td>
+<td>78.9</td>
+<td>178.1</td>
+</tr>
+<tr>
+<td>2024-01-05</td>
+<td>57.3</td>
+<td>77.3</td>
+<td>175.7</td>
+</tr>
+<tr>
+<td>2024-04-12</td>
+<td>36</td>
+<td>71.8</td>
+<td>170.2</td>
+</tr>
+<tr>
+<td>2024-07-17</td>
+<td>36.8</td>
+<td>60</td>
+<td>145.4</td>
+</tr>
+<tr>
+<td>2024-10-21</td>
+<td>35.8</td>
+<td>37.3</td>
+<td>140.9</td>
+</tr>
+<tr>
+<td>2025-01-24</td>
+<td>43</td>
+<td>36</td>
+<td>140.9</td>
+</tr>
+<tr>
+<td>2025-05-02</td>
+<td>41.3</td>
+<td>36</td>
+<td>140.9</td>
+</tr>
+<tr>
+<td>2025-08-07</td>
+<td>48.1</td>
+<td>36</td>
+<td>140.9</td>
+</tr>
+<tr>
+<td>2025-11-11</td>
+<td>61</td>
+<td>36</td>
+<td>138.7</td>
+</tr>
+<tr>
+<td>2026-02-13</td>
+<td>75.1</td>
+<td>36</td>
+<td>105.1</td>
+</tr>
+<tr>
+<td>2026-05-22</td>
+<td>45.9</td>
+<td>36</td>
+<td>64.4</td>
+</tr>
+<tr>
+<td>2026-08-27</td>
+<td>43.6</td>
+<td>36</td>
+<td>59.6</td>
+</tr>
+</tbody></table></div>
+<script type="application/json" class="folio-diagram-manifest">{&quot;advisory&quot;:null,&quot;artifact&quot;:&quot;assets/folio/line-chart-chain-band-1ac6933647-9127dc8ec08d.svg&quot;,&quot;artifact_sha256&quot;:&quot;9127dc8ec08d26f97900bdc68b4896d743d61784991308f0e87b66f4b7c85f15&quot;,&quot;canvas&quot;:&quot;figure&quot;,&quot;caption&quot;:&quot;Point-in-time reconstruction on an illustrative path: 750 sessions from 2023-10-02 to 2026-08-27, of which 745 are effective at the latest date. The solid line is the trailing-twelve-month PE on a seeded random-walk price path, not a price record; the dashed lines are the 20th and 80th percentiles of the 750 observations ending at each date, so every point is scored against the band it actually faced. On 2026-08-27 the multiple is 43.55 times against a 36.01 lower edge, a 45.17 middle and a 59.63 upper edge: the 44th percentile of the window. The exhibit is descriptive: it supports no conclusion, no level and no probability of reversion.&quot;,&quot;data&quot;:{&quot;headers&quot;:[&quot;Category&quot;,&quot;PE(TTM)&quot;,&quot;Lower band P20&quot;,&quot;Upper band P80&quot;],&quot;rows&quot;:[[&quot;2023-10-02&quot;,&quot;107.6&quot;,&quot;78.9&quot;,&quot;178.1&quot;],[&quot;2024-01-05&quot;,&quot;57.3&quot;,&quot;77.3&quot;,&quot;175.7&quot;],[&quot;2024-04-12&quot;,&quot;36&quot;,&quot;71.8&quot;,&quot;170.2&quot;],[&quot;2024-07-17&quot;,&quot;36.8&quot;,&quot;60&quot;,&quot;145.4&quot;],[&quot;2024-10-21&quot;,&quot;35.8&quot;,&quot;37.3&quot;,&quot;140.9&quot;],[&quot;2025-01-24&quot;,&quot;43&quot;,&quot;36&quot;,&quot;140.9&quot;],[&quot;2025-05-02&quot;,&quot;41.3&quot;,&quot;36&quot;,&quot;140.9&quot;],[&quot;2025-08-07&quot;,&quot;48.1&quot;,&quot;36&quot;,&quot;140.9&quot;],[&quot;2025-11-11&quot;,&quot;61&quot;,&quot;36&quot;,&quot;138.7&quot;],[&quot;2026-02-13&quot;,&quot;75.1&quot;,&quot;36&quot;,&quot;105.1&quot;],[&quot;2026-05-22&quot;,&quot;45.9&quot;,&quot;36&quot;,&quot;64.4&quot;],[&quot;2026-08-27&quot;,&quot;43.6&quot;,&quot;36&quot;,&quot;59.6&quot;]],&quot;summary&quot;:&quot;12 categories across 3 series.&quot;},&quot;description&quot;:&quot;PE(TTM) against its rolling band. PE(TTM): 2023-10-02 107.6, 2024-01-05 57.3, 2024-04-12 36.0, 2024-07-17 36.8, 2024-10-21 35.8, 2025-01-24 43.0, 2025-05-02 41.3, 2025-08-07 48.1, 2025-11-11 61.0, 2026-02-13 75.1, 2026-05-22 45.9, 2026-08-27 43.6; Lower band P20: 2023-10-02 78.9, 2024-01-05 77.3, 2024-04-12 71.8, 2024-07-17 60.0, 2024-10-21 37.3, 2025-01-24 36.0, 2025-05-02 36.0, 2025-08-07 36.0, 2025-11-11 36.0, 2026-02-13 36.0, 2026-05-22 36.0, 2026-08-27 36.0; Upper band P80: 2023-10-02 178.1, 2024-01-05 175.7, 2024-04-12 170.2, 2024-07-17 145.4, 2024-10-21 140.9, 2025-01-24 140.9, 2025-05-02 140.9, 2025-08-07 140.9, 2025-11-11 138.7, 2026-02-13 105.1, 2026-05-22 64.4, 2026-08-27 59.6. Source: Illustrative seeded price path; PE(TTM) and the rolling 20th and 80th percentiles of the 750 observations ending at each date&quot;,&quot;fixture&quot;:&quot;../reports/chain-nvda-band-folio.json&quot;,&quot;fixture_sha256&quot;:&quot;1ac69336474bf2113b4af23eabf1569ead088bfb6e6b6ae7ad92d361792cb7e7&quot;,&quot;host_contract&quot;:&quot;a4-portrait&quot;,&quot;kind&quot;:&quot;line-chart&quot;,&quot;language&quot;:&quot;en-US&quot;,&quot;placement&quot;:{&quot;fit&quot;:{&quot;font_unit&quot;:&quot;pt&quot;,&quot;height&quot;:76.083333,&quot;min_font_size&quot;:3.921,&quot;retained_scale&quot;:1.0,&quot;warnings&quot;:[&quot;smallest text is 3.9pt; preferred &gt;= 6pt; review at final size&quot;],&quot;width&quot;:166.0},&quot;max_artifact&quot;:[166,140.25],&quot;safe_area&quot;:[22,20,166,255],&quot;source_min_font&quot;:8.0,&quot;unit&quot;:&quot;mm&quot;},&quot;profile&quot;:&quot;embed&quot;,&quot;registry_key&quot;:&quot;line-chart@3&quot;,&quot;schema_version&quot;:&quot;1.1&quot;,&quot;slot&quot;:&quot;chain-band&quot;,&quot;source_dimensions&quot;:[960,440],&quot;theme&quot;:&quot;folio&quot;,&quot;variant&quot;:&quot;plain&quot;}</script>
+</figure>
+<table class="compact keep"><thead><tr><th>Diagnostic</th><th>Value</th></tr></thead><tbody><tr><td>Latest multiple</td><td class="num">43.55 times</td></tr><tr><td>Band: lower / middle / upper</td><td>36.01 / 45.17 / 59.63 times</td></tr><tr><td>Position in the window</td><td>44th percentile</td></tr><tr><td>Effective sample</td><td>745 of 750 observations</td></tr><tr><td>Pinned segment</td><td>lower edge at 36.01 times for 431 observations, 2024-12-26 to 2026-08-27</td></tr><tr><td>Band width</td><td>23.62 times, 3rd percentile of the window&#x27;s own widths</td></tr><tr><td>Rolling median one year earlier</td><td>49.06 times on 2025-09-04</td></tr><tr><td>Rolling median two years earlier</td><td>87.08 times on 2024-09-12</td></tr><tr><td>Price on the post-split basis</td><td>22.00 to 348.58; range 21.28 to 354.01; largest drawdown 24.4 percent</td></tr><tr><td>Multiple range</td><td>23.51 to 215.82 times; first observation 77.69 times</td></tr><tr><td>Path parameters</td><td>seeded geometric random walk; linear congruential seed 19; start 22.00 on the post-split basis; drift 0.68; volatility 0.35; 1,255 sessions on the Cboe trading calendar; share-count basis switch 2024-08-28</td></tr></tbody></table>
+<table class="compact keep"><thead><tr><th>Window decomposition</th><th>Change (%)</th><th class="num">Log change</th></tr></thead><tbody><tr><td>Price</td><td class="num">+675.02</td><td class="num">2.0477</td></tr><tr><td>Trailing-twelve-month EPS</td><td class="num">+1,814.59</td><td class="num">2.9521</td></tr><tr><td>PE</td><td class="num">−59.52</td><td class="num">−0.9044</td></tr><tr><td>Residual</td><td>—</td><td class="num">0.0000</td></tr></tbody></table>
+<p>The decomposition runs from 2023-10-02 (price 44.98, EPS 0.4180, PE 107.60) to 2026-08-27 (price 348.58, EPS 8.0033, PE 43.55) on the post-split basis. The move is earnings-led. The whole exhibit carries treatment Exclude: it is shown to exercise the band method, and it supports no conclusion, no level and no probability of reversion.</p>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">05 · Catalyst</div>
+<h1>Catalyst</h1>
+<p class="lead">The catalyst layer is partial with read <code>watchlist only</code> and conviction low. The next quarterly report is expected on or about 2026-11-18 for the quarter ending 2026-10-25; the date is a cadence estimate and the company had not confirmed it on the as-of date. Expectation gap, market pricing and crowding are Unavailable, so no variant-perception claim, no implied-move arithmetic and no scenario tree with dated price paths are produced.</p>
+</div>
+<h2>Catalyst Scorecard</h2>
+<table class="compact keep"><thead><tr><th>Dimension</th><th>Score</th><th>Basis</th></tr></thead><tbody><tr><td>Timing certainty</td><td class="num">1</td><td>the next report is expected on or about 2026-11-18 and is not confirmed</td></tr><tr><td>Financial impact</td><td class="num">3</td><td>a quarterly report carries core revenue, margin, cash flow and the balance sheet</td></tr><tr><td>Expectation gap</td><td>Unavailable</td><td>expectation gap unknown; no variant-perception claim</td></tr><tr><td>Market pricing</td><td>Unavailable</td><td>market pricing and crowding unmeasured</td></tr><tr><td>Crowding</td><td>Unavailable</td><td>market pricing and crowding unmeasured</td></tr></tbody></table>
+<p>Partial total 4 points from 2 scored dimensions; 3 dimensions are Unavailable. The band for that total is <code>watchlist only</code>, and any Unavailable dimension caps the tier at <code>watchlist only</code>. A watchlist-only catalyst cannot support an action stance, so the bound is <code>stance!=add-candidate</code>.</p>
+<h2>Event Calendar</h2>
+<table class="compact keep"><thead><tr><th>Date</th><th>Form and items</th><th>Event</th><th>Status</th><th>Terms</th></tr></thead><tbody><tr><td class="num">2026-08-26</td><td>Form 8-K, Items 2.02 and 9.01, and Form 10-Q</td><td>Second-quarter results and the quarterly report for the quarter ended 2026-07-26</td><td>confirmed</td><td>filed</td></tr><tr><td class="num">2026-08-17</td><td>Form 8-K, Items 1.01, 2.03 and 7.01</td><td>A material definitive agreement and a direct financial obligation</td><td>confirmed</td><td>terms not read</td></tr><tr><td class="num">2026-06-18</td><td>Form 8-K, Items 8.01 and 9.01, with a Form 424B5 filed 2026-06-17</td><td>Debt offering documents</td><td>confirmed</td><td>terms not read</td></tr><tr><td class="num">2026-05-20</td><td>Form 8-K, Items 2.02 and 9.01, and Form 10-Q</td><td>First-quarter results and the quarterly report for the quarter ended 2026-04-26</td><td>confirmed</td><td>filed</td></tr><tr><td>on or about 2026-11-18</td><td>Form 10-Q for the quarter ending 2026-10-25</td><td>The next quarterly report</td><td>expected</td><td>cadence estimate; not confirmed by the company</td></tr></tbody></table>
+<p>The filing index carries 20 periodic filings in the five years to 2026-08-27 and 3 prior third-quarter Forms 10-Q. The post-event data point defined in advance is the trailing-twelve-month operating cash flow to net income in the next Form 10-Q, together with the earnings-quality breach count.</p>
+<h2>Base Rates</h2>
+<table class="dense keep"><thead><tr><th>Claim</th><th>Reference class</th><th>Window</th><th>Observed rate</th><th>Sample</th><th>Regime note</th><th>Source</th><th>Adjusted estimate</th></tr></thead><tbody><tr><td>Trailing-twelve-month operating cash flow covers less than half of trailing-twelve-month net income at the next Form 10-Q</td><td>The company&#x27;s own trailing-twelve-month operating cash flow to net income at each of the last quarter ends</td><td>2023-10-29 to 2026-07-26</td><td>0 of 12</td><td>12 quarter ends (an anecdote: fewer than roughly twenty cases)</td><td>the window is the data-centre ramp; the series falls from 1.00 to 0.70, its lowest reading</td><td>S1, S2, S3, S4</td><td>none; directional language only</td></tr><tr><td>A Form 8-K Item 4.02 or a Form 12b-25 is filed for the next quarter</td><td>The company&#x27;s own periodic filings</td><td>2021-08-28 to 2026-08-27</td><td>0 such events in 20 periodic filings</td><td class="num">20 filings</td><td>a zero count in the company&#x27;s own record is not a rate for accounting-quality events</td><td>S5</td><td>none</td></tr><tr><td>The illustrative band&#x27;s position reverts to its middle</td><td>none</td><td>—</td><td>—</td><td>—</td><td>the method forbids a probability of reversion, and the path is illustrative</td><td>none</td><td>none</td></tr></tbody></table>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">06 · Portfolio</div>
+<h1>Portfolio</h1>
+<p class="lead">The portfolio layer is a gap with read <code>balanced</code> on an assumed book: a hypothetical 10-name equal-weight book in which the subject is one name at 10.0 percent. The aggregates are illustrative and describe no real portfolio. Provenance is <code>assumed</code>, so CC-21 bounds conviction at <code>low</code>.</p>
+</div>
+<table class="compact keep"><thead><tr><th>Measure</th><th class="num">Value (%)</th><th class="num">Threshold (%)</th><th>Breached</th></tr></thead><tbody><tr><td>Top-three combined weight</td><td class="num">30.0</td><td class="num">50.0</td><td>no</td></tr><tr><td>Largest single name</td><td class="num">10.0</td><td class="num">20.0</td><td>no</td></tr><tr><td>Largest correlated cluster share</td><td class="num">20.0</td><td class="num">30.0</td><td>no</td></tr></tbody></table>
+<table class="compact keep"><thead><tr><th>Cluster</th><th class="num">Names</th><th class="num">Share (%)</th><th>Driver</th><th>Evidence</th></tr></thead><tbody><tr><td>semiconductor demand</td><td class="num">2</td><td class="num">20.0</td><td>the same profit pool</td><td>assumed, not measured: no dated return history</td></tr></tbody></table>
+<p>Dated return history is Unavailable, so the quant risk snapshot block is omitted and portfolio evidence is <code>gap</code>. A balanced read adds no bound of its own.</p>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">07 · Trade Plan</div>
+<h1>Trade Plan</h1>
+<p class="lead">The trade plan layer is partial with read <code>conditional setup</code> and conviction low. The upstream stance is not <code>add-candidate</code>, the current price is missing, liquidity is unmeasured, and no time stop can be bound to a verified calendar date. Each of those caps the read at <code>conditional setup</code>.</p>
+</div>
+<h2>Setup Quality</h2>
+<table class="compact keep"><thead><tr><th>Dimension</th><th>Score</th><th>Basis</th></tr></thead><tbody><tr><td>Thesis clarity</td><td class="num">2</td><td>the thesis is clear and falsifiable but rests on screens that are proxies</td></tr><tr><td>Edge / expectation gap</td><td class="num">0</td><td>no consensus record and no real price, so no expectation gap can be identified</td></tr><tr><td>Timing</td><td class="num">2</td><td>the next report is expected on or about 2026-11-18 and is not confirmed</td></tr><tr><td>Asymmetry</td><td class="num">1</td><td>no real price, so the upside and downside paths cannot be bounded</td></tr><tr><td>Regime alignment</td><td class="num">2</td><td>the regime context read is neutral</td></tr><tr><td>Liquidity / execution</td><td>not scored</td><td>average daily volume, spread and free float are Unavailable, so the band is unmeasured</td></tr><tr><td>Invalidation clarity</td><td class="num">2</td><td>evidence triggers are measurable; no price stop exists</td></tr></tbody></table>
+<p>There is no entry trigger, no stop, no position size and no time stop. Risk is expressed in risk units only: no share count, percentage allocation or leverage ratio is set. The review trigger is the evidence trigger in What Would Change The View.</p>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">08 · Research Label</div>
+<h1>Research Label</h1>
+</div>
+<table class="compact keep"><thead><tr><th>Dimension</th><th>Value</th></tr></thead><tbody><tr><td>Stance</td><td><code>hold</code></td></tr><tr><td>Conviction</td><td><code>low</code></td></tr><tr><td>Evidence</td><td><code>gap</code></td></tr><tr><td>Contingency</td><td><code>standing</code></td></tr><tr><td>Short flag</td><td>none</td></tr><tr><td>Horizon</td><td class="num">90 days</td></tr><tr><td>Review due</td><td class="num">2026-11-25</td></tr><tr><td>Binding constraint</td><td><code>RED-FLAG:earnings-quality</code></td></tr></tbody></table>
+<h2>Bounds</h2>
+<table class="compact keep"><thead><tr><th>Rule</th><th>Bound</th><th>From layer</th></tr></thead><tbody><tr><td><code>RED-FLAG:earnings-quality</code></td><td><code>stance&lt;=hold</code></td><td>company</td></tr><tr><td><code>RED-FLAG:earnings-quality</code></td><td><code>evidence=gap</code></td><td>company</td></tr><tr><td><code>CC-15</code></td><td><code>stance&lt;=hold</code></td><td>company</td></tr><tr><td><code>CC-12</code></td><td><code>evidence=gap</code></td><td>valuation</td></tr><tr><td><code>CC-13</code></td><td><code>evidence&lt;=partial</code></td><td>valuation</td></tr><tr><td><code>GAP:catalyst_evidence</code></td><td><code>stance!=add-candidate</code></td><td>catalyst</td></tr><tr><td><code>GAP:return_history</code></td><td><code>evidence=gap</code></td><td>portfolio</td></tr><tr><td><code>CC-21</code></td><td><code>conviction&lt;=low</code></td><td>portfolio</td></tr><tr><td><code>CC-07</code></td><td><code>evidence=gap</code></td><td>label</td></tr><tr><td><code>G2</code></td><td><code>conviction=low</code></td><td>label</td></tr></tbody></table>
+<p>The binding constraint is the earnings-quality red flag, which bounds both the stance and the evidence. It is testable by world-observable triggers, and it is not an average of the layers.</p>
+<h2>Red-Team Record</h2>
+<p>The red-team trigger does not apply: the stance is <code>hold</code>, the contingency is not event-dated and the short flag is not set, so no red-team pass was run. The strongest remaining objection is stated here in its place. First, the breach count is dominated by working-capital growth during a revenue ramp: receivables are up 126.8 percent and inventory 111.0 percent against revenue growth of 83.4 percent. In a ramp that pattern can be benign, and the notes that would settle it are not in the registry. Second, the label describes the evidence, not the company: with a real price series and a discount rate the four tests could run, and the read could differ. The label is therefore <code>hold</code> with conviction <code>low</code> and evidence <code>gap</code>, not a view on the price.</p>
+</section>
+<section class="chapter">
+<div class="chapter-opener">
+<div class="chapter-num">09 · Conclusion And Evidence</div>
+<h1>Conclusion And Evidence</h1>
+<p class="lead">The blocks every lens output carries, in order: red flags, decision impact, the triggers that would change the view, data freshness with the core figure check, the evidence sources, and the disclaimer.</p>
+</div>
+<h2>Red Flags</h2>
+<table class="compact keep"><thead><tr><th>Flag</th><th>Status</th><th>Evidence</th><th>Release condition</th></tr></thead><tbody><tr><td>Earnings quality: Quality failure</td><td>Suspected</td><td>8 breaches on the latest-period basis; treated as a quality failure until disproven</td><td>the notes behind the unavailable screens, then the next Form 10-Q</td></tr><tr><td>Cash conversion is falling</td><td>Suspected</td><td>operating cash flow to net income 0.89 then 0.70 on the prior and current trailing twelve months</td><td>the notes on working capital and customer payment terms, and the MD&amp;A discussion of cash flow</td></tr><tr><td>Balance-sheet accrual</td><td>Suspected</td><td>87.9 percent; invested capital 102,326 against 39,855; current equity securities at the earlier dates are derived by the current-assets identity</td><td>the notes on the equity securities carried at fair value</td></tr><tr><td>Working-capital build</td><td>Suspected</td><td>days sales outstanding 76.0 (+23.7 percent); days inventory outstanding 150.2 (+37.0 percent)</td><td>the notes on receivables, customer concentration, inventory and purchase commitments</td></tr><tr><td>Illustrative price path</td><td>Watch</td><td>the band exhibit carries no real price; treatment Exclude</td><td>a Tier 2 unadjusted daily close</td></tr><tr><td>Unread material filings</td><td>Watch</td><td>the Forms 8-K of 2026-08-17 and 2026-06-18 and the June Form 424B5 are indexed but their text is not in the registry</td><td>the document text</td></tr></tbody></table>
+<h2>Decision Impact</h2>
+<p>The label is <code>hold</code> with conviction <code>low</code> and evidence <code>gap</code>. It is a statement about the evidence filed by 2026-08-27, not a view on the price, and it supports no action stance: the catalyst bound excludes <code>add-candidate</code>, the valuation layer is <code>not solvable</code>, and the portfolio layer is a gap. No short case is constructed, because the feasibility checks were not run. The review on 2026-11-25 re-tests the binding constraint.</p>
+<h2>What Would Change The View</h2>
+<table class="compact keep"><thead><tr><th>Metric</th><th>Threshold</th><th>Window</th><th>Direction</th><th>Tests</th></tr></thead><tbody><tr><td>Trailing-twelve-month operating cash flow to net income</td><td>below 0.5</td><td>the Form 10-Q for the quarter ending 2026-10-25, expected on or about 2026-11-18 and not confirmed</td><td><code>downgrade</code></td><td><code>RED-FLAG:earnings-quality</code></td></tr><tr><td>A primary filing that confirms an accounting-quality problem: a Form 8-K Item 4.02, a Form 12b-25, or a material write-down of receivables or inventory</td><td>any one of the three</td><td>through 2026-11-25</td><td><code>downgrade</code></td><td><code>RED-FLAG:earnings-quality</code></td></tr><tr><td>Earnings-quality breach count on the latest-period basis, with trailing-twelve-month operating cash flow to net income</td><td>four breaches or fewer, and the ratio at or above 0.8</td><td>the Form 10-Q for the quarter ending 2026-10-25</td><td><code>upgrade</code></td><td><code>RED-FLAG:earnings-quality</code></td></tr></tbody></table>
+<p>Every trigger tests the binding constraint <code>RED-FLAG:earnings-quality</code>. The upgrade trigger lifts only the quality ceiling: even then the valuation layer stays <code>not solvable</code> and the portfolio layer stays a gap, so the label would be at most <code>hold</code> with conviction <code>medium</code>.</p>
+<h2>Data Freshness</h2>
+<table class="dense"><thead><tr><th>Data</th><th>Value</th><th>As of</th><th>Retrieved</th><th>Source</th><th>Freshness</th><th>Provenance</th></tr></thead><tbody><tr><td>Cboe VIX close</td><td class="num">14.51</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td>S14</td><td>Fresh</td><td>reported</td></tr><tr><td>10-year real Treasury yield</td><td class="num">2.34</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td>S15</td><td>Fresh</td><td>reported</td></tr><tr><td>10-year nominal Treasury yield</td><td class="num">4.67</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td>S16</td><td>Fresh</td><td>reported</td></tr><tr><td>10-year breakeven</td><td class="num">2.33</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td>S16</td><td>Fresh</td><td>derived</td></tr><tr><td>NVIDIA income statement, trailing twelve months</td><td>revenue 302,970; gross profit 226,241; operating income 197,579; net income 192,880 (USD million)</td><td class="num">2026-07-26</td><td class="num">2026-12-06</td><td>S3</td><td>Lagged</td><td>derived</td></tr><tr><td>NVIDIA cash flow, trailing twelve months</td><td>operating cash flow 134,360; capital expenditure 7,354; share repurchases 55,315 (USD million)</td><td class="num">2026-07-26</td><td class="num">2026-12-06</td><td>S3</td><td>Lagged</td><td>derived</td></tr><tr><td>NVIDIA balance sheet at the second-quarter end</td><td>cash 22,443; current marketable securities 34,143; current equity securities 42,783; non-current investments 47,898; receivables 63,059; inventory 31,575; long-term debt 33,366; equity 228,984; total assets 320,272 (USD million)</td><td class="num">2026-07-26</td><td class="num">2026-12-06</td><td>S3</td><td>Lagged</td><td>reported</td></tr><tr><td>NVIDIA fiscal 2026 income statement and cash flow</td><td>revenue 215,938; net income 120,067; operating cash flow 102,718; capital expenditure 6,042 (USD million)</td><td class="num">2026-01-25</td><td class="num">2026-12-06</td><td>S1</td><td>Lagged</td><td>reported</td></tr><tr><td>NVIDIA fiscal 2022-2025 income statement, cash flow and balance sheet</td><td>the five-year screen series and the capital-allocation ledger</td><td class="num">2025-01-26</td><td class="num">2026-12-06</td><td>S4</td><td>Lagged</td><td>reported</td></tr><tr><td>NVIDIA cover-page common shares outstanding</td><td>24,100 million shares</td><td class="num">2026-08-21</td><td class="num">2026-12-06</td><td>S3</td><td>Lagged</td><td>reported</td></tr><tr><td>Intel Corporation revenue, latest filed fiscal year</td><td>52,853 USD million</td><td class="num">2025-12-27</td><td class="num">2026-12-06</td><td>S6</td><td>Lagged</td><td>reported</td></tr><tr><td>QUALCOMM INC/DE revenue, latest filed fiscal year</td><td>44,284 USD million</td><td class="num">2025-09-28</td><td class="num">2026-12-06</td><td>S7</td><td>Lagged</td><td>reported</td></tr><tr><td>Broadcom Inc. revenue, latest filed fiscal year</td><td>63,887 USD million</td><td class="num">2025-11-02</td><td class="num">2026-12-06</td><td>S8</td><td>Lagged</td><td>reported</td></tr><tr><td>TEXAS INSTRUMENTS INC revenue, latest filed fiscal year</td><td>17,682 USD million</td><td class="num">2025-12-31</td><td class="num">2026-12-06</td><td>S9</td><td>Lagged</td><td>reported</td></tr><tr><td>ADVANCED MICRO DEVICES INC revenue, latest filed fiscal year</td><td>34,639 USD million</td><td class="num">2025-12-27</td><td class="num">2026-12-06</td><td>S10</td><td>Lagged</td><td>reported</td></tr><tr><td>Micron Technology, Inc. revenue, latest filed fiscal year</td><td>37,378 USD million</td><td class="num">2025-08-28</td><td class="num">2026-12-06</td><td>S11</td><td>Lagged</td><td>reported</td></tr><tr><td>NXP Semiconductors N.V. revenue, latest filed fiscal year</td><td>12,269 USD million</td><td class="num">2025-12-31</td><td class="num">2026-12-06</td><td>S12</td><td>Lagged</td><td>reported</td></tr><tr><td>Analog Devices, Inc. revenue, latest filed fiscal year</td><td>11,020 USD million</td><td class="num">2025-11-01</td><td class="num">2026-12-06</td><td>S13</td><td>Lagged</td><td>reported</td></tr><tr><td>NVIDIA filing index through the as-of date</td><td>10-K 2026-02-25; 10-Q 2026-05-20; 10-Q 2026-08-26; 8-K 2026-08-17 (Items 1.01, 2.03, 7.01); 8-K 2026-06-18 (Items 8.01, 9.01); 424B5 2026-06-17</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td>S5</td><td>Lagged</td><td>reported</td></tr><tr><td>Expected date of the next Form 10-Q</td><td>on or about 2026-11-18</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td>S5</td><td>Lagged</td><td>derived</td></tr><tr><td>NVIDIA daily unadjusted close</td><td>348.58 on 2026-08-27</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>illustrative</td></tr><tr><td>NVIDIA price history for the band</td><td>22.00 to 348.58 on the post-split basis, 1,255 sessions</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>illustrative</td></tr><tr><td>Consensus estimates for revenue and earnings</td><td>expectation gap unknown; no variant-perception claim</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr><tr><td>Options-implied move, volatility, short interest and borrow cost</td><td>market pricing and crowding unmeasured</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr><tr><td>Segment revenue and margin, industry capacity, inventory and pricing series, and policy notices</td><td>no segment ranking; cycle stage and policy risk unmeasured</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr><tr><td>Equity risk premium family and bottom-up beta</td><td>WACC not built; T3 Missing</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr><tr><td>Peer and market multiples on one accounting basis and calendar</td><td>T4 Missing</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr><tr><td>Dated daily returns for the ten-name book</td><td>portfolio evidence gap; the quant risk snapshot is omitted</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr><tr><td>Notes and MD&amp;A disclosures behind 8 earnings-quality screens</td><td>8 need notes or MD&amp;A disclosures: Allowance ratio, Capitalization rate, Depreciation adequacy, Gross margin without explanation, Adjusted versus reported gap, Impairment absence, Off-balance-sheet obligations, Related-party share; the ninth, ROIC versus WACC, needs a discount rate</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr><tr><td>Text of the Forms 8-K of 2026-08-17 and 2026-06-18 and of the June Form 424B5</td><td>financing terms unknown</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr><tr><td>Current price, average daily volume, spread and free float</td><td>no entry trigger, stop or size; liquidity unmeasured</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td><td>—</td></tr></tbody></table>
+<ul>
+<li>Company layer: Unavailable for a rating — three of six scorecard dimensions are not scored, so no company rating exists.</li>
+<li>Valuation layer: Unavailable for a level — all four tests are Missing, so the read is <code>not solvable</code>.</li>
+<li>Portfolio layer: Unavailable for a quantitative snapshot — dated return history is missing, so the quant block is omitted.</li>
+</ul>
+<h3>Core Figure Check</h3>
+<table class="dense fixed"><colgroup><col style="width:19mm"><col style="width:11mm"><col style="width:16mm"><col style="width:17mm"><col style="width:19mm"><col style="width:21mm"><col style="width:28mm"><col style="width:22mm"><col style="width:13mm"></colgroup><thead><tr><th>Metric</th><th>Original Wording</th><th>Value</th><th>Unit</th><th>Period</th><th>Publisher</th><th>Link</th><th>Cross-check</th><th>Treatment</th></tr></thead><tbody><tr><td>regime.<wbr>vix_<wbr>close</td><td>—</td><td class="num">14.51</td><td>index points</td><td class="num">2026-08-27</td><td>Cboe Global Markets</td><td class="url"><a href="https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv">https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv</a></td><td>prior close 15.21 on 2026-08-26</td><td>Use</td></tr><tr><td>regime.<wbr>real_<wbr>10y</td><td>—</td><td class="num">2.34</td><td>percent</td><td class="num">2026-08-27</td><td>U.S. Department of the Treasury</td><td class="url"><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv">https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv</a></td><td>prior 2.34 on 2026-08-26; 20-session mean 2.40</td><td>Use</td></tr><tr><td>regime.<wbr>nominal_<wbr>10y</td><td>—</td><td class="num">4.67</td><td>percent</td><td class="num">2026-08-27</td><td>U.S. Department of the Treasury</td><td class="url"><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv">https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv</a></td><td>prior 4.66 on 2026-08-26</td><td>Use</td></tr><tr><td>regime.<wbr>breakeven_<wbr>10y</td><td>—</td><td class="num">2.33</td><td>percent</td><td class="num">2026-08-27</td><td>U.S. Department of the Treasury</td><td class="url"><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv">https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv</a></td><td>nominal 4.67 less real 2.34 on the same date</td><td>Use</td></tr><tr><td>sector.<wbr>peer_<wbr>count</td><td>—</td><td class="num">8</td><td>filers</td><td class="num">2026-08-27</td><td>Intel Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/">https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/</a></td><td>6 distinct fiscal year ends between 2025-08-28 and 2025-12-31</td><td>Use with caveat</td></tr><tr><td>sector.<wbr>peer_<wbr>revenue_<wbr>total</td><td>—</td><td class="num">274,012</td><td>USD million</td><td>latest filed fiscal years</td><td>Intel Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/">https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/</a></td><td>prior fiscal years 232,215</td><td>Use with caveat</td></tr><tr><td>sector.<wbr>peer_<wbr>revenue_<wbr>growth_<wbr>total</td><td>—</td><td class="num">18.0</td><td>%</td><td>latest filed fiscal years</td><td>Intel Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/">https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/</a></td><td>274,012 over 232,215</td><td>Use with caveat</td></tr><tr><td>sector.<wbr>peer_<wbr>median_<wbr>gross_<wbr>margin</td><td>—</td><td class="num">55.1</td><td>%</td><td>latest filed fiscal years</td><td>Intel Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/">https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/</a></td><td>prior-year median 56.3</td><td>Use with caveat</td></tr><tr><td>sector.<wbr>peer_<wbr>median_<wbr>operating_<wbr>margin</td><td>—</td><td class="num">26.4</td><td>%</td><td>latest filed fiscal years</td><td>Intel Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/">https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/</a></td><td>median of eight filers</td><td>Use with caveat</td></tr><tr><td>company.<wbr>revenue_<wbr>ttm</td><td>—</td><td class="num">302,970</td><td>USD million</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>215,938 + 177,837 − 90,805</td><td>Use</td></tr><tr><td>company.<wbr>revenue_<wbr>growth_<wbr>ttm</td><td>—</td><td class="num">83.4</td><td>%</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>prior trailing twelve months 165,218</td><td>Use</td></tr><tr><td>company.<wbr>net_<wbr>income_<wbr>ttm</td><td>—</td><td class="num">192,880</td><td>USD million</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>120,067 + 118,010 − 45,197</td><td>Use</td></tr><tr><td>company.<wbr>ocf_<wbr>ttm</td><td>—</td><td class="num">134,360</td><td>USD million</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>102,718 + 74,421 − 42,779</td><td>Use</td></tr><tr><td>company.<wbr>capex_<wbr>ttm</td><td>—</td><td class="num">7,354</td><td>USD million</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>6,042 + 4,434 − 3,122</td><td>Use</td></tr><tr><td>company.<wbr>fcf_<wbr>ttm</td><td>—</td><td class="num">127,006</td><td>USD million</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>134,360 less 7,354</td><td>Use</td></tr><tr><td>company.<wbr>net_<wbr>cash</td><td>—</td><td class="num">66,003</td><td>USD million</td><td>balance sheet at 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/</a></td><td>cash 22,443 + current marketable securities 34,143 + current equity securities 42,783 − long-term debt 33,366</td><td>Use</td></tr><tr><td>company.<wbr>invested_<wbr>capital</td><td>—</td><td class="num">102,326</td><td>USD million</td><td>balance sheet at 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/</a></td><td>debt 33,366 + equity 228,984 − financial assets 160,024</td><td>Use with caveat</td></tr><tr><td>company.<wbr>score_<wbr>balance_<wbr>sheet</td><td>—</td><td class="num">3</td><td>score</td><td>balance sheet at 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/</a></td><td>net cash of 66,003</td><td>Use with caveat</td></tr><tr><td>company.<wbr>score_<wbr>fcf_<wbr>quality</td><td>—</td><td class="num">2</td><td>score</td><td>fiscal years 2024-2026</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>three-year average free cash flow to net income of 0.849 is at or above 0.7 and below 0.9 in each year</td><td>Use with caveat</td></tr><tr><td>company.<wbr>score_<wbr>earnings_<wbr>quality</td><td>—</td><td class="num">0</td><td>score</td><td>latest-period basis</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>8 breaches on the latest-period basis</td><td>Use with caveat</td></tr><tr><td>company.<wbr>investment_<wbr>gains_<wbr>after_<wbr>tax</td><td>—</td><td class="num">25,650</td><td>USD million</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>30,552 x (1 − 16.0 percent)</td><td>Use with caveat</td></tr><tr><td>company.<wbr>interest_<wbr>income_<wbr>after_<wbr>tax</td><td>—</td><td class="num">1,871</td><td>USD million</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>2,229 x (1 − 16.0 percent)</td><td>Use with caveat</td></tr><tr><td>company.<wbr>core_<wbr>net_<wbr>income_<wbr>candidate</td><td>—</td><td class="num">165,359</td><td>USD million</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>192,880 − 25,650 − 1,871</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>ocf_<wbr>ni_<wbr>ttm</td><td>—</td><td class="num">0.70</td><td>ratio</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>134,360 over 192,880</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>bs_<wbr>accrual_<wbr>latest</td><td>—</td><td class="num">87.9</td><td>%</td><td>2026-07-26 against 2025-07-27</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>invested capital 102,326 against 39,855</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>cf_<wbr>accrual_<wbr>ttm</td><td>—</td><td class="num">57.9</td><td>%</td><td>trailing twelve months to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>(192,880 − 134,360 − (−75,009)) over average assets 230,506</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>dso_<wbr>latest</td><td>—</td><td class="num">76.0</td><td>days</td><td>quarter ended 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>prior-year quarter 61.4 days</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>dio_<wbr>latest</td><td>—</td><td class="num">150.2</td><td>days</td><td>quarter ended 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>prior-year quarter 109.6 days</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>breaches_<wbr>latest</td><td>—</td><td class="num">8</td><td>screens</td><td>latest-period basis</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>status Breach on the latest period</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>breaches_<wbr>fiscal_<wbr>only</td><td>—</td><td class="num">2</td><td>screens</td><td>fiscal-year basis</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>status Breach on the fiscal year only</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>count</td><td>—</td><td class="num">32</td><td>screens</td><td class="num">2026-08-27</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>the full screen list in references/earnings-quality-screens.md</td><td>Use with caveat</td></tr><tr><td>screen.<wbr>unavailable_<wbr>count</td><td>—</td><td class="num">9</td><td>screens</td><td class="num">2026-08-27</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>screens whose inputs are in the notes or the MD&amp;A</td><td>Use with caveat</td></tr><tr><td>capital.<wbr>sources_<wbr>total</td><td>—</td><td class="num">213,296</td><td>USD million</td><td>fiscal years 2022-2026</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>operating cash flow 209,646 + net new debt 1,477 + stock plans 2,173</td><td>Use with caveat</td></tr><tr><td>capital.<wbr>uses_<wbr>total</td><td>—</td><td class="num">213,296</td><td>USD million</td><td>fiscal years 2022-2026</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>equals total sources only after the 464 financing residual is carried as a use</td><td>Use with caveat</td></tr><tr><td>capital.<wbr>buybacks</td><td>—</td><td class="num">93,364</td><td>USD million</td><td>fiscal years 2022-2026</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>five fiscal years of share repurchases</td><td>Use</td></tr><tr><td>capital.<wbr>roiic_<wbr>5y_<wbr>incl</td><td>—</td><td class="num">454.3</td><td>%</td><td>fiscal years 2022-2026</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>change in NOPAT over change in invested capital, capital lagged one year</td><td>Use with caveat</td></tr><tr><td>capital.<wbr>shareholder_<wbr>return_<wbr>rate</td><td>—</td><td class="num">49.0</td><td>%</td><td>fiscal years 2022-2026</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>buybacks and dividends 96,364 over cumulative free cash flow</td><td>Use with caveat</td></tr><tr><td>capital.<wbr>aggregate_<wbr>read_<wbr>status</td><td>—</td><td>withheld</td><td>status</td><td>fiscal years 2022-2026</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>the return screens compare ROIIC with a WACC that cannot be built, and the seven promise screens need guidance, proxy and insider records that are not in the registry, so the breach count is incomplete</td><td>Use with caveat</td></tr><tr><td>band.<wbr>pe_<wbr>latest</td><td>—</td><td class="num">43.55</td><td>times</td><td class="num">2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>price 348.58 x shares 24,100,000,000 over TTM net income 192,879,000,000</td><td>Exclude</td></tr><tr><td>band.<wbr>lower</td><td>—</td><td class="num">36.01</td><td>times</td><td class="num">2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>log-PE cross-check 36.01</td><td>Exclude</td></tr><tr><td>band.<wbr>middle</td><td>—</td><td class="num">45.17</td><td>times</td><td class="num">2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>log-PE cross-check 45.17</td><td>Exclude</td></tr><tr><td>band.<wbr>upper</td><td>—</td><td class="num">59.63</td><td>times</td><td class="num">2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>log-PE cross-check 59.63</td><td>Exclude</td></tr><tr><td>band.<wbr>effective_<wbr>sample</td><td>—</td><td class="num">745</td><td>observations</td><td>750 sessions to 2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>window of 750 less the 5 observations the percentile method drops</td><td>Exclude</td></tr><tr><td>band.<wbr>pinned_<wbr>observations</td><td>—</td><td class="num">431</td><td>observations</td><td>2024-12-26 to 2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>the lower edge did not move for 431 observations</td><td>Exclude</td></tr><tr><td>band.<wbr>band_<wbr>width_<wbr>percentile</td><td>—</td><td class="num">2.98</td><td>percentile</td><td>750 sessions to 2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>share of the window&#x27;s band widths at or below the latest width</td><td>Exclude</td></tr><tr><td>band.<wbr>decomp_<wbr>price_<wbr>change_<wbr>pct</td><td>—</td><td class="num">675.0</td><td>%</td><td>2023-10-02 to 2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>price 44.977 to 348.58</td><td>Exclude</td></tr><tr><td>band.<wbr>decomp_<wbr>eps_<wbr>change_<wbr>pct</td><td>—</td><td class="num">1814.6</td><td>%</td><td>2023-10-02 to 2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>EPS 0.4180 to 8.0033</td><td>Exclude</td></tr><tr><td>band.<wbr>decomp_<wbr>pe_<wbr>change_<wbr>pct</td><td>—</td><td class="num">−59.5</td><td>%</td><td>2023-10-02 to 2026-08-27</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>PE 107.60 to 43.55</td><td>Exclude</td></tr><tr><td>catalyst.<wbr>next_<wbr>10q_<wbr>expected</td><td>—</td><td class="num">2026-11-18</td><td>date (cadence estimate)</td><td>quarter ending 2026-10-25</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/submissions/CIK0001045810.json">https://data.sec.gov/submissions/CIK0001045810.json</a></td><td>the three prior third-quarter Forms 10-Q were filed 2023-11-21, 2024-11-20, 2025-11-19</td><td>Use with caveat</td></tr><tr><td>catalyst.<wbr>score_<wbr>total_<wbr>partial</td><td>—</td><td class="num">4</td><td>points</td><td>horizon to 2026-11-25</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/submissions/CIK0001045810.json">https://data.sec.gov/submissions/CIK0001045810.json</a></td><td>timing certainty 1 plus financial impact 3; three dimensions Unavailable</td><td>Use with caveat</td></tr><tr><td>catalyst.<wbr>base_<wbr>rate_<wbr>sample</td><td>—</td><td class="num">12</td><td>quarter ends</td><td>2023-10-29 to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>fewer than roughly twenty cases is an anecdote</td><td>Use with caveat</td></tr><tr><td>catalyst.<wbr>base_<wbr>rate_<wbr>ocf_<wbr>ni_<wbr>below_<wbr>half</td><td>—</td><td class="num">0</td><td>quarter ends</td><td>2023-10-29 to 2026-07-26</td><td>NVIDIA Corporation</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>12 quarter ends; the lowest is 0.70</td><td>Use with caveat</td></tr><tr><td>portfolio.<wbr>top3_<wbr>weight_<wbr>pct</td><td>—</td><td class="num">30.0</td><td>%</td><td>assumed book</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>three names at 10.0 percent each</td><td>Exclude</td></tr><tr><td>portfolio.<wbr>largest_<wbr>cluster_<wbr>pct</td><td>—</td><td class="num">20.0</td><td>%</td><td>assumed book</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>the subject and one other name in the semiconductor-demand cluster</td><td>Exclude</td></tr><tr><td>plan.<wbr>score_<wbr>thesis_<wbr>clarity</td><td>—</td><td class="num">2</td><td>score</td><td>as of the as-of date</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/submissions/CIK0001045810.json">https://data.sec.gov/submissions/CIK0001045810.json</a></td><td>the thesis is clear and falsifiable but rests on screens that are proxies</td><td>Use with caveat</td></tr><tr><td>plan.<wbr>score_<wbr>edge</td><td>—</td><td class="num">0</td><td>score</td><td>as of the as-of date</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/submissions/CIK0001045810.json">https://data.sec.gov/submissions/CIK0001045810.json</a></td><td>no consensus record and no real price, so no expectation gap can be identified</td><td>Use with caveat</td></tr><tr><td>plan.<wbr>score_<wbr>timing</td><td>—</td><td class="num">2</td><td>score</td><td>horizon to 2026-11-25</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/submissions/CIK0001045810.json">https://data.sec.gov/submissions/CIK0001045810.json</a></td><td>the next report is expected on or about 2026-11-18 and is not confirmed</td><td>Use with caveat</td></tr><tr><td>plan.<wbr>score_<wbr>asymmetry</td><td>—</td><td class="num">1</td><td>score</td><td>as of the as-of date</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/submissions/CIK0001045810.json">https://data.sec.gov/submissions/CIK0001045810.json</a></td><td>no real price, so the upside and downside paths cannot be bounded</td><td>Use with caveat</td></tr><tr><td>plan.<wbr>score_<wbr>regime_<wbr>alignment</td><td>—</td><td class="num">2</td><td>score</td><td>as of the as-of date</td><td>Cboe Global Markets</td><td class="url"><a href="https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv">https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv</a></td><td>the regime context read is neutral</td><td>Use with caveat</td></tr><tr><td>plan.<wbr>score_<wbr>invalidation_<wbr>clarity</td><td>—</td><td class="num">2</td><td>score</td><td>horizon to 2026-11-25</td><td>U.S. Securities and Exchange Commission</td><td class="url"><a href="https://data.sec.gov/submissions/CIK0001045810.json">https://data.sec.gov/submissions/CIK0001045810.json</a></td><td>evidence triggers are measurable; no price stop exists</td><td>Use with caveat</td></tr></tbody></table>
+<p>The table lists the decisive figures; the state card carries all 285 core figures with the same columns.</p>
+<h2>Evidence Sources</h2>
+<table class="dense"><thead><tr><th>ID</th><th class="num">Tier</th><th>Publisher</th><th>Title</th><th class="num">As of</th><th class="num">Retrieved</th><th>Locator</th><th>Used in</th></tr></thead><tbody><tr><td>S1</td><td class="num">Tier 1</td><td>NVIDIA Corporation</td><td>Form 10-K for the fiscal year ended 2026-01-25</td><td class="num">2026-01-25</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/</a></td><td>company, core_figures</td></tr><tr><td>S2</td><td class="num">Tier 1</td><td>NVIDIA Corporation</td><td>Form 10-Q for the quarter ended 2026-04-26</td><td class="num">2026-04-26</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/</a></td><td>company, core_figures</td></tr><tr><td>S3</td><td class="num">Tier 1</td><td>NVIDIA Corporation</td><td>Form 10-Q for the quarter ended 2026-07-26</td><td class="num">2026-07-26</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/">https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/</a></td><td>company, valuation, core_figures</td></tr><tr><td>S4</td><td class="num">Tier 1</td><td>U.S. Securities and Exchange Commission</td><td>EDGAR XBRL company facts for NVIDIA Corporation (CIK 0001045810); only facts filed on or before 2026-08-27 are used</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td class="url"><a href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json">https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json</a></td><td>company, valuation, core_figures</td></tr><tr><td>S5</td><td class="num">Tier 1</td><td>U.S. Securities and Exchange Commission</td><td>EDGAR submissions index for NVIDIA Corporation (CIK 0001045810); only filings filed on or before 2026-08-27 are used</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td class="url"><a href="https://data.sec.gov/submissions/CIK0001045810.json">https://data.sec.gov/submissions/CIK0001045810.json</a></td><td>catalyst, trade_plan, core_figures</td></tr><tr><td>S6</td><td class="num">Tier 1</td><td>Intel Corporation</td><td>Form 10-K for the fiscal year ended 2025-12-27 (EDGAR XBRL company facts, CIK 0000050863)</td><td class="num">2025-12-27</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/">https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/</a></td><td>sector, core_figures</td></tr><tr><td>S7</td><td class="num">Tier 1</td><td>QUALCOMM INC/DE</td><td>Form 10-K for the fiscal year ended 2025-09-28 (EDGAR XBRL company facts, CIK 0000804328)</td><td class="num">2025-09-28</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/804328/000080432825000085/">https://www.sec.gov/Archives/edgar/data/804328/000080432825000085/</a></td><td>sector, core_figures</td></tr><tr><td>S8</td><td class="num">Tier 1</td><td>Broadcom Inc.</td><td>Form 10-K for the fiscal year ended 2025-11-02 (EDGAR XBRL company facts, CIK 0001730168)</td><td class="num">2025-11-02</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/">https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/</a></td><td>sector, core_figures</td></tr><tr><td>S9</td><td class="num">Tier 1</td><td>TEXAS INSTRUMENTS INC</td><td>Form 10-K for the fiscal year ended 2025-12-31 (EDGAR XBRL company facts, CIK 0000097476)</td><td class="num">2025-12-31</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/97476/000009747626000059/">https://www.sec.gov/Archives/edgar/data/97476/000009747626000059/</a></td><td>sector, core_figures</td></tr><tr><td>S10</td><td class="num">Tier 1</td><td>ADVANCED MICRO DEVICES INC</td><td>Form 10-K for the fiscal year ended 2025-12-27 (EDGAR XBRL company facts, CIK 0000002488)</td><td class="num">2025-12-27</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/">https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/</a></td><td>sector, core_figures</td></tr><tr><td>S11</td><td class="num">Tier 1</td><td>Micron Technology, Inc.</td><td>Form 10-K for the fiscal year ended 2025-08-28 (EDGAR XBRL company facts, CIK 0000723125)</td><td class="num">2025-08-28</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/">https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/</a></td><td>sector, core_figures</td></tr><tr><td>S12</td><td class="num">Tier 1</td><td>NXP Semiconductors N.V.</td><td>Form 10-K for the fiscal year ended 2025-12-31 (EDGAR XBRL company facts, CIK 0001413447)</td><td class="num">2025-12-31</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/1413447/000141344726000008/">https://www.sec.gov/Archives/edgar/data/1413447/000141344726000008/</a></td><td>sector, core_figures</td></tr><tr><td>S13</td><td class="num">Tier 1</td><td>Analog Devices, Inc.</td><td>Form 10-K for the fiscal year ended 2025-11-01 (EDGAR XBRL company facts, CIK 0000006281)</td><td class="num">2025-11-01</td><td class="num">2026-12-06</td><td class="url"><a href="https://www.sec.gov/Archives/edgar/data/6281/000000628125000153/">https://www.sec.gov/Archives/edgar/data/6281/000000628125000153/</a></td><td>sector, core_figures</td></tr><tr><td>S14</td><td class="num">Tier 2</td><td>Cboe Global Markets</td><td>Cboe Volatility Index (VIX) daily history; the close of 2026-08-27 is used</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td class="url"><a href="https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv">https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv</a></td><td>regime, core_figures</td></tr><tr><td>S15</td><td class="num">Tier 1</td><td>U.S. Department of the Treasury</td><td>Daily Treasury Real Yield Curve Rates, 2025 and 2026 files; the observation of 2026-08-27 is used</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td class="url"><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv">https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv</a></td><td>regime, valuation, core_figures</td></tr><tr><td>S16</td><td class="num">Tier 1</td><td>U.S. Department of the Treasury</td><td>Daily Treasury Par Yield Curve Rates, 2025 and 2026 files; the observation of 2026-08-27 is used</td><td class="num">2026-08-27</td><td class="num">2026-12-06</td><td class="url"><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv">https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&amp;field_tdr_date_value=2026&amp;page=&amp;_format=csv</a></td><td>regime, core_figures</td></tr></tbody></table>
+<p>The EDGAR XBRL company facts are the machine-readable rendering of the filings, not an independent source: a figure sourced to a Form 10-K or 10-Q and the same figure sourced to the company facts are one source. The retrieval envelopes of the public snapshots used here are kept under examples/data/snapshots; the Cboe file is not redistributed.</p>
+<h2>Disclaimer</h2>
+<p>This is public-market research for reference only and does not constitute investment advice.</p>
+</section>
+</body>
+</html>
