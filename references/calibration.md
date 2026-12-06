@@ -233,6 +233,70 @@ and track false negatives beside false positives.
 Then apply the `Calibration Rules` below to the proposals. The report itself is a research
 artifact: it is not persisted outside `research-log/` unless the user asks.
 
+## Worked Example: The Chain Case
+
+`examples/data/chain-nvda-calibration.jsonl` holds the two rows the full-chain case
+produces, so the loop can be read end to end without a private log. The rows are the
+tool's output, not a hand-written file:
+
+```bash
+# a scratch log: the card as a run, then the open row and the review
+mkdir -p tmp/calibration/runs
+cp examples/data/chain-nvda-state.json tmp/calibration/runs/chain-nvda-20260827.json
+LENS_LOG_DIR=tmp/calibration python3 scripts/lens_log.py append chain-nvda-20260827
+LENS_LOG_DIR=tmp/calibration python3 scripts/lens_log.py close chain-nvda-20260827 \
+  --outcome unresolved --outcome-by stance=unresolved,conviction=low,evidence=gap \
+  --error-source timing \
+  --decay-action "The expected catalyst window passed with no confirming evidence" \
+  --closed-at 2026-12-06
+cp tmp/calibration/calibration.jsonl examples/data/chain-nvda-calibration.jsonl
+
+# the quarterly report from those rows
+mkdir -p tmp/calibration-report
+cp examples/data/chain-nvda-calibration.jsonl tmp/calibration-report/calibration.jsonl
+LENS_LOG_DIR=tmp/calibration-report python3 scripts/lens_log.py report --quarter 2026Q3 \
+  > docs/calibration-report-sample.md
+```
+
+The open row is derived from the card: `logged_at` 2026-08-27, stance `hold`, conviction
+`low`, evidence `gap`, contingency `standing`, a 90-day horizon, review due 2026-11-25, the
+binding constraint `RED-FLAG:earnings-quality`, and the card's three triggers unchanged.
+
+The reviewed row records the review of 2026-12-06, after the horizon ended on 2026-11-25.
+The filings it reports were read from the submissions index retrieved that morning:
+
+- The first and third triggers are not testable. Both are measured in the Form 10-Q for
+  the quarter ending 2026-10-25, and that 10-Q had not been filed.
+- The second trigger's window ran through 2026-11-25. The index shows four Forms 8-K inside
+  it, carrying Items 8.01, 5.02, 2.02, and 5.02, with 9.01 exhibits on the last three; none
+  carries Item 4.02, and no Form 12b-25 was filed inside the window. A Form 12b-25, an
+  `NT 10-Q`, was filed on 2026-12-04, after the window and after the horizon. No feed in the
+  registry reads a filing document, so the reason for the late filing was not read and
+  whether it confirms an accounting-quality problem is not established. The figures
+  furnished in the Form 8-K of 2026-11-17 were not read either, so the third condition, a
+  material write-down, was not tested.
+- The outcome is `unresolved`: the horizon elapsed with the evidence the hold waited on
+  still missing, and no trigger fired inside the horizon. It is not `intact`, which would
+  claim a process pass, and not `triggered`, which requires a trigger inside the horizon.
+- The late filing does not validate the label. It says a report would be late, not that
+  the reported base was wrong. The horizon elapsed with no update, so the label is not an
+  input to a new call until the name is re-run; the next call reads the notice and the
+  furnished results, re-runs the red-flag overrides, and re-runs the quality screens.
+- `outcome_by` records conviction `low` and evidence `gap`. The decay row asks for one
+  step down and `low` is the floor; the gap did not close. Contingency stays null because
+  the label is `standing`.
+- `error_source` is `timing`: the card expected the 10-Q on or about 2026-11-18, and it
+  did not arrive by the horizon end. `rule_change` is null: one run is an anecdote, and
+  the decay table already tells the next run what to do with a red flag that appears
+  after the original date.
+- The case's price path is illustrative, so there is no return-based outcome;
+  `excess_return_pct`, `threshold_pct`, and `benchmark` are null, as they are on any
+  `hold`.
+
+`docs/calibration-report-sample.md` is the report for 2026Q3, the quarter of `logged_at`.
+A report for 2026Q4 prints one line, because the run was logged in Q3 and reviewed in Q4.
+One run is not a calibration: the report prints counts and no rates.
+
 ## Thesis Decay
 
 A thesis has a shelf life. Conviction recorded at the original date is not conviction

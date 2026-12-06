@@ -183,6 +183,85 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-06j — the calibration loop on the chain case
+
+**Goal.** M3-05: demonstrate the calibration loop on the full-chain case. Derive two
+calibration rows from the example's state card and generate a quarterly report sample from
+them.
+
+**Method.** A scratch log under `tmp/` held the card as `runs/chain-nvda-20260827.json`.
+`scripts/lens_log.py append` derived the open row and `scripts/lens_log.py close` appended
+the reviewed row; the resulting file is `examples/data/chain-nvda-calibration.jsonl`.
+`scripts/lens_log.py report --quarter 2026Q3`, run on a copy of those rows, is
+`docs/calibration-report-sample.md`. `references/calibration.md` gained a
+`Worked Example: The Chain Case` section carrying the commands and the record,
+`scripts/test_lens_log.py` gained three tests, and `AGENTS.md` names the generated
+artifacts. The filings the review reports were read from the local submissions snapshot for
+CIK 0001045810, retrieved 2026-12-06T10:15:02Z.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Rows derived | `lens_log.py append` then `lens_log.py close`, in a scratch log | Pass — 2 rows, schema 2 |
+| Row schema | `lens_log._row_errors` on both rows | Pass — no error |
+| Row provenance | the open row compared with `derive_row(card, run_id)` | Pass — equal |
+| Report from the example data | `lens_log.py report --quarter 2026Q3` on a copy of the rows | Pass — the sample is the output, byte for byte |
+| Report for the review quarter | `lens_log.py report --quarter 2026Q4` on the same copy | Pass — `No calibration rows for 2026Q4.` |
+| Filing facts | the submissions snapshot read with a scratch script | Pass — after 2026-08-27: four Forms 8-K inside the window (Items 8.01, 5.02, 2.02, 5.02), no Item 4.02, no Form 12b-25 inside it, an `NT 10-Q` on 2026-12-04, and no Form 10-Q for the quarter ended 2026-10-25 |
+| Consistency checker | `python3 scripts/check_consistency.py` | Pass — 20 rules, 0 drift, 97 files |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 588 tests, 3 of them new |
+| Validator and dist parity | `bash scripts/validate-skills.sh`, `build-skills.sh`, `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass — 6 skills, 6 packages |
+| Clean clone | the full sequence in a fresh clone of this commit | Pass — 588 tests, 97 files, 0 drift |
+
+**Failures and what fixed them.** Running the validator before the rebuild reported
+`package copy of references/calibration.md is out of date` for each of the six skills: the
+working tree's `dist/` had been built before this round edited the shared file. After
+`build-skills.sh` the validator passes, and a clean clone has no `dist/` to be stale, so
+the step passes there as written.
+
+**Review findings, not test failures.**
+
+1. **The outcome is `unresolved`, not `intact` and not `triggered`.** The first and third
+   triggers are measured in the Form 10-Q for the quarter ending 2026-10-25, which had not
+   been filed, so they are not testable. No trigger fired inside the horizon, which is what
+   `triggered` requires; but the evidence the hold waited on did not arrive by the horizon
+   end, which is what `unresolved` records and what `intact` would have hidden.
+2. **The Form 12b-25 of 2026-12-04 is recorded as a post-horizon event and does not
+   validate the label.** The second trigger names a Form 12b-25 as one of three filings that
+   would confirm an accounting-quality problem, with a window through 2026-11-25; the filing
+   arrived nine days after the window closed. The reason for the late filing was not read,
+   because no feed in the registry reads a filing document, so whether it confirms an
+   accounting-quality problem is not established. A late-filing notice says a report would be
+   late; it does not say the reported base was wrong.
+3. **The third condition of the second trigger was not tested.** A material write-down of
+   receivables or inventory would show in the Form 10-Q, which was not filed, or in the
+   figures furnished in the Form 8-K of 2026-11-17, which were not read.
+4. **`error_source` is `timing` and `rule_change` is null.** The decay row for a catalyst
+   window that passed with no confirming evidence asks for a timing-error candidate. One run
+   does not support a rule change, and the decay table already tells the next run what to do
+   with a red flag that appears after the original date.
+5. **The cohort quarter is 2026Q3.** The report is a cohort report by `logged_at`, which is
+   2026-08-27, so the sample is the 2026Q3 report even though the review closed in Q4. The
+   `--quarter 2026Q4` in the command examples stays as the format illustration.
+6. **The three tests in `scripts/test_lens_log.py` are beyond the plan's file list.** The
+   plan names the JSONL file, `references/calibration.md`, and a report sample under
+   `docs/`. The tests make its acceptance, that the report generates from the example data,
+   executable, and they fail when the rows stop matching the card or the sample stops
+   matching the report.
+7. **The report sample is the tool's stdout with nothing added.** The explanation is in
+   `references/calibration.md`, so the file diffs clean against the command.
+
+**Not verified.** No filing document was read: the registry has no feed that reads one, so
+the reason for the late filing and the figures furnished on 2026-11-17 are unknown. The
+submissions payload is not tracked, only its envelope under
+`examples/data/snapshots/sec-submissions/`, so the filing list cannot be re-derived from
+the repository alone. No second reader. CI was not executed on GitHub. The Treasury tier
+discrepancy recorded in round 2026-12-06f, the valuation-read load miss recorded in round
+2026-12-06d, the V-28 random-walk control not re-run in round 2026-12-06h, and the
+split-basis behaviour recorded there are still open. The cover still reads v0.16 until
+M3-07.
+
 ### Round 2026-12-06i — the example's numbers and release label in CI
 
 **Goal.** M3-04: put the example's compliance into CI. The two checker rules the plan names

@@ -926,5 +926,42 @@ class CommandLineTest(LogTestCase):
             self.assertEqual(lens_log.default_root(), self.base / "elsewhere")
 
 
+class ExampleCalibrationTest(LogTestCase):
+    """The chain case's two rows and its report sample are the tool's output."""
+
+    ROWS = ROOT / "examples" / "data" / "chain-nvda-calibration.jsonl"
+    CARD = ROOT / "examples" / "data" / "chain-nvda-state.json"
+    SAMPLE = ROOT / "docs" / "calibration-report-sample.md"
+
+    def test_the_open_row_is_derived_from_the_tracked_card(self):
+        rows = lens_log.read_raw_rows(self.ROWS)
+        self.assertEqual(len(rows), 2)
+        for row in rows:
+            self.assertEqual(lens_log._row_errors(row), [])
+        card = json.loads(self.CARD.read_text(encoding="utf-8"))
+        self.assertEqual(rows[0], lens_log.derive_row(card, card["run_id"]))
+        self.assertEqual(rows[1]["id"], card["run_id"])
+        self.assertEqual(rows[1]["status"], "reviewed")
+        self.assertIn(rows[1]["outcome"], lens_log.HOLD_OUTCOMES)
+
+    def test_the_report_sample_is_the_report_for_the_logged_quarter(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        (self.root / "calibration.jsonl").write_text(
+            self.ROWS.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        code, out, err = self.run_cli("report", "--quarter", "2026Q3")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out, self.SAMPLE.read_text(encoding="utf-8"))
+
+    def test_the_review_quarter_has_no_rows(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        (self.root / "calibration.jsonl").write_text(
+            self.ROWS.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        code, out, err = self.run_cli("report", "--quarter", "2026Q4")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out, "No calibration rows for 2026Q4.\n")
+
+
 if __name__ == "__main__":
     unittest.main()

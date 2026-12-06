@@ -355,6 +355,13 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   `docs/valuation-band.md` with a Chinese mirror at `docs/valuation-band.zh-CN.md`. The typeset
   case builds its Folio `line-chart` fixture from `examples/data/chain-nvda-band.csv` and fills
   it through `embed-drawing`; the utility remains the standalone fallback.
+- **The calibration demo is generated.** `examples/data/chain-nvda-calibration.jsonl` is
+  the tool's output for the chain card: the open row from `lens_log.py append` and the
+  reviewed row from `lens_log.py close`. `docs/calibration-report-sample.md` is
+  `lens_log.py report --quarter 2026Q3` run on those rows, and `references/calibration.md`
+  carries the commands and what the reviewed row records. A test in
+  `scripts/test_lens_log.py` fails when the rows stop matching the card or the sample stops
+  matching the report.
 - **No duplicated screening.** A screen computed in one file is carried into another, not
   recomputed or counted twice (e.g. share count, SBC intensity, goodwill share are counted
   once between earnings quality and capital allocation). Breach counts feed aggregate reads
