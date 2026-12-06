@@ -16,6 +16,7 @@ import tempfile
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent
@@ -842,6 +843,20 @@ class CommandTests(CommandCase):
         incomplete = self.run_calc("bridge", "--input", self.write_json("bridge.json", {"reported": 100}))
         self.assertEqual(incomplete.returncode, 2)
         self.assertIn("reported and lines", incomplete.stderr)
+
+
+class ReleaseTests(unittest.TestCase):
+    """The banner names the release in `VERSION`."""
+
+    def test_the_banner_is_the_release_in_VERSION(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(lc.release(), version)
+        self.assertEqual(lc.TOOL, f"lens-calc/{version}")
+
+    def test_a_missing_VERSION_file_does_not_stop_the_tool(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(lc, "ROOT", Path(tmp)):
+                self.assertEqual(lc.release(), "unknown")
 
 
 if __name__ == "__main__":

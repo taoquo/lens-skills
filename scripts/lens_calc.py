@@ -32,7 +32,18 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-TOOL = "lens-calc/0.16"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def release() -> str:
+    """The release in `VERSION`, so the banner cannot drift from it."""
+    try:
+        return (ROOT / "VERSION").read_text(encoding="utf-8").strip() or "unknown"
+    except OSError:
+        return "unknown"
+
+
+TOOL = f"lens-calc/{release()}"
 EXIT_OK = 0
 EXIT_USAGE = 2
 

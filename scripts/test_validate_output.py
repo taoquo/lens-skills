@@ -1016,6 +1016,42 @@ class ChainTests(CheckCase):
             layer["status"] = "skipped"
         self.assertFails("C2", card, text)
 
+    def test_c2_fails_for_quick_mode_without_a_skill_when_two_skills_own_the_layers(self):
+        card, text = self.full()
+        card["mode"] = "quick"
+        for name, layer in card["layers"].items():
+            layer["status"] = "skipped" if name not in ("company", "catalyst") else "complete"
+        self.assertFails("C2", card, text)
+        self.assertIn("pass --skill", self.result_for("C2", card, text).message)
+        self.assertPasses("C2", card, text, skill="equity-research")
+
+    def test_c2_reports_a_missing_layer_of_the_inferred_skill(self):
+        card, text = self.full()
+        card["mode"] = "quick"
+        for name, layer in card["layers"].items():
+            layer["status"] = "skipped" if name != "valuation" else "complete"
+        del card["layers"]["company"]
+        self.assertFails("C2", card, text)
+        self.assertIn("company", self.result_for("C2", card, text).message)
+
+    def test_c3_applies_to_a_quick_card_without_the_flag(self):
+        card, text = self.full()
+        card["mode"] = "quick"
+        for name, layer in card["layers"].items():
+            layer["status"] = "skipped" if name != "valuation" else "gap"
+        self.assertFails("C3", card, text)
+
+    def test_c6_applies_to_a_quick_card_without_the_flag(self):
+        card, text = self.gap()
+        card["mode"] = "quick"
+        for name, layer in card["layers"].items():
+            layer["status"] = "skipped" if name != "sector" else "gap"
+        self.assertPasses("C6", card, text)
+        unnamed = text.replace("Sector capacity utilisation", "Capacity utilisation").replace(
+            "no sector read to rest on", "no upstream read to rest on"
+        )
+        self.assertFails("C6", card, unnamed)
+
     def test_c3_passes_for_a_gap_layer(self):
         card, text = self.gap()
         self.assertPasses("C3", card, text)
@@ -1121,6 +1157,20 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(report["checks"], 43)
         self.assertEqual(report["failed"], [])
         self.assertEqual(len(report["results"]), 43)
+        self.assertIsNone(report["owning_skill"])
+
+    def test_the_json_report_names_the_inferred_owning_skill(self):
+        card = load_card(FULL)
+        card["mode"] = "quick"
+        for name, layer in card["layers"].items():
+            layer["status"] = "skipped" if name != "company" else "complete"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "card.json"
+            path.write_text(json.dumps(card), encoding="utf-8")
+            result = self.run_tool("--json", str(path), str(OUTPUTS / (FULL + ".md")))
+        report = json.loads(result.stdout)
+        self.assertIsNone(report["skill"])
+        self.assertEqual(report["owning_skill"], "equity-research")
 
     def test_an_unknown_skill_exits_two(self):
         result = self.run_tool(

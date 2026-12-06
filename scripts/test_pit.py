@@ -487,7 +487,7 @@ class PitCommandTests(TempCase):
             with self.subTest(name):
                 result = self.run_pit(*args)
                 self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertIn("lens-data/0.16", result.stderr)
+                self.assertIn(ld.TOOL, result.stderr)
                 self.assertFalse((self.dir / "pit.csv").exists())
 
     def test_an_unknown_tag_is_a_missing_series_not_an_error(self):

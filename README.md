@@ -190,11 +190,11 @@ One full-mode run on NVIDIA reconstructed as of 2026-08-27: regime, sector, comp
 
 The case carries the six mandatory blocks as the sections of its closing chapter: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. Its `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound is traceable to a named missing or lagged input. The core figure check lists the decisive figures with their publisher, locator, cross-check, and treatment. Scored layers add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. The case is an output-format preview and does not constitute investment advice.
 
-v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log; v0.16 added the feed registry, the fetching tool, the point-in-time stitch, the valuation calculator, and the T2 nominal substitute; v0.17 replaced the seven earlier cases with the full-chain case, which is generated from a research state card.
+v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log; v0.16 added the feed registry, the fetching tool, the point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the base-rate table requirement; v0.17 replaced the seven earlier cases with the full-chain case, which is generated from a research state card, put the example's numbers and release label in CI, and demonstrated the calibration loop on the case's card.
 
 ### Rebuilding The Example
 
-The case is generated, not hand-edited. `tools/examples/` holds the builder; `examples/` holds the export and its rendered PDF and PNG. The builder reads `examples/data/chain-nvda-state.json` and `examples/data/chain-nvda-band.csv`, so the document's numbers have no source other than the card. Rebuilding the HTML needs the Folio templates and CLI under `~/.claude/skills/folio`, plus the render toolchain listed in [tools/examples/README.md](tools/examples/README.md).
+The case is generated, not hand-edited. `tools/examples/` holds the builder; `examples/` holds the export and its rendered PDF and PNG. The builder reads `examples/data/chain-nvda-state.json` and `examples/data/chain-nvda-band.csv`, so the document's numbers have no source other than the card. The consistency checker fails when a number the document prints is not in the card or the band series, or when the cover's release label is not `VERSION`, so the case is rebuilt after a version bump. Rebuilding the HTML needs the Folio templates and CLI under `~/.claude/skills/folio`, plus the render toolchain listed in [tools/examples/README.md](tools/examples/README.md).
 
 ```bash
 python3 tools/examples/build_chain_case.py
@@ -232,6 +232,11 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 
 # check a finished output against its research state card
 python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
+
+# the example as CI checks it: the output against its state card, and the card as a
+# research-log record
+python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v017-chain-nvda.html
+python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # list the feed registry, check the enabled feeds, fetch one feed, replay a snapshot
 python3 scripts/lens_data.py feeds

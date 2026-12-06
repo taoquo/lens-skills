@@ -66,7 +66,16 @@ EXIT_FETCH_FAILED = 3
 EXIT_UNRECOGNIZED = 4
 EXIT_REFUSED = 5
 
-TOOL = "lens-data/0.16"
+
+def release() -> str:
+    """The release in `VERSION`, so the banner and the User-Agent cannot drift from it."""
+    try:
+        return (ROOT / "VERSION").read_text(encoding="utf-8").strip() or "unknown"
+    except OSError:
+        return "unknown"
+
+
+TOOL = f"lens-data/{release()}"
 CONTACT_ENV = "LENS_CONTACT"
 ISOLATED_ENV = "LENS_DATA_ISOLATED"
 MAX_ATTEMPTS = 3

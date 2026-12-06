@@ -279,7 +279,7 @@ A rule is added when a real drift was found, not to pad the list. The checker re
 
 - **Version is repo-wide and single-sourced.** Bump `VERSION`, every `SKILL.md`
   `metadata.version`, and the top `CHANGELOG.md` heading together. The current release is
-  0.16; the example is the full-chain case `examples/lens-v017-chain-nvda`, with NVIDIA as
+  0.17; the example is the full-chain case `examples/lens-v017-chain-nvda`, with NVIDIA as
   the core case.
   v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable
   triggers, silent-failure checks, and a behavioral verification record; v0.13 added the
@@ -289,7 +289,10 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   with the four-dimension research label and added the research state card, the output
   validator, and the research log; v0.16 added the feed registry, the fetching tool, the
   point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the
-  base-rate table requirement. The full-chain case carries the four-test table, the core
+  base-rate table requirement; v0.17 replaced the seven earlier cases with the full-chain
+  case, put the example's numbers and release label in CI, demonstrated the calibration loop
+  on the case's card, and split the valuation framework into the four-test read and the band.
+  The full-chain case carries the four-test table, the core
   figure check, and the six mandatory blocks as sections of its closing chapter; its release
   label is read from `VERSION`, so it is rebuilt after the bump.
 - **Shared rules live in `skill-contract.md`.** Do not re-add the core-rule, evidence-tier,

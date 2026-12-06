@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent
@@ -658,6 +659,20 @@ class HealthTests(LensDataCase):
                 environ=self.environ,
                 opener=FakeOpener(),
             )
+
+
+class ReleaseTests(unittest.TestCase):
+    """The banner and the User-Agent name the release in `VERSION`."""
+
+    def test_the_banner_is_the_release_in_VERSION(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(ld.release(), version)
+        self.assertEqual(ld.TOOL, f"lens-data/{version}")
+
+    def test_a_missing_VERSION_file_does_not_stop_the_tool(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(ld, "ROOT", Path(tmp)):
+                self.assertEqual(ld.release(), "unknown")
 
 
 class CommandLineTests(unittest.TestCase):

@@ -3,6 +3,70 @@
 Release history for MarketLens Skills. Versions match `metadata.version` in each
 `SKILL.md` and the top-level `VERSION` file.
 
+## v0.17 The Worked Case: The Full-Chain Example, Its Numbers In CI, And The Calibration Loop
+
+v0.16 made the inputs auditable. This release makes the method demonstrable: one full-mode
+run on a real issuer, reconstructed as of a past date from filed data and a point-in-time
+price series and typeset from its research state card; the example's numbers and release
+label are checked on every commit; and the calibration loop is demonstrated on the same
+card. No new skill, no runtime, no third-party dependency, and no new mandatory output
+block.
+
+- `examples/lens-v017-chain-nvda.html`, `.pdf`, and `.png` (new), built by
+  `tools/examples/build_chain_case.py` and `tools/examples/folio_helpers.py` (new): the
+  full-chain case on NVIDIA, reconstructed as of 2026-08-27. The builder takes every figure
+  from the state card and the band series, so a number typed into the builder is drift; the
+  HTML is an export and is never hand-edited. The seven pre-v0.15 cases, their builders, and
+  their data were removed.
+- `examples/data/chain-nvda-state.json` (new): the run's research state card — 287 core
+  figures, a 16-source pool, the label `hold` / `low` conviction / `gap` evidence /
+  `standing` contingency bound by the earnings-quality red flag, three falsifiable triggers,
+  and a review date of 2026-11-25. `examples/data/chain-nvda-band.csv` (new): 1,255
+  point-in-time PE observations with their rolling P20 / P50 / P80 bands. The retrieval
+  envelopes of the snapshots the card was built from are under `examples/data/snapshots/`.
+- `scripts/check_consistency.py`: two rules, 20 in total. `example-numbers-traceable`
+  requires every number an example prints in an HTML table to be in that example's state
+  card, or, in a chart's accessible data table, in the band series at the same date and
+  series; a row keyed by a card figure must print that figure's own value.
+  `example-version-label` requires the release label in the example's cover to equal
+  `VERSION`, so a version bump without a rebuild is drift.
+- `.github/workflows/validate.yml`: two steps check the example against its state card with
+  `scripts/validate_output.py` and the card as a research-log record with
+  `scripts/lens_log.py validate`.
+- `examples/data/chain-nvda-calibration.jsonl` and `docs/calibration-report-sample.md` (new),
+  `references/calibration.md`: the calibration loop on the chain card. The open row is
+  `lens_log.py append`'s output and the reviewed row is `lens_log.py close`'s; the reviewed
+  row records outcome `unresolved`, because the 10-Q the triggers name was not filed inside
+  the horizon, with `error_source` `timing` and no rule change. The report sample is
+  `lens_log.py report --quarter 2026Q3` run on those rows. A test in
+  `scripts/test_lens_log.py` fails when the rows stop matching the card or the sample stops
+  matching the report.
+- `equity-research/references/valuation-read.md` and
+  `equity-research/references/valuation-band.md`: `valuation-framework.md` was split into
+  the four-test read and the band construction. The method text moved verbatim, both files
+  are routed from `equity-research/SKILL.md`, and the checker's `md-path-resolution` rule
+  gained a retired-path declaration so that the history files may still quote the retired
+  path.
+- `scripts/lens_data.py`: a CSV payload's latest date is read as a date. A `MM/DD/YYYY`
+  series previously produced its largest string as the envelope `as_of` — `12/31/2025` for a
+  VIX file whose last close was 2026-12-04.
+- `scripts/feeds.json` and `references/market-data-feeds.md`: the first live health check.
+  Nine feeds were checked, seven answered and are `verified` with the date 2026-12-06, one
+  was refused, and one failed. `sec-fulltext` stays `unstable` and `fred-series` stays a
+  `candidate`; no filing document was read.
+- `scripts/validate_output.py`: in `quick` mode the owning skill is inferred from the layers
+  the card did not skip when one skill owns them all, so C2, C3, and C6 run for the
+  two-argument command; when more than one skill owns them, C2 asks for `--skill`. The JSON
+  report carries `owning_skill`. Before, the three checks were skipped silently without the
+  flag.
+- `scripts/lens_data.py` and `scripts/lens_calc.py`: the tool banner and the User-Agent read
+  the release from `VERSION` instead of a hard-coded number.
+- `docs/verification.md`: round 2026-12-06k re-runs all thirty behavioural scenarios against
+  this tree. Every observable held; the output validator rejects the cards of V-01 and V-12
+  on the runs' own artifacts, and V-17's expectation is restated to the case the amended
+  fixture produces.
+- `scripts/test.sh`: eight suites, 597 tests.
+
 ## v0.16 The Data Layer And The Method Layer: The Feed Registry, The Fetch Tool, And The Calculator
 
 v0.15 made the label auditable. This release makes the inputs auditable: one registry of the

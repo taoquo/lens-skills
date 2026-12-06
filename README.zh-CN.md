@@ -193,11 +193,11 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 案例把六个强制输出块作为收尾一章的六个小节：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。`Data Freshness` 表记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此确信度上限能追溯到具体某一项缺失或滞后的输入。核心数字核对表列出决定性数字的发布方、定位链接、交叉核对和处理方式。带评分的层额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。案例只用于展示输出预览，不构成投资建议。
 
-v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器和 T2 名义替代；v0.17 用全链条案例替换了此前的 7 个案例，新案例由研究状态卡生成。
+v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器、T2 名义替代和基准率表要求；v0.17 用全链条案例替换了此前的 7 个案例，新案例由研究状态卡生成，并把案例的数字与发布标签纳入 CI，还在案例的状态卡上演示了校准闭环。
 
 ### 重新生成案例
 
-案例是产物，不是手写稿。`tools/examples/` 是生成器，`examples/` 是导出的 HTML 以及渲染出的 PDF 与 PNG。生成器读取 `examples/data/chain-nvda-state.json` 与 `examples/data/chain-nvda-band.csv`，文档里的数字没有状态卡之外的来源。重建 HTML 需要 `~/.claude/skills/folio` 下的模板与 CLI，以及 [tools/examples/README.md](tools/examples/README.md) 列出的渲染工具链。
+案例是产物，不是手写稿。`tools/examples/` 是生成器，`examples/` 是导出的 HTML 以及渲染出的 PDF 与 PNG。生成器读取 `examples/data/chain-nvda-state.json` 与 `examples/data/chain-nvda-band.csv`，文档里的数字没有状态卡之外的来源。文档里印出的数字不在状态卡或带序列里，或者封面的发布标签不是 `VERSION` 时，一致性检查会失败，因此版本号提升之后要重建案例。重建 HTML 需要 `~/.claude/skills/folio` 下的模板与 CLI，以及 [tools/examples/README.md](tools/examples/README.md) 列出的渲染工具链。
 
 ```bash
 python3 tools/examples/build_chain_case.py
@@ -235,6 +235,10 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 
 # 用研究状态卡校验一份已完成的输出
 python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
+
+# CI 对案例做的检查：输出对照它的状态卡，状态卡作为研究日志记录
+python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v017-chain-nvda.html
+python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # 列出数据源 registry、检查已启用的数据源、抓取一个数据源、重放快照
 python3 scripts/lens_data.py feeds

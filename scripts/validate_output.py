@@ -179,10 +179,13 @@ Chain
 * C2: the required layers of the mode must not be `skipped`. `full` requires regime,
   sector, company, valuation, catalyst, and portfolio; `event` requires regime,
   company, valuation, and catalyst; `portfolio` requires portfolio, regime, and
-  company; `quick` requires the layer of the skill named with `--skill`, and without
-  `--skill` requires at least one layer that is not `skipped`. `equity-research` owns
-  both `company` and `valuation`, so in `quick` mode at least one of the two must not
-  be `skipped`, and whichever of the two was run is a required layer.
+  company; `quick` requires the layer of the owning skill. The owning skill is the one
+  named with `--skill`; without the flag it is inferred from the layers the card did
+  not skip when one skill owns them all, and when more than one skill does, C2 fails
+  and asks for the flag, so the required-layer checks are never skipped silently.
+  `equity-research` owns both `company` and `valuation`, so in `quick` mode at least
+  one of the two must not be `skipped`, and whichever of the two was run is a required
+  layer.
 * C3: a required layer with status `gap` requires `label.evidence` `gap`, and an
   `add-candidate` stance with `conviction` `low`.
 * C6: a required layer with status `gap` is named `Unavailable` on a line of the
@@ -267,6 +270,9 @@ SKILL_LAYER = {
 }
 # the layers a skill owns in quick mode, when it owns more than one
 QUICK_LAYERS = {"equity-research": ("company", "valuation")}
+# the skill that owns each layer, so a quick-mode card can name its owning skill
+LAYER_OWNER = {layer: skill for skill, layer in SKILL_LAYER.items()}
+LAYER_OWNER["valuation"] = "equity-research"
 # the words a layer is named with in an output
 LAYER_WORDS = {
     "regime": ("regime",),
@@ -734,12 +740,31 @@ def _collect_source_refs(card: Dict[str, Any]) -> List[Tuple[str, str]]:
     return refs
 
 
+def _quick_skill(ctx: "Context") -> Optional[str]:
+    """The skill that owns a quick-mode card's layers.
+
+    `--skill` names it. Without the flag it is inferred from the layers the card did
+    not skip when a single skill owns them all, so C2, C3, and C6 are not skipped for
+    the plain two-argument invocation. When more than one skill owns them the owner
+    is unknown and C2 reports it.
+    """
+    if ctx.skill:
+        return ctx.skill
+    owners = {
+        LAYER_OWNER[name]
+        for name, layer in _layers(ctx.card).items()
+        if name in LAYER_OWNER and _dict(layer).get("status") != "skipped"
+    }
+    return next(iter(owners)) if len(owners) == 1 else None
+
+
 def _required_layers(ctx: "Context") -> List[str]:
     mode = ctx.card.get("mode")
     if mode == "quick":
-        if not ctx.skill:
+        skill = _quick_skill(ctx)
+        if not skill:
             return []
-        names = QUICK_LAYERS.get(ctx.skill, (SKILL_LAYER[ctx.skill],))
+        names = QUICK_LAYERS.get(skill, (SKILL_LAYER[skill],))
         layers = _layers(ctx.card)
         run = [name for name in names if _dict(layers.get(name)).get("status") != "skipped"]
         return run if run else list(names)
@@ -1668,8 +1693,18 @@ def check_c2(ctx: Context) -> List[str]:
     problems: List[str] = []
     required = _required_layers(ctx)
     if mode == "quick" and not required:
-        if not any(_dict(layer).get("status") != "skipped" for layer in layers.values()):
+        active = [name for name, layer in layers.items() if _dict(layer).get("status") != "skipped"]
+        if not active:
             problems.append("quick mode without --skill needs at least one layer that is not skipped")
+        elif not ctx.skill:
+            owners = sorted({LAYER_OWNER[name] for name in active if name in LAYER_OWNER})
+            problems.append(
+                "quick mode without --skill: the layers that are not skipped ("
+                + ", ".join(active)
+                + ") belong to more than one skill ("
+                + ", ".join(owners)
+                + "), so the required layers cannot be checked; pass --skill <owning skill>"
+            )
         return problems
     for name in required:
         layer = layers.get(name)
@@ -1827,7 +1862,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--skill",
         choices=sorted(SKILL_LAYER),
-        help="the owning skill, used by C2 in quick mode",
+        help=(
+            "the owning skill, used by C2 in quick mode; without it the owning skill is "
+            "inferred from the layers the card did not skip"
+        ),
     )
     parser.add_argument(
         "--json",
@@ -1859,11 +1897,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     failures = [result for result in results if not result.ok]
     exit_code = 1 if failures else 0
 
+    owning = args.skill
+    if isinstance(card, dict) and card.get("mode") == "quick":
+        owning = _quick_skill(Context(card, text, skill=args.skill, repo=repo))
+
     if args.as_json:
         report = {
             "card": args.card,
             "output": args.output,
             "skill": args.skill,
+            "owning_skill": owning,
             "ok": not failures,
             "exit_code": exit_code,
             "checks": len(CHECKS),
