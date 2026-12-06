@@ -13,10 +13,12 @@ Exit code 0 when clean, 1 on any drift.
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import sys
 from fnmatch import fnmatch
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -962,6 +964,294 @@ def rule_bilingual_parity() -> list[str]:
     return findings
 
 
+# ---------------------------------------------------------------- v0.17 example rules
+
+# The typeset examples are generated: the builder takes every figure from the state card
+# and the band series, so a number in an example's table that neither carries is a hand
+# edit or a literal in the builder. `examples/lens-vNNN-<case>.html` is built from
+# `examples/data/<case>-state.json` and, when the case has a band, from
+# `examples/data/<case>-band.csv`.
+EXAMPLE_STEM_RE = re.compile(r"^lens-v\d+-(?P<case>.+)$")
+
+# A printed number is not glued to a letter, a dot, or an underscore on the left, and on
+# the right only an ordinal or a unit suffix may follow. `FY2026`, `T1`, `S3`, `424B5`,
+# `12b-25`, `CIK0001045810`, and `regime.real_10y` are identifiers the card carries too.
+NUMBER_TOKEN_RE = re.compile(r"(?<![\w.])[−+-]?\d[\d,]*(?:\.\d+)?(?:st|nd|rd|th|pp|bps|x)?(?![\w])")
+NUMBER_SUFFIX_RE = re.compile(r"(?:st|nd|rd|th|pp|bps|x)$")
+# the whitelisted forms: an ISO date, a version label, a section number, a page reference
+ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+VERSION_LABEL_RE = re.compile(r"\bv\d+(?:\.\d+)+\b")
+SECTION_NUMBER_RE = re.compile(r"(?:\bSection\s+|§\s*)\d+(?:\.\d+)*", re.IGNORECASE)
+PAGE_REFERENCE_RE = re.compile(r"\b(?:p\.|pp\.|pages?)\s*\d+(?:\s*[-–]\s*\d+)?", re.IGNORECASE)
+# a dash with spaces on both sides between two digits is a range, not a minus sign
+RANGE_DASH_RE = re.compile(r"(?<=\d)\s+[-–—]\s+(?=\d)")
+# the release label an example prints lives in the cover's meta block
+COVER_META_RE = re.compile(r'<div class="cover-meta">(.*?)</div>', re.DOTALL)
+
+
+def example_number_tokens(text: str) -> list[str]:
+    """The numbers a cell prints, once the whitelisted forms are removed."""
+    for pattern in (ISO_DATE_RE, VERSION_LABEL_RE, SECTION_NUMBER_RE, PAGE_REFERENCE_RE):
+        text = pattern.sub(" ", text)
+    return NUMBER_TOKEN_RE.findall(RANGE_DASH_RE.sub(" to ", text))
+
+
+def number_value(token: str) -> float:
+    """The value of a printed token: `1,814.6`, `−59.5`, `89th`, and `+43.4pp` all parse."""
+    digits = NUMBER_SUFFIX_RE.sub("", token.replace(",", "").replace("−", "-"))
+    return float(digits)
+
+
+def number_decimals(token: str) -> int:
+    digits = NUMBER_SUFFIX_RE.sub("", token.replace(",", ""))
+    return len(digits.split(".")[1]) if "." in digits else 0
+
+
+def number_matches(token: str, candidates) -> bool:
+    """True when `token` is one of `candidates` rounded to the precision it prints."""
+    printed = number_value(token)
+    tolerance = 0.5 * 10 ** (-number_decimals(token)) + 1e-9
+    return any(abs(printed - candidate) <= tolerance for candidate in candidates)
+
+
+def card_number_candidates(card) -> list[float]:
+    """Every number the card carries: its numeric leaves and the numbers in its strings."""
+    candidates: list[float] = []
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for item in node.values():
+                walk(item)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, bool):
+            return
+        elif isinstance(node, (int, float)):
+            candidates.append(float(node))
+        elif isinstance(node, str):
+            candidates.extend(number_value(token) for token in example_number_tokens(node))
+
+    walk(card)
+    return candidates
+
+
+def band_series(path: Path) -> tuple[dict[str, dict[str, str]], list[str]]:
+    """The band CSV as ({date: row}, column names)."""
+    with path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        names = list(reader.fieldnames or [])
+        if "date" not in names:
+            raise ValueError("the band series has no date column")
+        return {row["date"]: row for row in reader if row.get("date")}, names
+
+
+def band_column(label: str, names: list[str]) -> str | None:
+    """The band column a chart series label reads: `PE(TTM)` -> `pe`, `Lower band P20` -> `lower`."""
+    key = re.sub(r"[^a-z0-9]", "", label.lower())
+    exact = [name for name in names if name.replace("_", "") == key]
+    if exact:
+        return exact[0]
+    prefixes = sorted((name for name in names if key.startswith(name.replace("_", ""))), key=len)
+    return prefixes[0] if prefixes else None
+
+
+class ExampleTables(HTMLParser):
+    """Collect every table of an example as (is_chart_data_table, rows of (line, text))."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tables: list[tuple[bool, list[list]]] = []
+        self.rows: list[list] | None = None
+        self.chart = False
+        self.cell: list[str] | None = None
+        self.cell_line = 0
+
+    def close_cell(self) -> None:
+        if self.cell is not None and self.rows:
+            self.rows[-1][-1] = (self.cell_line, " ".join("".join(self.cell).split()))
+        self.cell = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("table", "tr", "td", "th"):
+            self.close_cell()
+        attributes = dict(attrs)
+        if tag == "table":
+            self.rows = []
+            self.chart = attributes.get("data-folio-data-table") == "true"
+        elif tag == "tr" and self.rows is not None:
+            self.rows.append([])
+        elif tag in ("td", "th") and self.rows:
+            self.cell = []
+            self.cell_line = self.getpos()[0]
+            self.rows[-1].append(self.cell)
+        elif tag == "br" and self.cell is not None:
+            self.cell.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th", "table"):
+            self.close_cell()
+        if tag == "table" and self.rows is not None:
+            self.tables.append((self.chart, self.rows))
+            self.rows = None
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+
+def rule_example_numbers_traceable() -> list[str]:
+    """Every number an example prints in a table comes from its state card or band series.
+
+    A chart's accessible data table is checked against the band series at the same date and
+    series. A row keyed by a card figure must print that figure's own value, not merely a
+    number the card happens to carry somewhere else, so that changing the card without
+    rebuilding the example is caught.
+    """
+    findings = []
+    for path in sorted((ROOT / "examples").glob("*.html")):
+        rel = path.relative_to(ROOT)
+        stem = EXAMPLE_STEM_RE.match(path.stem)
+        case = stem.group("case") if stem else path.stem
+        card_rel = Path("examples") / "data" / f"{case}-state.json"
+        card_path = ROOT / card_rel
+        if not card_path.is_file():
+            findings.append(f"{rel}:1: no state card at {card_rel.as_posix()}")
+            continue
+        try:
+            card = json.loads(card_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            findings.append(f"{card_rel.as_posix()}:1: is not readable: {exc}")
+            continue
+        figures = {
+            item.get("figure"): item
+            for item in card.get("core_figures") or []
+            if isinstance(item, dict)
+        }
+        candidates = card_number_candidates(card)
+
+        band_rel = Path("examples") / "data" / f"{case}-band.csv"
+        band_path = ROOT / band_rel
+        band: dict[str, dict[str, str]] | None = None
+        band_names: list[str] = []
+        if band_path.is_file():
+            try:
+                band, band_names = band_series(band_path)
+            except (OSError, csv.Error, ValueError) as exc:
+                findings.append(f"{band_rel.as_posix()}:1: is not readable: {exc}")
+
+        parser = ExampleTables()
+        parser.feed(read(path))
+        for index, (chart, rows) in enumerate(parser.tables, start=1):
+            if not rows:
+                continue
+            header = [text for _, text in rows[0]]
+            label = " | ".join(header)[:60]
+            value_column = header.index("Value") if "Value" in header else None
+            unnamed: set[int] = set()
+            for row in rows[1:]:
+                if not row:
+                    continue
+                source: dict[str, str] = {}
+                if chart:
+                    line, date = row[0]
+                    if band is None:
+                        findings.append(
+                            f"{rel}:{line}: the chart data table in table {index} has no "
+                            f"band series at {band_rel.as_posix()}"
+                        )
+                        break
+                    source = band.get(date) or {}
+                    if not source:
+                        findings.append(
+                            f"{rel}:{line}: chart row {date!r} is not a date in "
+                            f"{band_rel.as_posix()}"
+                        )
+                        continue
+                for column, (line, text) in enumerate(row):
+                    tokens = example_number_tokens(text)
+                    if chart:
+                        if column == 0:
+                            continue
+                        series = band_column(header[column], band_names)
+                        if series is None:
+                            if column not in unnamed:
+                                unnamed.add(column)
+                                findings.append(
+                                    f"{rel}:{line}: chart column {header[column]!r} does not "
+                                    f"name a column of {band_rel.as_posix()}"
+                                )
+                            continue
+                        try:
+                            expected_band = float(source[series])
+                        except (KeyError, TypeError, ValueError):
+                            expected_band = None
+                        for token in tokens:
+                            if expected_band is None or not number_matches(token, [expected_band]):
+                                findings.append(
+                                    f"{rel}:{line}: chart value {token} for {header[column]!r} "
+                                    f"on {date} is not {source.get(series)!r} in "
+                                    f"{band_rel.as_posix()}"
+                                )
+                        continue
+
+                    figure = None
+                    if value_column is not None and column == value_column:
+                        figure = figures.get(row[0][1])
+                    if figure is not None:
+                        key = row[0][1]
+                        expected = figure.get("value")
+                        if isinstance(expected, str):
+                            if expected not in text:
+                                findings.append(
+                                    f"{rel}:{line}: {key} prints {text!r} but the card's "
+                                    f"figure is {expected!r}"
+                                )
+                            continue
+                        if isinstance(expected, (int, float)) and not isinstance(expected, bool):
+                            if not tokens:
+                                findings.append(
+                                    f"{rel}:{line}: {key} prints no number but the card's "
+                                    f"figure is {expected!r}"
+                                )
+                            for token in tokens:
+                                if not number_matches(token, [float(expected)]):
+                                    findings.append(
+                                        f"{rel}:{line}: {key} prints {token} but the card's "
+                                        f"figure is {expected!r}"
+                                    )
+                            continue
+
+                    for token in tokens:
+                        if not number_matches(token, candidates):
+                            findings.append(
+                                f"{rel}:{line}: {token} in table {index} ({label}) is not in "
+                                f"{card_rel.as_posix()}"
+                            )
+    return findings
+
+
+def rule_example_version_label() -> list[str]:
+    """The release label an example prints on its cover is the one in `VERSION`."""
+    version_path = ROOT / "VERSION"
+    if not version_path.is_file():
+        return ["VERSION is missing"]
+    release = "v" + version_path.read_text(encoding="utf-8").strip()
+    findings = []
+    for path in sorted((ROOT / "examples").glob("*.html")):
+        rel = path.relative_to(ROOT)
+        text = read(path)
+        match = COVER_META_RE.search(text)
+        if not match:
+            findings.append(f"{rel}:1: no cover-meta block carries the release label")
+            continue
+        labels = sorted(set(VERSION_LABEL_RE.findall(match.group(1))))
+        if labels != [release]:
+            line = text.count("\n", 0, match.start()) + 1
+            findings.append(f"{rel}:{line}: the cover's release label is {labels}, not {release}")
+    return findings
+
+
 RULES = [
     ("agent-entrypoint", rule_agent_entrypoint),
     ("skill-skeleton", rule_skeleton),
@@ -971,6 +1261,8 @@ RULES = [
     ("mode-matrix", rule_mode_matrix),
     ("core-size-budget", rule_core_size_budget),
     ("bilingual-parity", rule_bilingual_parity),
+    ("example-numbers-traceable", rule_example_numbers_traceable),
+    ("example-version-label", rule_example_version_label),
 ]
 
 FILE_RULES = [

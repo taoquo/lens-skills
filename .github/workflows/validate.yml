@@ -19,3 +19,7 @@ jobs:
         run: REQUIRE_DIST=1 bash scripts/validate-skills.sh
       - name: Run script tests
         run: bash scripts/test.sh
+      - name: Validate the example against its state card
+        run: python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v017-chain-nvda.html
+      - name: Validate the example's state card as a research-log record
+        run: python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json

@@ -183,6 +183,84 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-06i — the example's numbers and release label in CI
+
+**Goal.** M3-04: put the example's compliance into CI. The two checker rules the plan names
+go live, `example-numbers-traceable` and `example-version-label`, and the workflow gains the
+two example steps: the output against its state card, and the card as a research-log record.
+
+**Method.** The scratch prototype became `rule_example_numbers_traceable` in
+`scripts/check_consistency.py`. It reads every `examples/*.html`, finds its data by the
+convention `examples/lens-vNNN-<case>.html` → `examples/data/<case>-state.json` and
+`examples/data/<case>-band.csv`, and checks every number printed in a table cell against the
+card's numeric leaves and the number tokens in the card's strings, at the precision the cell
+prints. A chart's accessible data table (`data-folio-data-table="true"`) is checked against
+the band series at the same date and the column its series label names. Round 2026-12-06h
+required a per-figure comparison: a row whose first cell is a card figure key, in a table
+with a `Value` column, must print that figure's own value; a string-valued figure must print
+that string. `rule_example_version_label` requires the cover's `cover-meta` block to carry
+`v{VERSION}` and no other version label. The workflow appends the two example steps after
+the script tests, and `AGENTS.md` now lists 20 wording invariants.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — 6 skills |
+| Consistency checker | `python3 scripts/check_consistency.py` | Pass — 20 rules, 0 drift, 96 files |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 585 tests, 17 of them new |
+| Dist parity | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass — 6 packages |
+| Output validator | `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v017-chain-nvda.html` | Pass — 0 failed of 43 checks |
+| Research-log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | Pass — exit 0, no output |
+| Workflow file | parsed with Ruby's YAML loader | Pass — 8 steps: checkout, the five existing steps, the two example steps |
+| Number trace, the live rule | `rule_example_numbers_traceable` on the chain example | Pass — 661 number tokens in 24 tables, 36 of them in the chart's data table, 0 untraceable |
+| Negative control, document figure | the `band.pe_latest` Value cell 43.55 → 43.56 | Caught — 1 finding |
+| Negative control, chart cell | 43.6 → 43.7 on 2026-08-27 | Caught — 1 finding |
+| Reverse control, card figure | the card's `band.pe_latest` 43.55465344 → 43.56, document unchanged | Caught — 1 finding; the prototype did not catch it |
+| Negative control, another table | the first `14.51` cell, in the data-freshness table, → 14.52 | Caught — 1 finding |
+| Negative control, release label | `VERSION` 0.16 → 0.17, cover unchanged | Caught — 1 finding |
+| Clean clone | the full sequence in a fresh clone of this commit | Pass — 585 tests, 96 files, 0 drift |
+
+**Failures and what fixed them.** `test_flags_a_chart_date_and_column_the_band_series_does_not_carry`
+failed while the new tests were first run: the expected list had the unknown-date finding
+first, the rule reports in document order, so the unnamed column is reported on the first
+chart row (line 17) before the unknown date on the second (line 18). The expectation was
+corrected to the rule's order; the rule was not changed.
+
+**Review findings, not test failures.**
+
+1. **The prototype's token pattern skipped numbers that a letter follows.** Ordinals
+   (`89th`, `2.98th`, `44th`, `3rd`) and percentage points (`+43.4pp`) were unchecked, and
+   `2.98th` was read as `2`, which the card carries as `Tier 2`. The rule accepts only the
+   suffixes `st`, `nd`, `rd`, `th`, `pp`, `bps`, and `x` after a number. The token count
+   rises from 658 to 661: three ordinals are new tokens, `2.98th` replaces `2`, and the four
+   `pp` values replace four truncated ones.
+2. **Identifiers stay outside the number rule by design.** `FY2026`, `T1`, `S3`, `424B5`,
+   `12b-25`, `CIK0001045810`, and a figure key such as `regime.real_10y` are glued to a
+   letter, a dot, or an underscore on the left. A renamed figure key is therefore not
+   detected by this rule.
+3. **A dash with spaces on both sides between two digits is read as a range**, not as a
+   minus sign. The chain example has no such cell; the fixture does.
+4. **The rule covers tables only, as the plan specifies.** Numbers in prose, captions, and
+   headings are not checked. No table carries a page number — the Folio footer does — so the
+   page-reference whitelist is exercised only by the fixture.
+5. **The per-figure comparison reaches the Core Figure Check's 60 rows.** The triggers table
+   has no `Value` column, so its rows are checked against the card as a whole.
+6. **The naming convention is part of the rule.** A second example needs a
+   `<case>`-prefixed state card and band series, or the rule reports that the card is
+   missing.
+7. **The two example steps were already run by hand in earlier rounds.** This round adds
+   them to the workflow; the seven steps were run locally in the workflow's order.
+
+**Not verified.** CI was not executed on GitHub: nothing is pushed, and the workflow was
+parsed, not run. No second reader. The suffix list is English (`pp`, `bps`, ordinals); a
+Chinese-language example would need its own. The release label is read from the Folio
+template's `cover-meta` block, so another template would need the rule re-pointed. The
+Treasury tier discrepancy recorded in round 2026-12-06f, the valuation-read load miss
+recorded in round 2026-12-06d, the V-28 random-walk control not re-run in round
+2026-12-06h, and the split-basis behaviour recorded there are still open. The cover still
+reads v0.16 until M3-07.
+
 ### Round 2026-12-06h — the old cases removed, the guides re-pointed, and the chain figure's contract gap
 
 **Goal.** M3-03: delete the seven pre-v0.15 cases, their builders, and the illustrative PE

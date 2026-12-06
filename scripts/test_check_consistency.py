@@ -4,7 +4,8 @@
 Every rule runs against a minimal temporary tree built from a dict of relative path ->
 text, with the checker's module-level ROOT patched to it, so nothing is written into the
 repository. Each new rule has one fixture that makes it fire and one clean fixture, the
-three changes to the existing rules have their own cases, and one test asserts that the
+three changes to the existing rules have their own cases, the two example rules run against
+a generated example with its state card and band series, and one test asserts that the
 real repository is clean.
 
 `validate_skills.check_state_card_schema` is covered at the end.
@@ -783,6 +784,295 @@ class BilingualParityTest(TreeCase):
         self.assertEqual(findings, [])
 
 
+EXAMPLE_REL = "examples/lens-v017-demo.html"
+EXAMPLE_CARD_REL = "examples/data/demo-state.json"
+EXAMPLE_BAND_REL = "examples/data/demo-band.csv"
+
+EXAMPLE_COVER_META = (
+    '<div class="cover-meta"><strong>lens</strong><br>v0.16 case<br>As of 2026-08-27</div>'
+)
+EXAMPLE_VIX_ROW = (
+    "<tr><td>regime.vix_close</td><td>14.51</td><td>index points</td>"
+    "<td>2026-08-27</td><td>prior close 15.21 on 2026-08-26</td></tr>"
+)
+EXAMPLE_PE_ROW = (
+    "<tr><td>band.pe_latest</td><td>43.55</td><td>times</td>"
+    "<td>2026-08-27</td><td>price 348.58 over TTM net income 192,879,000,000</td></tr>"
+)
+EXAMPLE_DECOMP_ROW = (
+    "<tr><td>band.decomp_pe_change_pct</td><td>−59.5</td><td>%</td>"
+    "<td>2023-10-02 to 2026-08-27</td><td>PE 107.60 to 43.55</td></tr>"
+)
+EXAMPLE_SLOPE_ROW = (
+    "<tr><td>band.slope</td><td>rising</td><td>direction</td>"
+    "<td>2026-08-27</td><td>the 89th percentile of the window; revenue 83.4% = +43.4pp</td></tr>"
+)
+EXAMPLE_CHART_FIRST_ROW = "<tr><td>2026-08-26</td><td>43.1</td><td>36</td></tr>"
+EXAMPLE_CHART_LAST_ROW = "<tr><td>2026-08-27</td><td>43.6</td><td>36</td></tr>"
+EXAMPLE_DATA_ROW = "<tr><td>Cboe VIX close</td><td>14.51</td><td>2026-08-27</td></tr>"
+EXAMPLE_REFERENCE_ROW = "<tr><td>Section 4.2, p. 12, v0.16</td><td>1 - 2</td></tr>"
+
+EXAMPLE_HTML = "\n".join(
+    [
+        "<!doctype html>",
+        "<html><body>",
+        '<section class="cover">',
+        EXAMPLE_COVER_META,
+        "</section>",
+        '<section class="chapter">',
+        "<h2>Core Figure Check</h2>",
+        "<table><thead><tr><th>Metric</th><th>Value</th><th>Unit</th><th>Period</th>"
+        "<th>Cross-check</th></tr></thead>",
+        "<tbody>",
+        EXAMPLE_VIX_ROW,
+        EXAMPLE_PE_ROW,
+        EXAMPLE_DECOMP_ROW,
+        EXAMPLE_SLOPE_ROW,
+        "</tbody></table>",
+        '<table class="folio-table compact" data-folio-data-table="true"><thead><tr>'
+        "<th>Category</th><th>PE(TTM)</th><th>Lower band P20</th></tr></thead>",
+        "<tbody>",
+        EXAMPLE_CHART_FIRST_ROW,
+        EXAMPLE_CHART_LAST_ROW,
+        "</tbody></table>",
+        "<table><thead><tr><th>Data</th><th>Value</th><th>As of</th></tr></thead>",
+        "<tbody>",
+        EXAMPLE_DATA_ROW,
+        "</tbody></table>",
+        "<table><thead><tr><th>Reference</th><th>Value</th></tr></thead>",
+        "<tbody>",
+        EXAMPLE_REFERENCE_ROW,
+        "</tbody></table>",
+        "</section>",
+        "</body></html>",
+        "",
+    ]
+)
+
+EXAMPLE_BAND = (
+    "date,price,ttm_eps,pe,lower,middle,upper\n"
+    "2026-08-26,344.11,7.9861,43.09,36.00624827,45.16958866,59.6291582\n"
+    "2026-08-27,348.58,8.0033,43.55465344,36.00624827,45.16958866,59.6291582\n"
+)
+
+
+def example_card(pe_latest: float = 43.55465344) -> dict:
+    return {
+        "schema": 2,
+        "run_id": "demo-20260827",
+        "as_of": "2026-08-27",
+        "core_figures": [
+            {
+                "figure": "regime.vix_close",
+                "value": 14.51,
+                "unit": "index points",
+                "period": "2026-08-27",
+                "cross_check": "prior close 15.21 on 2026-08-26",
+            },
+            {
+                "figure": "band.pe_latest",
+                "value": pe_latest,
+                "unit": "times",
+                "period": "2026-08-27",
+                "cross_check": "price 348.58 over TTM net income 192,879,000,000",
+            },
+            {
+                "figure": "band.decomp_pe_change_pct",
+                "value": -59.52,
+                "unit": "%",
+                "period": "2023-10-02 to 2026-08-27",
+                "cross_check": "PE 107.60 to 43.55",
+            },
+            {
+                "figure": "band.slope",
+                "value": "rising",
+                "unit": "direction",
+                "period": "2026-08-27",
+                "cross_check": "the 89th percentile of the window; revenue 83.4% = +43.4pp",
+            },
+        ],
+        "source_pool": [
+            {
+                "id": "S1",
+                "tier": "Tier 1",
+                "publisher": "Cboe",
+                "locator": "https://example.org/series/vix",
+            }
+        ],
+    }
+
+
+def example_files(card=example_card(), band=EXAMPLE_BAND, html=EXAMPLE_HTML) -> dict:
+    """The fixture tree: an example, its state card (None leaves it out), and its band series."""
+    files = {"VERSION": "0.16\n", EXAMPLE_REL: html}
+    if card is not None:
+        files[EXAMPLE_CARD_REL] = card if isinstance(card, str) else json.dumps(card, indent=2)
+    if band is not None:
+        files[EXAMPLE_BAND_REL] = band
+    return files
+
+
+class ExampleNumbersTraceableTest(TreeCase):
+    def test_clean_tree_reports_nothing(self):
+        self.assertEqual(self.run_rule(cc.rule_example_numbers_traceable, example_files()), [])
+
+    def test_flags_a_number_the_card_does_not_carry(self):
+        html = EXAMPLE_HTML.replace(
+            EXAMPLE_DATA_ROW, EXAMPLE_DATA_ROW.replace(">14.51<", ">14.52<")
+        )
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, example_files(html=html)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_DATA_ROW)}: 14.52 in table 3 "
+                f"(Data | Value | As of) is not in {EXAMPLE_CARD_REL}"
+            ],
+        )
+
+    def test_flags_a_row_that_prints_a_value_the_card_carries_elsewhere(self):
+        # the card still carries 43.55 in a cross-check string, so only a comparison
+        # against the figure's own value can see that the card moved
+        self.assertEqual(
+            self.run_rule(
+                cc.rule_example_numbers_traceable, example_files(card=example_card(pe_latest=43.56))
+            ),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_PE_ROW)}: band.pe_latest prints "
+                "43.55 but the card's figure is 43.56"
+            ],
+        )
+
+    def test_flags_a_row_that_prints_a_number_the_figure_does_not_carry(self):
+        html = EXAMPLE_HTML.replace(
+            EXAMPLE_PE_ROW, EXAMPLE_PE_ROW.replace(">43.55<", ">43.56<")
+        )
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, example_files(html=html)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_PE_ROW)}: band.pe_latest prints "
+                "43.56 but the card's figure is 43.55465344"
+            ],
+        )
+
+    def test_flags_a_row_that_prints_a_string_the_figure_does_not_carry(self):
+        html = EXAMPLE_HTML.replace(
+            EXAMPLE_SLOPE_ROW, EXAMPLE_SLOPE_ROW.replace(">rising<", ">falling<")
+        )
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, example_files(html=html)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_SLOPE_ROW)}: band.slope prints "
+                "'falling' but the card's figure is 'rising'"
+            ],
+        )
+
+    def test_flags_a_row_that_prints_no_number_for_a_numeric_figure(self):
+        html = EXAMPLE_HTML.replace(EXAMPLE_PE_ROW, EXAMPLE_PE_ROW.replace(">43.55<", ">n/a<"))
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, example_files(html=html)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_PE_ROW)}: band.pe_latest prints "
+                "no number but the card's figure is 43.55465344"
+            ],
+        )
+
+    def test_flags_a_chart_value_the_band_series_does_not_carry(self):
+        html = EXAMPLE_HTML.replace(
+            EXAMPLE_CHART_LAST_ROW, EXAMPLE_CHART_LAST_ROW.replace(">43.6<", ">43.7<")
+        )
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, example_files(html=html)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_CHART_LAST_ROW)}: chart value "
+                f"43.7 for 'PE(TTM)' on 2026-08-27 is not '43.55465344' in {EXAMPLE_BAND_REL}"
+            ],
+        )
+
+    def test_flags_a_chart_date_and_column_the_band_series_does_not_carry(self):
+        html = EXAMPLE_HTML.replace(
+            EXAMPLE_CHART_LAST_ROW, EXAMPLE_CHART_LAST_ROW.replace("2026-08-27", "2026-08-28")
+        ).replace("<th>Lower band P20</th>", "<th>Median band</th>")
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, example_files(html=html)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_CHART_FIRST_ROW)}: chart column "
+                f"'Median band' does not name a column of {EXAMPLE_BAND_REL}",
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_CHART_LAST_ROW)}: chart row "
+                f"'2026-08-28' is not a date in {EXAMPLE_BAND_REL}",
+            ],
+        )
+
+    def test_flags_an_example_without_a_state_card(self):
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, example_files(card=None)),
+            [f"{EXAMPLE_REL}:1: no state card at {EXAMPLE_CARD_REL}"],
+        )
+
+    def test_flags_a_chart_table_without_a_band_series(self):
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, example_files(band=None)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_CHART_FIRST_ROW)}: the chart data "
+                f"table in table 2 has no band series at {EXAMPLE_BAND_REL}"
+            ],
+        )
+
+    def test_flags_a_band_series_without_a_date_column(self):
+        self.assertEqual(
+            self.run_rule(
+                cc.rule_example_numbers_traceable, example_files(band="price,pe\n348.58,43.55\n")
+            ),
+            [
+                f"{EXAMPLE_BAND_REL}:1: is not readable: the band series has no date column",
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_CHART_FIRST_ROW)}: the chart data "
+                f"table in table 2 has no band series at {EXAMPLE_BAND_REL}",
+            ],
+        )
+
+    def test_flags_a_state_card_that_is_not_json(self):
+        findings = self.run_rule(
+            cc.rule_example_numbers_traceable, example_files(card="{ not json")
+        )
+        self.assertEqual(len(findings), 1, findings)
+        self.assertTrue(findings[0].startswith(f"{EXAMPLE_CARD_REL}:1: is not readable:"), findings)
+
+
+class ExampleVersionLabelTest(TreeCase):
+    def test_clean_tree_reports_nothing(self):
+        self.assertEqual(self.run_rule(cc.rule_example_version_label, example_files()), [])
+
+    def test_flags_a_cover_label_that_is_not_the_release(self):
+        html = EXAMPLE_HTML.replace("v0.16 case", "v0.15 case")
+        self.assertEqual(
+            self.run_rule(cc.rule_example_version_label, example_files(html=html)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_COVER_META)}: the cover's release "
+                "label is ['v0.15'], not v0.16"
+            ],
+        )
+
+    def test_flags_a_cover_without_a_release_label(self):
+        html = EXAMPLE_HTML.replace("v0.16 case", "case")
+        self.assertEqual(
+            self.run_rule(cc.rule_example_version_label, example_files(html=html)),
+            [
+                f"{EXAMPLE_REL}:{line_of(EXAMPLE_HTML, EXAMPLE_COVER_META)}: the cover's release "
+                "label is [], not v0.16"
+            ],
+        )
+
+    def test_flags_an_example_without_a_cover_meta_block(self):
+        html = EXAMPLE_HTML.replace(EXAMPLE_COVER_META, '<div class="cover-title">Demo</div>')
+        self.assertEqual(
+            self.run_rule(cc.rule_example_version_label, example_files(html=html)),
+            [f"{EXAMPLE_REL}:1: no cover-meta block carries the release label"],
+        )
+
+    def test_flags_a_missing_version_file(self):
+        files = example_files()
+        del files["VERSION"]
+        self.assertEqual(self.run_rule(cc.rule_example_version_label, files), ["VERSION is missing"])
+
+
 class RealRepositoryTest(unittest.TestCase):
     def test_the_repository_is_clean(self):
         buffer = io.StringIO()
@@ -791,7 +1081,7 @@ class RealRepositoryTest(unittest.TestCase):
         output = buffer.getvalue()
         self.assertEqual(status, 0, output)
         self.assertNotIn("DRIFT", output)
-        self.assertIn("0 drift across 18 rules", output)
+        self.assertIn("0 drift across 20 rules", output)
 
 
 BASE_SCHEMA = {
