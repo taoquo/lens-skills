@@ -517,14 +517,14 @@ def build(c, band_rows):
     out.append(
         figure(
             "chain-band",
-            f"Point-in-time reconstruction on an illustrative path: {c.f('band.window')} sessions from {window_start} to "
-            f"{as_of}, of which {c.f('band.effective_sample')} are effective at the latest date. The solid line is the "
-            f"trailing-twelve-month PE on a seeded random-walk price path, not a price record; the dashed lines are the "
+            f"NVDA, reported-basis TTM: PE = price x shares / trailing-twelve-month net income. Point-in-time "
+            f"reconstruction on an illustrative path: {c.f('band.window')} sessions from {window_start} to {as_of}. "
+            f"The solid line is that PE on a seeded random-walk price path, not a price record; the dashed lines are the "
             f"{ordinal(c.v('band.lower_percentile'))} and {ordinal(c.v('band.upper_percentile'))} percentiles of the "
             f"{c.f('band.window')} observations ending at each date, so every point is scored against the band it actually "
             f"faced. On {as_of} the multiple is {c.f('band.pe_latest')} times against a {c.f('band.lower')} lower edge, a "
             f"{c.f('band.middle')} middle and a {c.f('band.upper')} upper edge: the {ordinal(c.v('band.percentile'))} "
-            f"percentile of the window. The exhibit is descriptive: it supports no conclusion, no level and no probability "
+            f"percentile of the window. Descriptive, not a signal: it supports no conclusion, no level and no probability "
             f"of reversion.",
         )
     )
@@ -535,6 +535,11 @@ def build(c, band_rows):
                 ["Latest multiple", f"{c.f('band.pe_latest')} times"],
                 ["Band: lower / middle / upper", f"{c.f('band.lower')} / {c.f('band.middle')} / {c.f('band.upper')} times"],
                 ["Position in the window", f"{ordinal(c.v('band.percentile'))} percentile"],
+                [
+                    "Slope",
+                    f"{c.s('band.slope')}: the multiple's median over the last {c.f('band.slope_window')} observations "
+                    f"against the {c.f('band.slope_window')} before them",
+                ],
                 ["Effective sample", f"{c.f('band.effective_sample')} of {c.f('band.window')} observations"],
                 [
                     "Pinned segment",
@@ -960,7 +965,7 @@ def band_fixture(c, band_rows):
     return {
         "schema_version": "3.0",
         "kind": "line-chart",
-        "title": "PE(TTM) against its rolling band",
+        "title": "NVIDIA PE(TTM) Band",
         "unit": "x",
         "locale": "en-US",
         "language": "en-US",

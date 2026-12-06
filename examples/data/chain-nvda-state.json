@@ -3644,6 +3644,32 @@
       "estimate_method": "percentile rank of the latest multiple inside its trailing window"
     },
     {
+      "figure": "band.slope",
+      "value": "rising",
+      "unit": "direction",
+      "period": "2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "median 56.99 over the last 250 observations against 41.58 over the 250 before them",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "direction of the multiple's rolling median, at a 2 percent threshold"
+    },
+    {
+      "figure": "band.slope_window",
+      "value": 250,
+      "unit": "observations",
+      "period": "2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "observations in each half of the slope comparison",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "length of each half of the slope comparison"
+    },
+    {
       "figure": "band.window",
       "value": 750,
       "unit": "sessions",
