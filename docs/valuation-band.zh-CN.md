@@ -32,7 +32,7 @@
 
 ### 2.1 CSV 格式
 
-脚本接受两种输入。第一种是现成的 PE 序列：
+脚本接受三种输入。第一种是现成的 PE 序列：
 
 ```csv
 date,pe
@@ -50,6 +50,18 @@ date,market_cap,ttm_net_profit
 2026-11-24,3740000000000,224000000000
 ```
 
+第三种是价格加上当日已知的盈利，脚本计算 `PE = price / ttm_eps`，并检查知悉日期（数字为示例）：
+
+```csv
+date,price,ttm_eps,published_at
+2026-11-20,133.70,10.00,2026-11-19
+2026-11-23,177.30,10.00,2026-11-19
+2026-11-24,166.70,10.00,2026-11-19
+```
+
+`ttm_ni` 加 `shares` 可以替代 `ttm_eps`，`known_at` 可以替代 `published_at`。文件同时带 `pe`、价格、
+盈利和知悉日期时（`scripts/lens_data.py pit` 的输出就是这种），图仍按 `pe` 列绘制，知悉日期照常检查。
+
 规则：
 
 - `PE(TTM) = 总市值 / TTM 归母净利润`。
@@ -63,9 +75,64 @@ date,market_cap,ttm_net_profit
 - 同一条估值带里不能混用 reported 和 adjusted。
 - 供应商 PE 序列属于 Tier 3 证据。能对回 filings 就对回；否则确信度封顶 `medium`。
 - `as_of`、`published_at`、`retrieved_at` 分开记录。
+- 知悉日期是 `published_at` 或 `known_at`。盈利披露晚于价格日期的行属于前视错误：脚本丢弃该行，
+  并在 stderr 和诊断 JSON 里计数。带 `status` 列且不是 `ok` 的行同样被丢弃并计数。
 
 日期支持 `YYYY-MM-DD`、`YYYY/MM/DD`、`YYYYMMDD`。缺失、非数字、零或负 PE 的行会被跳过，
 并在 stderr 计数。
+
+### 2.2 用抓取工具生成序列
+
+`scripts/lens_data.py pit` 从 `sec-companyfacts` 快照和价格文件重建 point-in-time PE 序列：
+每个价格日期都配上当日已经公开的盈利和股本。
+
+```bash
+LENS_CONTACT=research@example.org python3 -I scripts/lens_data.py fetch sec-companyfacts --param cik=0001045810
+python3 -I scripts/lens_data.py pit \
+  --facts data/snapshots/sec-companyfacts/<snapshot>.json \
+  --prices nvda-close.csv \
+  --ni-tag us-gaap:NetIncomeLoss \
+  --output nvda-pit.csv
+python3 scripts/pe_band_chart.py --input nvda-pit.csv --output nvda-pe-band.svg \
+  --diagnostics nvda-pe-band.diagnostics.json
+```
+
+`LENS_CONTACT` 要换成真实的联系地址：SEC 要求 User-Agent 带联系方式，没有它工具会拒绝抓取。
+快照路径是 `fetch` 输出的 envelope 里的 `snapshot` 字段。envelope、退出码和快照规则见
+`references/market-data-feeds.md`。
+
+计算方式：
+
+1. **单季。** 期间长度在 80–100 天的 duration 事实就是一个季度。更长的年初至今事实，用同一个
+   起点的上一条年初至今事实相减得到单季，前提是上一条的期末早 80–100 天。链条有缺口，该季度
+   记为缺失。超过 100 天的季度（如零售业 16 周的财季）不会被识别，该行报缺失，不做猜测。
+2. **当时可知。** 只有 `filed` 日期不晚于价格日期的事实才计入。重述是同一期间的第二条事实；
+   在它披露之前用的是原数字，所以今天重建与当时重建得到同一行。
+3. **TTM。** 价格日期已知的最近四个连续季度。不足四个，该行记为 `missing:ttm`。
+4. **股本。** `dei:EntityCommonStockSharesOutstanding` 是每份申报封面上的股数，是时点数，用作
+   市值股本。发行人从未披露这个标签时，工具退回
+   `us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding`，并在 `basis` 里写
+   `shares=weighted-average-diluted-fallback`；那是期间加权平均，属于 EPS 分母，用它算出的行
+   不是市值口径的倍数。
+5. **PE。** `--pe-method market-cap`（默认）：`PE = 价格 × 股本 / TTM 净利润`。
+   `--pe-method eps`：`PE = 价格 / TTM 摊薄 EPS`，TTM EPS 是四个季度的
+   `us-gaap:EarningsPerShareDiluted` 之和，每个季度各用自己期间的加权平均。窗口内股本变动时，
+   两种方法会有差异。
+
+输出列为 `date,price,ttm_ni,shares,ttm_eps,pe,known_at,status,basis,fact_ids`。
+
+- `known_at` 是所用事实中最晚的 `filed` 日期，即该行可以算出来的日子。
+- `status` 为 `ok`、`missing:ttm`、`missing:shares`、`missing:eps` 或 `non-positive-earnings`。
+  只有 `ok` 的行带倍数；绘图脚本丢弃其余行并计数。
+- `basis` 写明标签和方法；`fact_ids` 列出每条所用事实的 `concept|start|end|filed|accession`。
+- 市值法下 `ttm_eps` 是 `ttm_ni / shares`，是派生值，不是披露的 EPS。
+
+价格文件是 `date,close`，用未复权收盘价。`--as-of` 限定重建的截止日，`--cik` 校验发行人。
+缺失的序列不做估算，行内写明原因。
+
+`--ni-tag` 传承担归母净利润的标签，美国发行人用 `us-gaap:NetIncomeLoss`。`us-gaap:ProfitLoss`
+含少数股东损益；当发行人披露了 `us-gaap:NetIncomeLossAttributableToNoncontrollingInterest`
+而传入的是 `ProfitLoss` 时，工具会警告分母不是归母口径。
 
 ## 3. 快速开始
 
@@ -76,15 +143,18 @@ python3 scripts/pe_band_chart.py \
   --input examples/data/nvda-pe-ttm-illustrative.csv \
   --output nvda-pe-band.svg \
   --table-output nvda-pe-band.csv \
-  --summary-json nvda-pe-band.json
+  --summary-json nvda-pe-band.json \
+  --diagnostics nvda-pe-band.diagnostics.json
 ```
 
 输出：
 
-- `nvda-pe-band.svg`：自包含图表，含 PE 线、滚动带、当前标注和页脚。
+- `nvda-pe-band.svg`：自包含图表，含 PE 线、滚动带、最新点标记和页脚。
 - `nvda-pe-band.csv`：可选的 `date,pe,lower,middle,upper,percentile` 表，也是无法渲染图表时的
   表格回退。
 - `nvda-pe-band.json`：可选的最新观测摘要，含当前 PE、带值、百分位、斜率、窗口和观测数。
+- `nvda-pe-band.diagnostics.json`：可选的窗口诊断，含窗口有效样本量、某条带边最长的不动区间、
+  带宽度百分位和 EPS/PE 分解。
 
 命令还会打印一行摘要：
 
@@ -104,7 +174,9 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 
 | 参数 | 默认值 | 含义 |
 |---|---|---|
-| `--input` | 必填 | CSV 路径 |
+| `--input` | 必填 | CSV 路径：`date,pe`；`date,market_cap,ttm_net_profit`；或 `date,price,ttm_eps,published_at` |
+| `--normalized-input` | 无 | 可选的第二个 CSV，日期与 `--input` 相同，倍数基于正常化盈利 |
+| `--diagnostics` | 无 | 可选的 JSON，含窗口有效样本量、最长钉住区间、带宽度百分位和 EPS/PE 分解 |
 | `--output` | `pe-band.svg` | SVG 输出路径 |
 | `--table-output` | 无 | 可选的逐日带值 CSV |
 | `--summary-json` | 无 | 可选的最新观测 JSON 摘要 |
@@ -115,6 +187,9 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 | `--pe-col` | `pe` | PE 列名 |
 | `--market-cap-col` | `market_cap` | 没有 `pe` 时使用的市值列 |
 | `--profit-col` | `ttm_net_profit` | 没有 `pe` 时使用的 TTM 利润列 |
+| `--price-col` | `price` | 价格列，与盈利和知悉日期一起使用 |
+| `--eps-col` | `ttm_eps` | TTM EPS 列；也可以用 `ttm_ni` 加 `shares` |
+| `--published-col` | `published_at` | 知悉日期列；也接受 `known_at` |
 | `--window` | `750` | 滚动窗口的观测数 |
 | `--min-obs` | `250` | 开始画带所需的最小观测数 |
 | `--method` | `percentile` | `percentile` 或 `mean` |
@@ -146,7 +221,8 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 
 观测数达到 `min-obs` 后开始画带。预热期使用文件开始以来已有的观测；达到 `window` 后才是
 完整的滚动窗口。因此页脚写的是 `window ≤ N obs`。如果希望从第一个带点开始就是完整窗口，
-把 `--min-obs` 设为与 `--window` 相同。
+把 `--min-obs` 设为与 `--window` 相同。页脚还会写 `latest window M obs`，即最新日期的带实际
+用到的观测数。
 
 用全样本均值和标准差横跨整段历史，会引入未来信息。它可以作为 `all-history descriptive`
 参考，但必须单独标注，不能用于百分位或信号。
@@ -162,10 +238,19 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 | 斜率 | 最近 1–2 年滚动中位数的方向和幅度 | 中轨下移会让同一个绝对倍数看起来更便宜 |
 | 环境 | 盈利趋势、利率/ERP、结构性变化 | 盈利下行的低倍数、或高利率环境下的低倍数，不等于便宜 |
 | 分解 | 把价格变动拆成 EPS(TTM) 贡献和倍数贡献 | EPS 持平而价格上涨是重估；EPS 上升而倍数下降是杀估值 |
+| 样本质量 | 窗口的有效样本量，以及某条带边最长的不动区间 | 带边被某一簇历史值钉住、或窗口内不同取值远少于行数时，带比它的观测数看起来更薄 |
 
 分解在对数口径下是恒等式：`log(价格) = log(EPS) + log(PE)`。用与估值带相同的窗口报告
 哪一项主导。若倍数主导，变动来自折现率、仓位或情绪；若 EPS 主导，先跑盈利质量筛子，
-再把它算作基本面改善。
+再把它算作基本面改善。输入带价格和盈利时，`--diagnostics` 在 `eps_pe_decomposition` 里给出
+最新窗口的分解。
+
+`--diagnostics` 同时给出样本质量读数。`effective_sample` 是最新窗口内不同 PE 值的个数；长期
+不变的序列，不同取值会远少于行数。某条带边连续 `max(20, window / 10)` 个观测以上不动时，
+`pinned_segment` 为真，`longest_constant_run` 给出该区间的起止日期和取值。被钉住的带边由仍在
+窗口内的某一簇历史值决定，不是当前信息：仓库跟踪的示例序列里，上轨从 2024-05-14 到
+2026-01-07 一直停在 117.79x，因为 2023 年的那一簇始终留在窗口里，而同期倍数本身在 35.9x 到
+78.4x 之间波动。钉住的带边要和位置读数一起报告；它不改变带，也不是信号。
 
 把结果映射到五种估值读数之一：`undemanding`、`reasonable`、`demanding`、
 `priced for perfection`、`not solvable`。估值带可以作为前三者的交叉校验；后两者必须依赖
@@ -206,6 +291,10 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 成长企业必须给出增长假设，否则不计算缺口，T2 只保留水平值。盈利一侧在分母等级为 `Watch` 或更差时，
 使用 [`equity-research/references/earnings-normalization.md`](../equity-research/references/earnings-normalization.md)
 给出的正常化口径，而不是原始 TTM。
+
+把这个口径画成第二条线：`--normalized-input` 接受一个与 `--input` 日期相同、倍数基于正常化
+盈利的 CSV，用弱化色画出，并在摘要 JSON 的 `normalized.gap_vs_reported` 和
+`normalized.percentile_gap` 里报告差距。两条序列必须来自同一个价格序列；日期不同，工具会拒绝。
 
 ```bash
 python3 scripts/pe_band_chart.py \
@@ -274,7 +363,8 @@ skill 会进入 `valuation-band` 模式，输出：
 - 宿主无法画图时，输出同字段的表格回退。
 - 不能把图说成买入/卖出信号、目标价或均值回归概率。
 
-脚本为独立 SVG 实现了这些元素。NVIDIA 案例用 Folio 画同样的元素：一条线性 PE 轴同时装下 2023 年
+脚本为独立 SVG 实现了这些元素，并且只在最新点上画一个点、不标数值。NVIDIA 案例用 Folio 画同样的
+元素：一条线性 PE 轴同时装下 2023 年
 214x 的峰值和 2026 年的 16.7x，会把案例要讲的这段时期压成一条平线，所以图上从 2023-12 起画，
 也就是当前 750 个观测窗口的起点附近。仓库跟踪的 `line-chart` fixture 在时间轴上放 12 个等间隔
 日期（2023-12 至 2026-11）：PE(TTM) 线，以及每个日期各自的下轨（P20）和上轨（P80）。最后一个
@@ -307,6 +397,10 @@ python3 scripts/pe_band_chart.py \
 所以低倍数建立在峰值、且现金转化偏弱的盈利上。「便宜」被收回，读数封顶在 `reasonable`。
 2023-Q4 至 2026-Q4 的变动由 EPS 主导：价格 +213%，EPS(TTM) +1,125%，倍数 -74.4%，因此价格
 上升不是重估。标签仍是 `hold`，因为约束在现金流转化与治理，不在价格。
+
+对同一份示例序列加 `--diagnostics`：窗口有 750 个观测、680 个不同取值，`pinned_segment` 为真——
+上轨在 432 个观测里停在 117.79x（2024-05-14 至 2026-01-07），因为 2023 年的那一簇一直留在滚动
+窗口内。无论如何带都是描述性的；诊断说明的是窗口里有多少在动。
 
 案例本身走 Folio 路径。`examples/data/nvda-pe-band-folio.json` 是仓库跟踪的 `line-chart`
 fixture：从 2023-12 起取 12 个等间隔日期的 PE(TTM) 线，以及每个日期各自的下轨（P20）和上轨
@@ -353,6 +447,9 @@ Folio `embed-drawing` 路径会根据 fixture 的序列自动生成可见表格�
 - [ ] 明确 reported 与 adjusted 口径，且不混用。
 - [ ] 使用总市值和全部股份类别；处理股本变化。
 - [ ] 滚动、point-in-time；不用全样本带做信号。
+- [ ] 已检查知悉日期：没有任何一行使用晚于价格日期才披露的盈利。
+- [ ] 已读诊断：有效样本量和钉住区间与位置一起报告。
+- [ ] 分母等级为 `Watch` 或更差时，已画出正常化盈利的线。
 - [ ] 写清窗口、观测数、算法和覆盖率。
 - [ ] 报告位置、百分位、斜率、环境，以及 EPS/PE 分解。
 - [ ] 跑失败检查；缺失项标为 unavailable。

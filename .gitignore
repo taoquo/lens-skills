@@ -9,6 +9,9 @@ reports/
 tmp/
 research-log/
 
+# Fetched snapshots and feed health (local data, never committed)
+data/
+
 # Build artifacts
 dist/
 

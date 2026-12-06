@@ -14,10 +14,14 @@ Examples:
     python3 scripts/pe_band_chart.py --input pe.csv --method mean --k 1
     python3 scripts/pe_band_chart.py --input pe.csv --real-yield-input real10y.csv \
         --spread-table-output spread.csv --summary-json summary.json
+    python3 scripts/pe_band_chart.py --input pit.csv --output pe-band.svg \
+        --diagnostics diagnostics.json --normalized-input normalized.csv
 
 Input columns:
     date,pe
     date,market_cap,ttm_net_profit
+    date,price,ttm_eps,published_at   (PE = price / ttm_eps, published_at <= date)
+    date,price,ttm_ni,shares,known_at   (the output of `lens_data.py pit`)
 
 Optional real-yield columns (for the rate-adjusted test):
     date,real_yield
@@ -25,6 +29,9 @@ Optional real-yield columns (for the rate-adjusted test):
 Dates are ISO `YYYY-MM-DD` (or `YYYY/MM/DD`). PE values must be positive;
 non-positive observations are skipped and reported on stderr. Real-yield
 values are percentages and may be negative.
+
+A row whose earnings were published after its price date is a look-ahead error:
+in the price-and-earnings formats it is skipped and counted, never plotted.
 """
 
 from __future__ import annotations
@@ -57,6 +64,9 @@ MAX_RATE_GAP_DAYS = 7
 class Point:
     day: date
     pe: float
+    price: float | None = None
+    eps: float | None = None
+    published: date | None = None
 
 
 @dataclass(frozen=True)
@@ -82,43 +92,198 @@ def parse_day(raw: str) -> date:
     return date.fromisoformat(value)
 
 
-def read_rows(path: Path, date_col: str, pe_col: str, cap_col: str, profit_col: str) -> list[Point]:
+def read_rows(
+    path: Path,
+    date_col: str = "date",
+    pe_col: str = "pe",
+    cap_col: str = "market_cap",
+    profit_col: str = "ttm_net_profit",
+    price_col: str = "price",
+    eps_col: str = "ttm_eps",
+    published_col: str = "published_at",
+    ni_col: str = "ttm_ni",
+    shares_col: str = "shares",
+) -> tuple[list[Point], dict]:
+    """Read a PE series in one of three formats. Returns the points and what was read.
+
+    A ready-made `pe` column wins, then `market_cap` with `ttm_net_profit`, then
+    `price` with earnings and a knowledge date. The knowledge date is `published_at`
+    or `known_at`; a row whose earnings were published after its price date is dropped.
+    When the file also carries `price`, earnings and a knowledge date, as the output of
+    `lens_data.py pit` does, the knowledge date is checked in every mode and the price
+    and earnings feed the decomposition.
+    """
     points: list[Point] = []
     skipped = 0
+    lookahead = 0
+    not_ok = 0
     with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         if reader.fieldnames is None:
             raise SystemExit("input CSV has no header row")
         fields = set(reader.fieldnames)
+        has_status = "status" in fields
         use_pe = pe_col in fields
         use_ratio = cap_col in fields and profit_col in fields
-        if not use_pe and not use_ratio:
+        knowledge_col = published_col if published_col in fields else "known_at" if "known_at" in fields else None
+        use_price = price_col in fields and knowledge_col is not None and (
+            eps_col in fields or (ni_col in fields and shares_col in fields)
+        )
+        if not (use_pe or use_ratio or use_price):
             raise SystemExit(
-                f"input CSV needs either {pe_col!r} or both {cap_col!r} and {profit_col!r}; "
+                f"input CSV needs {pe_col!r}, or both {cap_col!r} and {profit_col!r}, or {price_col!r} "
+                f"with {eps_col!r} (or {ni_col!r} and {shares_col!r}) and {published_col!r}; "
                 f"found {sorted(fields)}"
             )
+        mode = "pe" if use_pe else "ratio" if use_ratio else "price"
         for row in reader:
+            if has_status and (row.get("status") or "").strip() not in ("", "ok"):
+                not_ok += 1
+                continue
+            price = eps = published = None
             try:
                 day = parse_day(row[date_col])
                 if use_pe:
                     pe = float(row[pe_col])
-                else:
+                elif use_ratio:
                     cap = float(row[cap_col])
                     profit = float(row[profit_col])
                     pe = cap / profit if profit else float("nan")
-            except (KeyError, TypeError, ValueError):
+                else:
+                    price = float(row[price_col])
+                    eps = float(row[eps_col]) if eps_col in fields else float(row[ni_col]) / float(row[shares_col])
+                    published = parse_day(row[knowledge_col])
+                    pe = price / eps if eps else float("nan")
+            except (KeyError, TypeError, ValueError, ZeroDivisionError):
                 skipped += 1
+                continue
+            if use_price and published is None:
+                # The PE column stands on its own; the knowledge date, when the row carries one, is still checked.
+                try:
+                    price = float(row[price_col])
+                    eps = float(row[eps_col]) if eps_col in fields else float(row[ni_col]) / float(row[shares_col])
+                    published = parse_day(row[knowledge_col])
+                except (KeyError, TypeError, ValueError, ZeroDivisionError):
+                    price = eps = published = None
+            if published is not None and published > day:
+                lookahead += 1
                 continue
             if not math.isfinite(pe) or pe <= 0:
                 skipped += 1
                 continue
-            points.append(Point(day, pe))
+            points.append(Point(day, pe, price, eps, published))
     if not points:
         raise SystemExit("no positive PE observations found")
     points.sort(key=lambda p: p.day)
     if skipped:
         print(f"skipped {skipped} row(s) with missing, non-numeric, or non-positive values", file=sys.stderr)
-    return points
+    if lookahead:
+        print(
+            f"skipped {lookahead} row(s) whose earnings were published after the price date (look-ahead)",
+            file=sys.stderr,
+        )
+    if not_ok:
+        print(f"skipped {not_ok} row(s) whose status is not ok", file=sys.stderr)
+    return points, {"mode": mode, "skipped": skipped, "lookahead": lookahead, "not_ok": not_ok}
+
+
+def longest_constant_run(band: list[BandPoint], key: str) -> dict | None:
+    """The longest stretch on which one band value does not move at all."""
+    best: dict | None = None
+    run_start: int | None = None
+    previous: float | None = None
+    for index in range(len(band) + 1):
+        value = getattr(band[index], key) if index < len(band) else None
+        if value is not None and previous is not None and round(value, 6) == round(previous, 6):
+            continue
+        if previous is not None and run_start is not None:
+            length = index - run_start
+            if best is None or length > best["observations"]:
+                best = {
+                    "observations": length,
+                    "start": band[run_start].day.isoformat(),
+                    "end": band[index - 1].day.isoformat(),
+                    "value": round(previous, 4),
+                }
+        if value is not None:
+            run_start = index
+        previous = value
+    return best
+
+
+def decompose(first: Point, last: Point) -> dict | None:
+    """Split a price move into its earnings and multiple parts: log P = log EPS + log PE."""
+    if first.price is None or first.eps is None or last.price is None or last.eps is None:
+        return None
+    if min(first.price, first.eps, last.price, last.eps) <= 0:
+        return None
+    log_price = math.log(last.price / first.price)
+    log_eps = math.log(last.eps / first.eps)
+    log_pe = math.log(last.pe / first.pe)
+    if abs(log_eps) > abs(log_pe) * 1.05:
+        dominant = "earnings"
+    elif abs(log_pe) > abs(log_eps) * 1.05:
+        dominant = "multiple"
+    else:
+        dominant = "mixed"
+    return {
+        "start": first.day.isoformat(),
+        "end": last.day.isoformat(),
+        "price_change_pct": round(100.0 * (last.price / first.price - 1), 2),
+        "eps_change_pct": round(100.0 * (last.eps / first.eps - 1), 2),
+        "pe_change_pct": round(100.0 * (last.pe / first.pe - 1), 2),
+        "log_price_change": round(log_price, 6),
+        "log_eps_change": round(log_eps, 6),
+        "log_pe_change": round(log_pe, 6),
+        "residual": round(log_price - log_eps - log_pe, 9),
+        "dominant": dominant,
+    }
+
+
+def diagnostics(
+    band: list[BandPoint],
+    points: list[Point],
+    args: argparse.Namespace,
+    info: dict,
+    normalized: list[BandPoint] | None = None,
+) -> dict:
+    """How much information the latest window carries, and what it is made of."""
+    start = max(0, len(points) - args.window)
+    sample = [point.pe for point in points[start:]]
+    runs = {key: longest_constant_run(band, key) for key in ("lower", "middle", "upper")}
+    longest = max((run for run in runs.values() if run), key=lambda run: run["observations"], default=None)
+    threshold = max(20, args.window // 10)
+    widths = [point.upper - point.lower for point in band if point.upper is not None and point.lower is not None]
+    last = band[-1]
+    width = None if last.upper is None or last.lower is None else last.upper - last.lower
+    result = {
+        "date": last.day.isoformat(),
+        "input_mode": info["mode"],
+        "window": args.window,
+        "window_observations": len(sample),
+        "effective_sample": len({round(value, 6) for value in sample}),
+        "pinned_threshold": threshold,
+        "pinned_segment": bool(longest and longest["observations"] >= threshold),
+        "longest_constant_run": longest,
+        "constant_runs": runs,
+        "band_width": None if width is None else round(width, 4),
+        "band_width_percentile": (
+            None if width is None else round(100.0 * sum(1 for value in widths if value <= width) / len(widths), 2)
+        ),
+        "eps_pe_decomposition": decompose(points[start], points[-1]),
+        "skipped_rows": info["skipped"],
+        "lookahead_rows": info["lookahead"],
+        "not_ok_rows": info["not_ok"],
+        "normalized": None,
+    }
+    if normalized:
+        result["normalized"] = {
+            "effective_sample": len({round(point.pe, 6) for point in normalized[start:]}),
+            "pinned_segment": bool(
+                (run := longest_constant_run(normalized, "upper")) and run["observations"] >= threshold
+            ),
+        }
+    return result
 
 
 def read_yields(path: Path, date_col: str, yield_col: str) -> list[YieldPoint]:
@@ -299,7 +464,7 @@ def path_for(points: list[BandPoint], key: str, x_of, y_of, n: int) -> str:
     return " ".join(parts)
 
 
-def render_svg(band: list[BandPoint], args: argparse.Namespace) -> str:
+def render_svg(band: list[BandPoint], args: argparse.Namespace, normalized: list[BandPoint] | None = None) -> str:
     width, height = args.width, args.height
     left, right, top, bottom = 64, 112, 82, 78
     plot_w = width - left - right
@@ -307,7 +472,7 @@ def render_svg(band: list[BandPoint], args: argparse.Namespace) -> str:
     n = len(band)
     values = [p.pe for p in band]
     valid_upper = [p.upper for p in band if p.upper is not None]
-    raw_max = max(max(values), max(valid_upper) if valid_upper else 0)
+    raw_max = max(max(values + [p.pe for p in normalized] if normalized else values), max(valid_upper) if valid_upper else 0)
     ymax = nice_max(raw_max * 1.08)
     last = band[-1]
     last_band = next((p for p in reversed(band) if p.middle is not None), None)
@@ -332,6 +497,9 @@ def render_svg(band: list[BandPoint], args: argparse.Namespace) -> str:
     pieces.append(text(left + 28, 74, "PE(TTM) line", 10, MUTED, family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
     pieces.append(f'<line x1="{left + 112}" y1="70" x2="{left + 134}" y2="70" stroke="{BAND_COLOR}" stroke-width="1.2" stroke-dasharray="5 4"/>')
     pieces.append(text(left + 140, 74, "rolling band", 10, MUTED, family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
+    if normalized:
+        pieces.append(f'<line x1="{left + 236}" y1="70" x2="{left + 258}" y2="70" stroke="{MUTED}" stroke-width="1.4"/>')
+        pieces.append(text(left + 264, 74, "PE on normalized earnings", 10, MUTED, family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
 
     for tick in range(5):
         value = ymax * tick / 4
@@ -356,6 +524,8 @@ def render_svg(band: list[BandPoint], args: argparse.Namespace) -> str:
     pieces.append(f'<path d="{path_for(band, "middle", x_of, y_of, n)}" fill="none" stroke="{BAND_COLOR}" stroke-width="1.2" stroke-dasharray="2 4" opacity="0.55"/>')
     pieces.append(f'<path d="{path_for(band, "lower", x_of, y_of, n)}" fill="none" stroke="{BAND_COLOR}" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.75"/>')
     pieces.append(f'<path d="{path_for(band, "pe", x_of, y_of, n)}" fill="none" stroke="{PE_COLOR}" stroke-width="1.8"/>')
+    if normalized:
+        pieces.append(f'<path d="{path_for(normalized, "pe", x_of, y_of, n)}" fill="none" stroke="{MUTED}" stroke-width="1.4"/>')
 
     if last_band is not None:
         x = left + plot_w + 10
@@ -363,12 +533,10 @@ def render_svg(band: list[BandPoint], args: argparse.Namespace) -> str:
             value = getattr(last_band, key)
             pieces.append(text(x, y_of(value) + 4, f"{label} {value:.1f}", 10, BAND_COLOR, family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
 
+    # The latest point marks the current value and carries no label: the figure shows the
+    # trend and the position against the band, and the numbers live in the summary and table.
     last_x, last_y = x_of(n - 1), y_of(last.pe)
     pieces.append(f'<circle cx="{last_x:.1f}" cy="{last_y:.1f}" r="4.5" fill="{PE_COLOR}" stroke="{PARCHMENT}" stroke-width="1.5"/>')
-    current_label = f"PE {last.pe:.2f}"
-    if last.percentile is not None:
-        current_label += f" · P{last.percentile:.0f}"
-    pieces.append(text(min(last_x + 8, left + plot_w - 4), max(last_y - 10, top + 12), current_label, 11, PE_COLOR, weight="500", family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
 
     source = args.source or "Source: user-supplied CSV"
     method = f"{args.method} band"
@@ -377,7 +545,8 @@ def render_svg(band: list[BandPoint], args: argparse.Namespace) -> str:
     else:
         method += f" μ ± {args.k:g}σ"
     pieces.append(text(left, height - 46, f"{source} · {TTM_FORMULA}", 9, MUTED, family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
-    pieces.append(text(left, height - 30, f"{method} · window ≤ {args.window} obs · min {args.min_obs} obs · slope {slope}", 9, MUTED, family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
+    latest_window = min(len(band), args.window)
+    pieces.append(text(left, height - 30, f"{method} · window ≤ {args.window} obs · latest window {latest_window} obs · min {args.min_obs} obs · slope {slope}", 9, MUTED, family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
     pieces.append(text(left, height - 14, args.note, 9, MUTED, family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"))
     pieces.append("</svg>")
     return "\n".join(pieces)
@@ -398,9 +567,8 @@ def write_table(path: Path, band: list[BandPoint]) -> None:
             ])
 
 
-def summary(band: list[BandPoint], args: argparse.Namespace, spread: dict | None = None) -> dict:
+def band_read(band: list[BandPoint]) -> dict:
     last = band[-1]
-    slope = slope_label([p.pe for p in band], args.slope_window)
     return {
         "date": last.day.isoformat(),
         "pe": round(last.pe, 4),
@@ -408,13 +576,40 @@ def summary(band: list[BandPoint], args: argparse.Namespace, spread: dict | None
         "middle": None if last.middle is None else round(last.middle, 4),
         "upper": None if last.upper is None else round(last.upper, 4),
         "percentile": None if last.percentile is None else round(last.percentile, 2),
-        "slope": slope,
-        "window": args.window,
-        "min_obs": args.min_obs,
-        "method": args.method,
-        "observations": len(band),
-        "spread": spread,
     }
+
+
+def summary(
+    band: list[BandPoint],
+    args: argparse.Namespace,
+    spread: dict | None = None,
+    info: dict | None = None,
+    normalized: list[BandPoint] | None = None,
+) -> dict:
+    result = band_read(band)
+    result.update(
+        {
+            "slope": slope_label([p.pe for p in band], args.slope_window),
+            "window": args.window,
+            "window_observations": min(len(band), args.window),
+            "min_obs": args.min_obs,
+            "method": args.method,
+            "observations": len(band),
+            "input_mode": None if info is None else info["mode"],
+            "spread": spread,
+            "normalized": None,
+        }
+    )
+    if normalized:
+        read = band_read(normalized)
+        read["gap_vs_reported"] = round(read["pe"] - result["pe"], 4)
+        read["percentile_gap"] = (
+            None
+            if read["percentile"] is None or result["percentile"] is None
+            else round(read["percentile"] - result["percentile"], 2)
+        )
+        result["normalized"] = read
+    return result
 
 
 def main(argv: Iterable[str] | None = None) -> int:
@@ -422,7 +617,24 @@ def main(argv: Iterable[str] | None = None) -> int:
         description="Render a point-in-time PE(TTM) valuation band as SVG, with an optional "
         "rate-adjusted earnings-yield spread."
     )
-    parser.add_argument("--input", required=True, type=Path, help="CSV with date,pe or date,market_cap,ttm_net_profit")
+    parser.add_argument(
+        "--input",
+        required=True,
+        type=Path,
+        help="CSV with date,pe; date,market_cap,ttm_net_profit; or date,price,ttm_eps,published_at",
+    )
+    parser.add_argument(
+        "--normalized-input",
+        type=Path,
+        help="second CSV, same dates as --input, with the multiple on normalized earnings; "
+        "required when the denominator grade is Watch",
+    )
+    parser.add_argument(
+        "--diagnostics",
+        type=Path,
+        help="optional JSON with the window's effective sample, the longest pinned run, the "
+        "band-width percentile, and the EPS/PE decomposition",
+    )
     parser.add_argument("--output", type=Path, default=Path("pe-band.svg"), help="SVG output path")
     parser.add_argument("--table-output", type=Path, help="optional CSV with date,pe,lower,middle,upper,percentile")
     parser.add_argument("--summary-json", type=Path, help="optional JSON summary of the latest observation")
@@ -441,6 +653,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--pe-col", default="pe")
     parser.add_argument("--market-cap-col", default="market_cap")
     parser.add_argument("--profit-col", default="ttm_net_profit")
+    parser.add_argument("--price-col", default="price")
+    parser.add_argument("--eps-col", default="ttm_eps")
+    parser.add_argument("--published-col", default="published_at", help="knowledge date column; known_at is accepted too")
     parser.add_argument("--window", type=int, default=750, help="trailing observations in the rolling band")
     parser.add_argument("--min-obs", type=int, default=250, help="minimum observations before drawing a band")
     parser.add_argument("--method", choices=("percentile", "mean"), default="percentile")
@@ -467,9 +682,26 @@ def main(argv: Iterable[str] | None = None) -> int:
     if args.width < 640 or args.height < 360:
         parser.error("--width must be at least 640 and --height at least 360")
 
-    points = read_rows(args.input, args.date_col, args.pe_col, args.market_cap_col, args.profit_col)
+    columns = {
+        "date_col": args.date_col,
+        "pe_col": args.pe_col,
+        "cap_col": args.market_cap_col,
+        "profit_col": args.profit_col,
+        "price_col": args.price_col,
+        "eps_col": args.eps_col,
+        "published_col": args.published_col,
+    }
+    points, info = read_rows(args.input, **columns)
     band = build_band(points, args.window, args.min_obs, args.method, args.lower, args.upper, args.k)
-    args.output.write_text(render_svg(band, args), encoding="utf-8")
+    normalized = None
+    if args.normalized_input:
+        normalized_points, _ = read_rows(args.normalized_input, **columns)
+        if [point.day for point in normalized_points] != [point.day for point in points]:
+            raise SystemExit(
+                "--normalized-input must carry the same dates as --input; build both from the same price series"
+            )
+        normalized = build_band(normalized_points, args.window, args.min_obs, args.method, args.lower, args.upper, args.k)
+    args.output.write_text(render_svg(band, args, normalized), encoding="utf-8")
     if args.table_output:
         write_table(args.table_output, band)
 
@@ -492,9 +724,13 @@ def main(argv: Iterable[str] | None = None) -> int:
                 file=sys.stderr,
             )
 
-    result = summary(band, args, spread)
+    result = summary(band, args, spread, info, normalized)
     if args.summary_json:
         args.summary_json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if args.diagnostics:
+        args.diagnostics.write_text(
+            json.dumps(diagnostics(band, points, args, info, normalized), indent=2) + "\n", encoding="utf-8"
+        )
     line = (
         f"Latest: {result['date']} PE {result['pe']:.2f} | "
         f"lower {result['lower']} | mid {result['middle']} | upper {result['upper']} | "

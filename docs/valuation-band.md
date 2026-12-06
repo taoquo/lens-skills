@@ -36,7 +36,7 @@ without the implied-variable solve and the earnings-quality screens, and it cann
 
 ### 2.1 CSV formats
 
-The utility accepts either a ready-made PE series:
+The utility accepts a ready-made PE series:
 
 ```csv
 date,pe
@@ -53,6 +53,21 @@ date,market_cap,ttm_net_profit
 2026-11-23,3966000000000,224000000000
 2026-11-24,3740000000000,224000000000
 ```
+
+or a price with the earnings known on that date, from which it computes `PE = price / ttm_eps`
+and checks the knowledge date (the figures are illustrative):
+
+```csv
+date,price,ttm_eps,published_at
+2026-11-20,133.70,10.00,2026-11-19
+2026-11-23,177.30,10.00,2026-11-19
+2026-11-24,166.70,10.00,2026-11-19
+```
+
+`ttm_ni` with `shares` is accepted in place of `ttm_eps`, and `known_at` in place of
+`published_at`. A file that carries `pe` as well as price, earnings, and a knowledge date, as
+the output of `scripts/lens_data.py pit` does, is plotted from its `pe` column and is still
+checked against the knowledge date.
 
 Rules:
 
@@ -73,9 +88,76 @@ Rules:
 - A vendor PE series is Tier 3 evidence. Reconcile the denominator to filings when possible;
   otherwise bound conviction at `medium`.
 - Record `as_of`, `published_at`, and `retrieved_at` separately.
+- The knowledge date is `published_at` or `known_at`. A row whose earnings were published
+  after its price date is a look-ahead error: the utility drops it and counts it on stderr
+  and in the diagnostics. A row whose `status` column is present and is not `ok` is dropped
+  and counted the same way.
 
 The dates may be ISO `YYYY-MM-DD`, `YYYY/MM/DD`, or `YYYYMMDD`. Rows with missing, non-numeric,
 zero, or negative PE are skipped and counted on stderr.
+
+### 2.2 Building the series with the fetch tool
+
+`scripts/lens_data.py pit` rebuilds a point-in-time PE series from a `sec-companyfacts` snapshot
+and a price file, so that each price date is paired with the earnings and the share count that
+were public on that date.
+
+```bash
+LENS_CONTACT=research@example.org python3 -I scripts/lens_data.py fetch sec-companyfacts --param cik=0001045810
+python3 -I scripts/lens_data.py pit \
+  --facts data/snapshots/sec-companyfacts/<snapshot>.json \
+  --prices nvda-close.csv \
+  --ni-tag us-gaap:NetIncomeLoss \
+  --output nvda-pit.csv
+python3 scripts/pe_band_chart.py --input nvda-pit.csv --output nvda-pe-band.svg \
+  --diagnostics nvda-pe-band.diagnostics.json
+```
+
+Replace `LENS_CONTACT` with a real contact address: the SEC requires a User-Agent that carries
+one, and the tool refuses the fetch without it. The snapshot path is the `snapshot` field of the
+envelope that `fetch` prints. The envelope, the exit codes, and the snapshot rules are in
+`references/market-data-feeds.md`.
+
+How it computes:
+
+1. **Quarters.** A duration fact of 80-100 days is one quarter. A longer year-to-date fact
+   yields its quarter as the difference from the previous year-to-date fact with the same
+   start, when that one ends 80-100 days earlier. A gap in the chain leaves the quarter
+   missing. A quarter longer than 100 days, as in a 16-week retail calendar, is not
+   recognized; the row reports missing rather than guessing.
+2. **What was known.** A fact counts only when its `filed` date is on or before the price
+   date. A restatement is a second fact for the same period; before it was filed the earlier
+   figure is used, so rebuilding today gives the same row as rebuilding then.
+3. **TTM.** The latest four consecutive quarters known on the price date. Fewer than four
+   leaves the row `missing:ttm`.
+4. **Share count.** `dei:EntityCommonStockSharesOutstanding`, the cover-page count of the
+   latest filing known on that date, is the market-cap share count. When the filer has never
+   tagged it, the tool falls back to `us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding`
+   and writes `shares=weighted-average-diluted-fallback` in `basis`; that is a period average
+   and belongs to the EPS denominator, so a row built on it is not a market-cap multiple.
+5. **PE.** `--pe-method market-cap` (default): `PE = price x shares / TTM net income`.
+   `--pe-method eps`: `PE = price / TTM diluted EPS`, where TTM EPS is the sum of the four
+   reported quarterly `us-gaap:EarningsPerShareDiluted` figures, each on its own weighted
+   average. The two differ when the share count moves inside the window.
+
+The output columns are `date,price,ttm_ni,shares,ttm_eps,pe,known_at,status,basis,fact_ids`.
+
+- `known_at` is the latest `filed` date among the facts used: the day the row became
+  computable.
+- `status` is `ok`, `missing:ttm`, `missing:shares`, `missing:eps`, or
+  `non-positive-earnings`. Only `ok` rows carry a multiple; the chart drops the others and
+  counts them.
+- `basis` names the tags and the method. `fact_ids` lists
+  `concept|start|end|filed|accession` for every fact used.
+- In market-cap mode `ttm_eps` is `ttm_ni / shares`, a derived helper and not a reported EPS.
+
+The price file is `date,close`, the unadjusted close. `--as-of` caps the rebuild and `--cik`
+asserts the filer. A missing series is never estimated; the row says why.
+
+`--ni-tag` takes the tag that carries net income attributable to parent, which for a US filer
+is `us-gaap:NetIncomeLoss`. `us-gaap:ProfitLoss` includes noncontrolling interests; when the
+filer reports `us-gaap:NetIncomeLossAttributableToNoncontrollingInterest` and the tag is
+`ProfitLoss`, the tool warns that the denominator is not attributable to parent.
 
 ## 3. Quick start
 
@@ -86,17 +168,21 @@ python3 scripts/pe_band_chart.py \
   --input examples/data/nvda-pe-ttm-illustrative.csv \
   --output nvda-pe-band.svg \
   --table-output nvda-pe-band.csv \
-  --summary-json nvda-pe-band.json
+  --summary-json nvda-pe-band.json \
+  --diagnostics nvda-pe-band.diagnostics.json
 ```
 
 It writes:
 
-- `nvda-pe-band.svg` — self-contained chart with the PE line, rolling band, annotations, and
-  footer.
+- `nvda-pe-band.svg` — self-contained chart with the PE line, the rolling band, the
+  latest-point marker, and the footer.
 - `nvda-pe-band.csv` — optional `date,pe,lower,middle,upper,percentile` table; this is also the
   table fallback when a host cannot render SVG.
 - `nvda-pe-band.json` — optional latest-observation summary, including the current PE, band,
   percentile, slope, window, and observation count.
+- `nvda-pe-band.diagnostics.json` — optional window diagnostics: the window's effective
+  sample, the longest run on which a band edge did not move, the band-width percentile, and
+  the EPS/PE decomposition.
 
 The command also prints a one-line summary:
 
@@ -117,7 +203,9 @@ utility remains the standalone fallback and the source of the daily band table.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--input` | required | CSV path |
+| `--input` | required | CSV path: `date,pe`; `date,market_cap,ttm_net_profit`; or `date,price,ttm_eps,published_at` |
+| `--normalized-input` | none | Optional second CSV, same dates as `--input`, with the multiple on normalized earnings |
+| `--diagnostics` | none | Optional JSON with the window's effective sample, the longest pinned run, the band-width percentile, and the EPS/PE decomposition |
 | `--output` | `pe-band.svg` | SVG output path |
 | `--table-output` | none | Optional CSV with the band at every date |
 | `--summary-json` | none | Optional JSON summary of the latest observation |
@@ -128,6 +216,9 @@ utility remains the standalone fallback and the source of the daily band table.
 | `--pe-col` | `pe` | PE column name |
 | `--market-cap-col` | `market_cap` | Market-cap column, used when `pe` is absent |
 | `--profit-col` | `ttm_net_profit` | TTM profit column, used when `pe` is absent |
+| `--price-col` | `price` | Price column, used with earnings and a knowledge date |
+| `--eps-col` | `ttm_eps` | TTM EPS column; `ttm_ni` with `shares` is accepted in its place |
+| `--published-col` | `published_at` | Knowledge-date column; `known_at` is accepted too |
 | `--window` | `750` | Trailing observations in the rolling band |
 | `--min-obs` | `250` | Minimum observations before the band is drawn |
 | `--method` | `percentile` | `percentile` or `mean` |
@@ -164,7 +255,8 @@ For each date `t`, with a trailing window `W`:
 The band starts after `min-obs` observations. During the warm-up it uses the observations
 available since the start of the file; after `window` observations it is a true trailing window.
 The footer says `window ≤ N obs` for that reason. If you need a full-window band from the first
-drawn point, set `--min-obs` equal to `--window`.
+drawn point, set `--min-obs` equal to `--window`. The footer also says `latest window M obs`,
+the number of observations the band at the latest date actually used.
 
 A full-sample band drawn across the whole history uses future information. It may be shown as
 an all-history descriptive reference, clearly labelled, but it cannot be used for the percentile
@@ -181,11 +273,23 @@ Report five reads, not one:
 | Slope | Direction and size of the rolling median over the last 1–2 years | A falling centre can make the same absolute multiple look cheaper than it is |
 | Regime | Earnings trend, rates/ERP, and any structural break | A low multiple on falling earnings, or in a higher-rate regime, is not automatically cheap |
 | Decomposition | Split the price move into the EPS(TTM) and multiple contributions | A rising price on flat EPS is a re-rating; a falling multiple on rising EPS is a de-rating |
+| Sample quality | The window's effective sample, and the longest run on which a band edge did not move | A band whose edge is pinned by one historical cluster, or a window with far fewer distinct values than rows, is thinner than its observation count suggests |
 
 The decomposition is exact on a log basis: `log(price) = log(EPS) + log(PE)`. Report which
 contribution dominated over the same window as the band. If the multiple dominated, the move
 is about the discount rate, positioning, or sentiment; if EPS dominated, run the earnings-quality
-screens before crediting it.
+screens before crediting it. With price and earnings in the input, `--diagnostics` carries the
+split over the latest window as `eps_pe_decomposition`.
+
+`--diagnostics` also carries the sample-quality read. `effective_sample` is the number of
+distinct PE values in the latest window; a series with long unchanged stretches has far fewer
+distinct values than rows. `pinned_segment` is true when one band edge stayed at the same value
+for at least `max(20, window / 10)` observations, and `longest_constant_run` gives that run's
+start, end, and value. A pinned edge is set by a cluster that is still inside the window, not by
+current information: on the tracked illustrative series the upper edge sat at 117.79x from
+2024-05-14 to 2026-01-07 because the 2023 cluster stayed in the window, while the multiple itself
+traded between 35.9x and 78.4x. Report a pinned edge beside the position read. It does not change
+the band, and it is not a signal.
 
 Map the result to one of the five valuation reads: `undemanding`, `reasonable`, `demanding`,
 `priced for perfection`, or `not solvable`. The band can support the first three as a
@@ -237,6 +341,12 @@ growth company it must be stated, or the shortfall is not computed and T2 stays 
 earnings side uses the normalized base from
 [`equity-research/references/earnings-normalization.md`](../equity-research/references/earnings-normalization.md),
 not raw TTM, whenever the denominator grade is `Watch` or worse.
+
+Plot that base as a second line: `--normalized-input` takes a CSV with the same dates as
+`--input` and the multiple on normalized earnings, draws it in the muted colour, and reports the
+gap in the summary JSON as `normalized.gap_vs_reported` and `normalized.percentile_gap`. Both
+series must come from the same price series; the tool refuses a normalized file whose dates
+differ.
 
 ```bash
 python3 scripts/pe_band_chart.py \
@@ -316,7 +426,8 @@ Rules:
 - If the host cannot render a chart, output the table fallback with the same fields.
 - Never present the figure as a buy/sell signal, target price, or probability of reversion.
 
-The utility implements these elements for a standalone SVG. The NVIDIA case plots the same
+The utility implements these elements for a standalone SVG and marks the latest point without
+a value label. The NVIDIA case plots the same
 elements through Folio: one linear PE axis that holds the 2023 peak at 214x and the 2026 value
 at 16.7x flattens the period the case is about, so the exhibit starts at 2023-12, where the
 current 750-observation band begins. The tracked `line-chart` fixture carries twelve evenly
@@ -356,6 +467,11 @@ weakly converting earnings. Cheap is withdrawn and the read is capped at `reason
 from 2023-Q4 to 2026-Q4 is EPS-led: price +213%, EPS(TTM) +1,125%, multiple -74.4%, so the price
 gain is not a re-rating. The label remains `hold` because cash conversion and governance, not
 price, are the constraint.
+
+Run with `--diagnostics` on the same illustrative series, the window holds 750 observations with
+680 distinct values and `pinned_segment` is true: the upper edge sat at 117.79x for 432
+observations, from 2024-05-14 to 2026-01-07, because the 2023 cluster stayed inside the trailing
+window. The band is descriptive either way; the diagnostic says how much of the window is moving.
 
 The case itself takes the Folio path. `examples/data/nvda-pe-band-folio.json` is the tracked
 `line-chart` fixture: the PE(TTM) line over twelve evenly spaced dates from 2023-12, with the
@@ -405,6 +521,9 @@ needs the full daily series rather than the chart's twelve dated samples.
 - [ ] Reported versus adjusted convention stated and not mixed.
 - [ ] Total market cap and all share classes; share count changes handled.
 - [ ] Rolling, point-in-time band; no full-sample signal.
+- [ ] Knowledge date checked: no row uses earnings published after its price date.
+- [ ] Diagnostics read: effective sample and any pinned interval reported beside the position.
+- [ ] Normalized line plotted when the denominator grade is `Watch` or worse.
 - [ ] Window, observations, method, and coverage stated.
 - [ ] Position, percentile, slope, regime, and EPS/PE decomposition reported.
 - [ ] Failure checks run; missing checks marked unavailable.
