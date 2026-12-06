@@ -105,7 +105,7 @@ that carries it is `equity-research/references/data-sources.md`.
 
 | `feed_id` | Market | Endpoint | Carries | Tier | Auth | Rate limit | Licence | Traps | Last checked | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `fred-series` | global-macro | https://fred.stlouisfed.org/graph/fredgraph.csv?id={series} | Macro, rates, credit, volatility, and FX series by series id; candidates are DGS10, DFII10, T10YIE, BAMLH0A0HYM2, BAMLC0A0CM, VIXCLS, SOFR, RRPONTSYD, WALCL, NFCI, DEXCHUS | Tier 2 | none | unknown; one file per series | FRED terms; some series are third-party (ICE Data Indices, CBOE) | A series can be revised, so the latest value is not the vintage a past date saw; a term-premium series is not yet verified | — | candidate |
+| `fred-series` | global-macro | https://fred.stlouisfed.org/graph/fredgraph.csv?id={series} | Macro, rates, credit, volatility, and FX series by series id; candidates are DGS10, DFII10, T10YIE, BAMLH0A0HYM2, BAMLC0A0CM, VIXCLS, SOFR, RRPONTSYD, WALCL, NFCI, DEXCHUS, DEXUSEU, DEXJPUS, DEXHKUS, DEXUSUK | Tier 2 | none | unknown; one file per series | FRED terms; some series are third-party (ICE Data Indices, CBOE) | A series can be revised, so the latest value is not the vintage a past date saw; a term-premium series is not yet verified; a DEX series is one USD pair, so a cross rate is built from two series on the same date | — | candidate |
 | `vendor-eastmoney-macro` | global-macro | Eastmoney macro reports | China GDP, CPI, PPI, PMI, money and credit, retail, investment, and trade series | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Error inside HTTP 200; Guessed endpoint or report name; Host instability | 2026-11-29 | disabled |
 
 ### All Markets
@@ -129,8 +129,11 @@ after the fact.
 | T3 implied requirement | Available | Available | Available | No WACC components: `not solvable` |
 | T4 cross-section | Available: `sec-frames` | Expensive: PDFs | Expensive: PDFs | `Missing` |
 | Consensus record | Vendor | Vendor | Research interface | A forward multiple cannot carry a conclusion |
-| Short feasibility | Partial: no borrow data | Partial: no borrow data | Partial: 融券 | `avoid only` |
-| Option implied volatility | Partial | Partial | Partial | Qualitative description of pricing only |
+| Short feasibility | Partial: short interest is an exchange or regulator publication; no borrow feed | Partial: `hkex-short-turnover` is turnover, not short interest; no borrow feed | Partial: 融券 data is exchange-published; no borrow feed | `avoid only`; the borrow row is conditional: omit it or mark it `Unavailable` |
+| Option implied volatility | Partial: `cboe-vix-history` is the index level; no single-name IV or implied-move feed | Partial: no registry feed | Partial: no registry feed | Qualitative description of pricing only; the implied-move and option-liquidity rows are conditional: omit them or mark them `Unavailable` |
+| Spread, depth, and slippage | No registry feed | No registry feed | No registry feed | Liquidity is unmeasured for that input; cap the read at `conditional setup` |
+| Index PE(TTM) and its 10-year percentile | No registry feed | No registry feed | No registry feed | `Unavailable`; the market-valuation input is not scored |
+| FX rate for a cross-currency figure | `fred-series` (`DEX*`) | `fred-series` (`DEXHKUS`) | `fred-series` (`DEXCHUS`, the onshore rate) | `Unavailable`: record `fx_rate` and `fx_date` as `Unavailable` and do not convert |
 | Buyback timing | Available: the 10-Q and 10-K table | Available: `hkex-buyback` | Available: repurchase progress announcements | — |
 
 - A market outside these columns runs T2 on its own real curve when one exists: an

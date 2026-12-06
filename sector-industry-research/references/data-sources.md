@@ -2,6 +2,15 @@
 
 Use primary, official, or original-publisher sources first. Use secondary platforms only to cross-check or fill gaps, and label them as secondary.
 
+## Registry And Default State
+
+A figure that a script can fetch comes from `../../references/market-data-feeds.md`: US
+filings from `sec-companyfacts` and `sec-submissions`, macro and FX series from `fred-series`,
+Treasury yields from `treasury-nominal-yield` and `treasury-real-yield`. Everything else in
+this file is a publisher record a person reads. A metric with no dated source reached in the
+run is `Unavailable`: it is omitted or carried as a labeled proxy, and it is never read as
+evidence that the metric is weak.
+
 ## Global And US
 
 - Government and macro: BEA, BLS, Census, EIA, USDA, Department of Commerce, Federal Reserve, FRED.

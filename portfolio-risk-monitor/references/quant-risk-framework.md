@@ -6,7 +6,7 @@ Use this file to add lightweight quantitative discipline to portfolio and watchl
 
 This framework identifies concentration, shared exposures, and stress-period correlation. It is not an optimizer and does not produce personal allocation targets.
 
-The `## Quant Risk Snapshot` block needs dated return history for the names. Without it, give the qualitative cluster table only, omit the quantitative block, and record `evidence = gap` for the portfolio layer in the research state card.
+The `## Quant Risk Snapshot` block needs dated return history for the names. Without it, give the qualitative cluster table only, omit the quantitative block, and record `evidence = gap` for the portfolio layer in the research state card. The return history is a dated series from `price-*`, `vendor-tencent-kline`, or a user-supplied file, per `data-inputs.md`.
 
 ## Required Checks
 

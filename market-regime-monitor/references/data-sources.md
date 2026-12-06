@@ -2,6 +2,55 @@
 
 Use this file to choose sources and proxies. Prefer official or primary publisher data. Note data dates and lag.
 
+## Indicator Sources
+
+One row per indicator in `indicator-definitions.md`. A `feed_id` is a registry row in
+`../../references/market-data-feeds.md`; a `candidate`, `manual`, or `disabled` feed does not
+make an indicator available, it only says whether a script can fetch it. An indicator with no
+registry feed is read from the named publisher, with its locator and date. An indicator that
+is not reached in the run is `Unavailable`: it is not scored, it is never read as a bullish or
+bearish signal, and the axis is judged on the indicators that are. An axis with fewer than two
+valid indicators has no read.
+
+### Liquidity
+
+| Indicator | Source | Registry | Default when not reached |
+|---|---|---|---|
+| Fed Net Liquidity | Fed H.4.1 for the balance sheet, the Treasury Daily Treasury Statement for the TGA, the New York Fed for ON RRP | `fred-series` (`WALCL`, `RRPONTSYD`); the TGA has no registry feed | `Unavailable` |
+| SOFR vs Fed Funds | New York Fed SOFR; the FOMC statement for the target range | `fred-series` (`SOFR`); the target range is a record a person reads | `Unavailable` |
+| MOVE Index | ICE BofA MOVE | none | `Unavailable` |
+| Yen Carry Trade | USDJPY spot, the US 2-year Treasury yield, the Japan 2-year government bond yield, BOJ releases | `treasury-nominal-yield` for the US leg; the other legs have no registry feed | `Unavailable` |
+| USD/CNH | The offshore rate from its publisher | none; `DEXCHUS` is the onshore CNY rate and is not a substitute | `Unavailable` |
+| HIBOR / HKD Liquidity | HKMA | `hkma-api` for HIBOR, the base rate, and Exchange Fund Note yields; the aggregate balance and USDHKD have no registry feed | `Unavailable` |
+| China Policy Liquidity | PBOC and NBS releases | `vendor-eastmoney-macro` for the macro series (Tier 3, disabled); the policy releases are records a person reads | `Unavailable` |
+| IG Credit Spread | ICE BofA US corporate OAS | `fred-series` (`BAMLC0A0CM`) | `Unavailable` |
+| HY Credit Spread | ICE BofA US high-yield OAS | `fred-series` (`BAMLH0A0HYM2`); the CCC minus BB gap has no registry feed | `Unavailable` |
+| Real Yield | The US Treasury real par yield curve | `treasury-real-yield`, `fred-series` (`DFII10`) | `Unavailable`; a nominal yield minus a spot CPI print is not a real rate |
+| Breakeven Inflation | Nominal minus real yield at the same maturity | `fred-series` (`T10YIE`) for the 10-year; 5-year and 5y5y have no registry feed | `Unavailable` |
+| Cross-Currency Basis | The publisher's basis index | none | `Unavailable` |
+| Term premium | None: outside the indicator set, with no decomposition method or series registered | none | Not scored |
+
+### Sentiment And Positioning
+
+| Indicator | Source | Registry | Default when not reached |
+|---|---|---|---|
+| NAAIM Exposure | NAAIM weekly release | none | `Unavailable` |
+| Institutional Allocation | State Street investor confidence, BofA fund manager survey | none | `Unavailable` |
+| Retail Net Buying | JPMorgan or Vanda Research (Tier 3); media summaries (Tier 3) | none | `Unavailable` |
+| Index PE(TTM) | Index-provider factsheets and data pages, or a vendor terminal that carries a cap-weighted trailing PE with a date | none | `Unavailable`; not scored |
+| Hedge Fund Leverage | Goldman Sachs or Morgan Stanley prime-brokerage summaries (Tier 3) | none | `Unavailable` |
+| Market Breadth | Exchange or index-provider advance/decline and percent-above-moving-average series | none | `Unavailable` |
+| Put/Call And Volatility Curve | CBOE | `cboe-vix-history`, `fred-series` (`VIXCLS`) for the VIX level; the term structure and put/call ratios have no registry feed | `Unavailable` |
+
+Index PE(TTM) has no registry feed. The candidates are the six index providers' own
+factsheets and data pages (S&P Dow Jones Indices, STOXX, JPX, MSCI, China Securities Index,
+Hang Seng Indexes) and a vendor terminal that carries a cap-weighted trailing PE with a date.
+Until a dated series is registered the indicator is `Unavailable` and is not scored. A
+vendor-computed index PE is Tier 3: it is context, never the sole basis for a regime call, and
+a vendor's single window percentile is descriptive only. The 10-year percentile is rebuilt
+date by date from the raw series, per the `Window percentile read as a rolling series` trap in
+`../../references/market-data-feeds.md`.
+
 ## Global / US Liquidity
 
 - Fed total assets: Federal Reserve H.4.1 release or FRED series.
@@ -17,7 +66,7 @@ Use this file to choose sources and proxies. Prefer official or primary publishe
 - NAAIM Exposure Index: NAAIM official publication.
 - Institutional allocation: State Street investor confidence/allocation data, BofA fund manager survey, or other clearly labeled survey sources.
 - Retail flows: JPMorgan or Vanda Research reports if available (Tier 3); otherwise labeled media summaries (Tier 3).
-- Index PE(TTM), trailing and cap-weighted: no dated source is registered yet, so the indicator is `Unavailable` until one is.
+- Index PE(TTM), trailing and cap-weighted: no dated source is registered yet, so the indicator is `Unavailable` until one is; see `Indicator Sources` for the candidates and the cap.
 - Hedge fund leverage: Goldman Sachs or Morgan Stanley prime brokerage summaries (Tier 3); if unavailable, label as stale or unavailable.
 
 ## Hong Kong And China Proxies

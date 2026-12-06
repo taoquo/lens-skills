@@ -12,19 +12,19 @@ Risk unit language can be used only as a framework:
 
 ## Risk Checks
 
-| Risk | What to check | If no source |
-|---|---|---|
-| Volatility | ATR, realized volatility, implied volatility, or recent gap behavior if sourced | Mark the input `Unavailable`; no volatility-scaled stop distance or R arithmetic |
-| Liquidity | Average daily turnover, free float, bid-ask spread, suspension or limit risk | Liquidity is unmeasured; cap the read at `conditional setup` |
-| Event gap | Earnings, FDA/regulatory decision, policy decision, litigation, lockup, index change | Add an event-risk caveat; no time stop can be set until the calendar is verified |
-| Borrow / short | Borrow availability, borrow cost, short-sale rules, squeeze risk | Conditional row: omit it or mark it `Unavailable` |
-| Option liquidity | Options spread and depth, expiry fit, assignment risk, IV rank and context | Conditional row: omit it or mark it `Unavailable` |
-| Implied move | The implied move around the dated event, and the source that publishes it | Conditional row: omit it or mark it `Unavailable` |
-| Slippage | Expected slippage against the reference price, the spread, and the venue | Conditional row: omit it or mark it `Unavailable` |
-| FX / rates | Currency mismatch, rates sensitivity, funding cost, carry unwind | Mark the input `Unavailable`; state the mismatch as unmeasured |
-| Portfolio overlap | Existing same-factor, same-sector, same-catalyst, or same-currency exposure | State overlap as unknown; do not assume the trade is additive |
+| Risk | What to check | Registry | If no source |
+|---|---|---|---|
+| Volatility | ATR, realized volatility, implied volatility, or recent gap behavior if sourced | `price-*`, `vendor-tencent-kline` for realized volatility; none for implied volatility | Mark the input `Unavailable`; no volatility-scaled stop distance or R arithmetic |
+| Liquidity | Average daily turnover, free float, bid-ask spread, suspension or limit risk | `vendor-tencent-quote` for turnover (Tier 3, disabled); none for spread or depth; float is a filing or exchange record | Liquidity is unmeasured; cap the read at `conditional setup` |
+| Event gap | Earnings, FDA/regulatory decision, policy decision, litigation, lockup, index change | `sec-submissions` for US filings; calendars are records a person reads | Add an event-risk caveat; no time stop can be set until the calendar is verified |
+| Borrow / short | Borrow availability, borrow cost, short-sale rules, squeeze risk | none | Conditional row: omit it or mark it `Unavailable` |
+| Option liquidity | Options spread and depth, expiry fit, assignment risk, IV rank and context | none | Conditional row: omit it or mark it `Unavailable` |
+| Implied move | The implied move around the dated event, and the source that publishes it | none | Conditional row: omit it or mark it `Unavailable` |
+| Slippage | Expected slippage against the reference price, the spread, and the venue | none | Conditional row: omit it or mark it `Unavailable` |
+| FX / rates | Currency mismatch, rates sensitivity, funding cost, carry unwind | `fred-series` (`DEX*`), `treasury-nominal-yield`, `hkma-api` | Mark the input `Unavailable`; state the mismatch as unmeasured |
+| Portfolio overlap | Existing same-factor, same-sector, same-catalyst, or same-currency exposure | user-provided | State overlap as unknown; do not assume the trade is additive |
 
-Borrow, option liquidity, implied move, and slippage are conditional rows. When no source exists for one of them, omit the row or keep it and mark the input `Unavailable`. Never estimate the value, never substitute a proxy from memory, and never let an omitted row read as a pass.
+Borrow, option liquidity, implied move, and slippage are conditional rows. None of the four has a registry feed, per the availability matrix in `../../references/market-data-feeds.md`. When no source exists for one of them, omit the row or keep it and mark the input `Unavailable`. Never estimate the value, never substitute a proxy from memory, and never let an omitted row read as a pass.
 
 ## Tradability Thresholds
 

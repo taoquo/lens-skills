@@ -38,7 +38,7 @@ Use this axis to judge whether investor positioning and valuation are crowded, n
 | NAAIM Exposure | Weekly active-manager equity exposure survey | High exposure means crowding, not automatically an immediate sell signal |
 | Institutional Allocation | Survey or custody-based equity allocation | Extremes imply limited marginal buyer or seller, depending on direction |
 | Retail Net Buying | Retail brokerage or research-provider flow estimate | Extreme buying can signal chase; extreme selling can signal capitulation |
-| Index PE(TTM) | Cap-weighted trailing index valuation, and the market spread it produces against the real 10-year yield in the same currency | Expensive valuations reduce margin of safety but do not time reversals alone. Forward P/E is not a sentiment-axis input |
+| Index PE(TTM) | Cap-weighted trailing index valuation, and the market spread it produces against the real 10-year yield in the same currency | Expensive valuations reduce margin of safety but do not time reversals alone. Forward P/E is not a sentiment-axis input. It is `Unavailable` until a dated series is registered, so it is not scored |
 | Hedge Fund Leverage | Prime-broker gross/net leverage or public summaries | High leverage increases fragility; if unavailable, mark unavailable rather than guess |
 | Market Breadth | Advance/decline, percent above moving averages, equal-weight versus cap-weight | Narrow leadership can indicate crowding under a strong index |
 | Put/Call And Volatility Curve | Options positioning and VIX term structure | Panic requires fear or forced-selling evidence, not merely low bullish signals |
@@ -65,6 +65,11 @@ shortfall (pp)           = market spread - required spread
 | Required spread | `ERP - expected real growth in index earnings`, with relevered beta = 1 at index level | What the market spread has to cover |
 | Shortfall | `market spread - required spread` | Whether the market is paid the price of its risk plus its own growth |
 | Earnings yield gap versus own history | Percentile of the market spread over 10+ years | Separates a high-multiple regime from a low-rate regime |
+
+**Availability.** No registry feed carries a cap-weighted trailing index PE or its 10-year
+percentile for the six indices above, so the input is `Unavailable` and is not scored. The
+candidates and the cap are in `data-sources.md`, and the availability matrix is in
+`../../references/market-data-feeds.md`.
 
 Rules:
 
