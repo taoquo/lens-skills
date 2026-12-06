@@ -11,9 +11,15 @@ class and its historical rate, then explain why this case differs.
 - Any turnaround, margin-recovery, share-gain, or first-product-launch thesis.
 - Any multi-year forecast that assumes a rate of change persists.
 - Any merger, approval, license, or court outcome.
+- Any claim that the present is unusual, typical, or unprecedented against history,
+  such as "the lowest spread in ten years" or "margins have never recovered from a
+  compression like this". The reference class is the record the comparison is drawn
+  from, and the table states how often the thing happened, over what window, and in
+  what regime.
 
 If no reference class can be found, say so, use directional language instead of a
-number, and bound conviction at `medium`.
+number, and bound conviction at `medium`. A claim that needs the table and appears
+without it carries no number and bounds conviction at `medium`.
 
 ## Reference Class Construction
 
@@ -58,10 +64,23 @@ rate; it has an established rate.
 
 ## Recording The Base Rate
 
-When probabilities appear in an output, add this table:
+When probabilities appear in an output, or a comparison with history carries a
+conclusion, add this table:
 
-| Claim | Reference class | Base rate | Sample | Adjustment and evidence | Adjusted estimate |
-|---|---|---|---|---|---|
+| Claim | Reference class | Window | Observed rate | Sample | Regime note | Source | Adjusted estimate |
+|---|---|---|---|---|---|---|---|
+
+- **Window:** the period the reference class covers, such as the last ten years of the
+  company's own record.
+- **Observed rate:** the unadjusted historical frequency. Keep it visible next to the
+  adjusted estimate.
+- **Sample:** the number of cases. Fewer than roughly 20 is an anecdote.
+- **Regime note:** what was different then, and whether the window crosses a regime
+  break in rates, regulation, or market structure.
+- **Source:** where the rate comes from and its date.
+
+The adjusted estimate states its adjustment and the evidence for it in the same cell or
+in the sentence that introduces the table.
 
 Carry the same table into the research log so a later review can separate a bad
 base rate from a bad adjustment.
@@ -74,3 +93,4 @@ base rate from a bad adjustment.
 - Regime break: using a pre-regime-change rate without saying what changed.
 - False precision: reporting 63 percent from a sample of nine.
 - Double counting: the same driver supporting both a high base rate and a large upward adjustment.
+- Missing table: a history comparison carried by a sentence with no reference class, window, or rate. Without the table, conviction is bounded at `medium`.

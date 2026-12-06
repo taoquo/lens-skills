@@ -174,6 +174,11 @@ read.
 | 4 to 6 | `value-leaking` | `stance ≠ add-candidate`. Route through `Confirmation Status` in `../equity-research/references/red-flags.md` and apply a stated quality discount in valuation |
 | 7 or more | `destructive` | `stance ≤ hold`. Value the business on a no-growth or replacement basis, because the reinvestment stream cannot be assumed to add value |
 
+The breach bands in this table are the numeric anchor for the capital-allocation dimension of
+the `quick-value-score` scorecard in `../equity-research/references/modes.md`:
+`disciplined` scores 3, `adequate` scores 2, `value-leaking` scores 1, and `destructive`
+scores 0. Count once, here, and carry the read into the scorecard.
+
 Weight the return screens above the promise screens, and weight persistence above
 level. A management team with two breaches that have worsened for three years is a
 worse allocator than one with five stable, disclosed, and explained breaches. The

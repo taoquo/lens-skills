@@ -26,12 +26,12 @@ Choose the lightest mode that answers the user:
 |---|---|---|---|
 | Long-term quality, Buffett-style, "worth holding" | `quick-value-score` | Ticker or company name, plus the latest annual or interim report | Six-dimension score plus key risks |
 | Latest earnings, quarterly/annual report, guidance | `earnings-deepdive` | Ticker, reporting period, and the filing or release for that period | Key forces plus focused module analysis |
-| "Is the valuation high or low?" / "Is it expensive now?" | `valuation-read` | Ticker, dated price, normalized earnings, a real 10-year yield, an ERP, and a named peer set | Four-test read, each test Full, Partial, or Missing, with the denominator grade, WACC range, binding test, and caps |
+| "Is the valuation high or low?" / "Is it expensive now?" | `valuation-read` | Ticker, dated price, normalized earnings, a real 10-year yield, an ERP, and a named peer set | Four-test read with each test status, the denominator grade, WACC range, binding test, and caps |
 | "Is it cheap versus its own history?" / PE or PB band | `valuation-band` | Ticker, dated price, TTM earnings, and at least 3 years of trading history | Band position, percentile, slope, failure checks, and a valuation-band figure or table fallback; test T1 of `valuation-read`; it only bounds the label |
 | "Can I buy/sell/add/trim now?" | `decision-framework` | Ticker, dated current price, share count, net debt, and the latest cash flow statement | Research label, implied expectations, margin of safety, triggers |
 | Broad or ambiguous stock analysis | Hybrid | Ticker or company name | Start with conclusion, then combine the needed modes |
 
-If the minimum input cannot be obtained, name the missing input and label the output a partial read rather than filling the gap with an assumption. Drop to a lighter mode only when that mode's own minimum input is available.
+If the minimum input cannot be obtained, name it and label the output a partial read rather than filling the gap with an assumption. Drop to a lighter mode only when its own minimum input is available.
 
 For a bank, insurer, broker, REIT, utility, cyclical commodity, platform, exporter, or pre-profit biotech company, adjust the scoring and valuation criteria before rating and explain the adjustment.
 
@@ -45,7 +45,7 @@ Read only the references needed:
 - For an output, log entry, or example written before v0.15, read `../references/label-migration.md`.
 - For a consensus estimate or forward multiple, read `../references/consensus-record.md`.
 - For leverage, maturity walls, covenants, cash runway, bond-implied stress, or credit-equity divergence, read `../references/credit-and-cross-asset.md`.
-- For any probability, turnaround, margin-recovery, or guidance-reliability claim, read `../references/base-rates.md`.
+- For any probability, turnaround, margin-recovery, guidance-reliability, or history-comparison claim, read `../references/base-rates.md`.
 - For confirmed red flags that support a negative thesis, or for a relative-value read against a peer, read `../references/short-and-relative-value.md`.
 - For any multiple, fair value range, cheap-or-expensive judgement, or margin-of-safety claim, read `../references/implied-expectations.md` and solve for what the price requires.
 - For any conclusion resting on reported profit, margin, growth, or cash conversion, read `../references/earnings-quality-screens.md` and compute the screens.
@@ -96,7 +96,7 @@ Apply the timestamp, freshness, and core-figure rules in `../references/data-dis
 - Price data older than the latest completed trading session is `Stale` for any price-sensitive conclusion, even if it sits inside a generic TTL.
 - Run every figure that carries the valuation or rating through the core figure check in `../references/data-discipline.md` before stating a strong label.
 - Build the TTM denominator from filed reports, not a vendor series; a vendor PE/PB history is Tier 3, so reconcile the price to a second source or bound conviction at `medium`. Run the bridge in `references/earnings-normalization.md` when a one-off, SBC, or cycle extreme is material.
-- A forward multiple, implied growth rate, or beat/miss comparison states its `consensus_date`, contributor count, and 90-day revision per `Consensus Estimates` in `../references/consensus-record.md`. A snapshot with no date is `Unverified`.
+- A forward multiple, implied growth rate, or beat/miss comparison states its `consensus_date`, contributor count, and 90-day revision per `Consensus Estimates` in `../references/consensus-record.md`. A snapshot with no date is `Undated`.
 
 Degrade conclusions as follows:
 
@@ -110,7 +110,7 @@ Degrade conclusions as follows:
 | No peer set shares the company accounting basis or calendar | No cross-sectional claim; a company-specific and a sector-wide move cannot be separated |
 | The denominator is unverified, or at a cycle peak or trough with no mid-cycle estimate | Grade it `Unverified`; no TTM for T1-T3; valuation evidence `gap`; neither cheap nor expensive |
 | The implied assumption cannot be solved, or WACC is a pure guess | Use the `not solvable` read, give directional language, and do not state a fair value range |
-| The consensus snapshot has no date, or fewer than three contributors | Treat as a single broker estimate or `Unverified`; no forward-multiple conclusion |
+| The consensus snapshot has no date, or fewer than three contributors | Treat as a single broker estimate or `Undated`; no forward-multiple conclusion |
 | The consensus dispersion is wider than half the mean | No meaningful consensus; report the range and bound conviction at `medium` |
 | Cash flow statement for the period is unavailable | Do not state an earnings quality read; treat reported profit as unverified and bound conviction at `medium` |
 | Fewer than three years of cash flow and invested capital data | Do not state an ROIIC or allocation read; mark the capital-allocation dimension unavailable |
@@ -154,7 +154,7 @@ Profile: `full` by default; `condensed` in the research desk's `quick` mode or o
 [The sources-and-uses ledger, the three ledger ratios, ROIIC on both bases over three and five years, buyback timing and net dilution, guidance hit rate, incentive alignment, the aggregate read, and the reinvestment credit it permits.]
 
 ## Implied Expectations
-[Growth value share of EV, the solved implied variable with its WACC range and terminal assumption, the absolute quantity it requires, the company own historical rate, and the resulting read.]
+[Growth value share of EV, the solved implied variable with its WACC range and terminal assumption, the absolute quantity it requires, the company own historical rate in the base-rate table, and the resulting read.]
 
 ## Valuation And Decision Framework
 [Fair value range as a cross-check, current price and date, trigger levels if the gates pass, review triggers, kill conditions. For a high-or-low question, the four-test table with each test status, the denominator grade, the WACC and ERP source, and the aggregate read. For a band, the fields in `references/valuation-framework.md`.]

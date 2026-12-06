@@ -109,6 +109,11 @@ pass: when no screen is computable, state no aggregate read and the reason.
 | 4 to 6 | `Suspected quality problem` | Route through `Confirmation Status` in `../equity-research/references/red-flags.md`. `stance ≤ hold` on fundamentals |
 | 7 or more | `Quality failure` | `stance = avoid`, or `hold` with evidence `gap`. Consider an accounting thesis under `short-and-relative-value.md` only after its feasibility checks |
 
+The breach bands in this table are the numeric anchor for the earnings-quality dimension of
+the `quick-value-score` scorecard in `../equity-research/references/modes.md`: 0 to 1 scores
+3, 2 to 3 scores 2, 4 to 6 scores 1, and 7 or more scores 0. Count once, here, and carry the
+count into the scorecard.
+
 Weight breaches by direction and persistence rather than counting them equally. Two
 breaches that have deteriorated for three consecutive years outrank five that are
 stable and disclosed. State the weighting used.

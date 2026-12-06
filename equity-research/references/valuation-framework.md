@@ -79,6 +79,26 @@ Use it when the company has positive, comparable TTM earnings and at least three
 - Require at least 250 observations. With fewer, set band evidence to `gap` or extend the window; do not draw a band from a handful of points.
 - Use the same denominator convention for the current multiple and the historical series. Do not mix reported and adjusted PE in one band.
 
+### Window Diagnostics
+
+A band drawn from an autocorrelated series can sit on a pinned edge: when the multiple stays
+at one level for a long stretch, a percentile line stops moving and the band looks more
+informative than it is. `rolling_band` in `scripts/lens_calc.py` builds the band and returns
+the diagnostics with it:
+
+- **Effective sample:** the number of distinct values in the latest window. A 750-observation
+  window with 200 distinct values is not 750 independent readings.
+- **Pinned segment:** the longest run over which the lower, middle, or upper line did not
+  move. A run of `max(20, window / 10)` observations or more is reported as pinned, with its
+  start and end dates, and the read says that the line was flat over that stretch.
+- **Band width:** upper minus lower at the latest date, and its percentile against the width
+  of the band across the series. An unusually narrow or wide band is a regime statement, not
+  a valuation read.
+
+`eps_pe_decomposition` returns the log decomposition of the price move over the same window.
+When the denominator grade is `Watch`, run `rolling_band` a second time on the normalized
+series and show the gap between the two bands.
+
 ### Reading The Signal
 
 Report five reads, not one:
@@ -125,6 +145,7 @@ When a historical band is used, state:
 - The window, number of observations, and whether it covers a full cycle.
 - The band method and coverage: P20/P80, P16/P84, or log-PE μ ± kσ, with `k` and realised coverage.
 - The current position, percentile, and slope.
+- The window diagnostics: effective sample, pinned segment with its dates, band width and its percentile.
 - The EPS(TTM) and multiple contribution to the price move over the same window.
 - The failure checks and any that are unavailable.
 - The resulting valuation read and the conviction bound. If the denominator is not reconciled to filings, bound conviction at `medium`; if the history is shorter than 750 days, set evidence to `gap` rather than give a strong read.
@@ -147,12 +168,12 @@ When the user asks for a visual, or when the band is the main deliverable, produ
 Required elements:
 
 - Title: `[Company] PE(TTM) Band`.
-- Subtitle: ticker, window, number of observations, last update, and whether the denominator is reported or 扣非.
+- Subtitle: ticker, window, the number of observations in the latest window, last update, and whether the denominator is reported or 扣非.
 - x-axis: date. y-axis: PE(TTM). The latest point is the current value.
 - One line: the point-in-time PE series.
 - Three lines or a shaded band: lower, middle, and upper values from the rolling window used at each date. A Folio line chart takes at most three series; when the PE line and the two bounds use all three, carry the rolling middle in the table and caption instead of dropping a bound.
 - Reads: current PE, current percentile, slope direction, and the current lower, middle, and upper band values, carried in the metrics strip and the band-read table.
-- Footer: source, TTM formula, band method (P20/P80, P16/P84, or log-PE μ ± kσ), coverage, and `descriptive, not a signal`.
+- Footer: source, TTM formula, band method (P20/P80, P16/P84, or log-PE μ ± kσ), coverage, the window diagnostics, and `descriptive, not a signal`.
 
 Rules:
 
@@ -256,6 +277,12 @@ shortfall (pp)       = spread - required spread
   `beta * ERP`. For a growth company it must be stated with its basis (own five-year rate,
   industry distribution, or `../../references/base-rates.md`). Without a defensible `g`, the
   shortfall is not computed and T2 stays `Partial` at the level.
+- **Breakeven growth.** `breakeven_g` in `scripts/lens_calc.py` rearranges the same identity:
+  `g* = beta * ERP - (earnings yield - real yield)`. The current earnings yield is enough only
+  if real EPS grows in perpetuity at `g*` or more. State `g*` beside the shortfall and bound it
+  with `g_bounds`: `g` at or below `reinvestment rate * ROIIC`, and for a perpetuity at or
+  below long-run real GDP growth. A `g*` above that bound says the price requires more growth
+  than the business can fund.
 - Name the ERP family (implied, historical, or survey) and its date. An implied ERP from the
   same market is the natural anchor because it moves with T2's own inputs.
 - Comparing a growth company's earnings yield with `beta * ERP` and no `g` is the Fed-model
@@ -318,6 +345,13 @@ what the company is expected to deliver. If the business model does not fit a re
 solve the business-type variable in the implied-expectations table; if neither fits, T3 is
 `Missing`.
 
+T3 reports the six-row `Implied Read Block` in `../../references/implied-expectations.md`:
+growth value share, EV bridge, terminal assumption, reinvestment rate, absolute quantity, and
+base-rate check. The solve runs on normalized NOPAT; a solve on reported earnings is not a T3
+result. `reverse_dcf` and `value_driver_pe` in `scripts/lens_calc.py` do the arithmetic and
+return `not solvable` when terminal growth is at or above the WACC, when terminal reinvestment
+exceeds NOPAT, or when the implied growth is above `reinvestment rate * ROIIC`.
+
 - Build the WACC per `../../references/cost-of-capital.md` and solve on normalized NOPAT or
   normalized earnings, per `references/earnings-normalization.md`. A reverse DCF on peak
   earnings understates the growth the price requires, which is the error that matters most.
@@ -326,6 +360,13 @@ solve the business-type variable in the implied-expectations table; if neither f
 - Business-type substitution is not optional decoration. A bank, insurer, REIT, utility, or
   pre-profit company uses its own required return and its own variable; a WACC-plus-growth
   reverse DCF is `Missing` for those models, not an approximate answer.
+
+**Cross-check with T2.** The growth T2 needs and the growth T3 solves for are on different
+bases. Reconcile them with the `Reconciling T2 And T3` table in
+`../../references/implied-expectations.md` and run `t2_t3_consistency` in
+`scripts/lens_calc.py`: one named ERP family, both rates on a real basis with the inflation
+stated, and comparable earnings bases. A difference above one percentage point is an alert
+and a finding, not rounding.
 
 ### T4 Cross-Sectional
 
@@ -425,6 +466,8 @@ When a user asks whether the valuation is high or low, state:
   which tests used which base.
 - The discount rate: the low/base/high WACC, the ERP family and date, and the solved value
   across the range. If the rate was guessed, T3 is `Missing` and the read is `not solvable`.
+- For T3, the six-row implied read block, and the base-rate table from
+  `../../references/base-rates.md` whenever a comparison with history carries the conclusion.
 - The earnings-quality gate result with the breach count.
 - The named inputs that would move a `Partial`, `Substitute`, or `Missing` test to `Full`: the exact series
   and window, not "more data".

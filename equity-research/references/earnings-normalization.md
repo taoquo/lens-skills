@@ -9,6 +9,10 @@ This file is the construction step behind `valuation-framework.md`. The quality 
 `../../references/earnings-quality-screens.md` say whether the reported figures can be relied
 on; this file rebuilds a sustainable base from them.
 
+The arithmetic is in `scripts/lens_calc.py`: `ttm_bridge` applies a line only when all three
+tests pass, enforces the materiality threshold, and returns the bridge with the denominator
+grade.
+
 ## When To Normalize
 
 Always, before T1-T3 of the four-test read, any DCF, or any cheap-or-expensive statement.
@@ -49,7 +53,7 @@ stated materiality threshold, usually 5 percent of reported net income.
 | SBC | Deduct as a cash-equivalent cost; do not add back | It is compensation, paid in dilution. Show the reported-basis figure beside it only as a sensitivity |
 | Acquired-intangible amortization | Show both with and without; use the without figure only when the acquired asset still earns its cost of capital | The charge is non-cash, but the capital it amortizes was real. Do not remove it by default |
 | Restructuring and impairment | Remove only the non-recurring portion; keep a routine run-rate | Serial restructuring is an operating cost |
-| Capitalized development or software | Add back only the excess over a maintenance level, then amortize the excess | Capitalization raises current profit and lowers future profit |
+| Capitalized development or software | Treat only the excess over a maintenance level as an investment and amortize it: where the company expenses development, add back the excess and deduct its amortization; where it capitalizes, deduct the excess capitalized in the period and add back the amortization of that excess | Capitalization raises current profit and lowers future profit; the add-back is never permanent |
 | Lease expense | Capitalize the lease; move rent into depreciation and interest, and add the liability to debt | Keeps EV/EBITDA and WACC consistent with the balance sheet |
 | Equity-method income | Exclude from operating earnings; value the investment separately or include it in the EV bridge | It is a return on an asset, not operating profit |
 | One-off tax items, settlements, insurance recoveries | Remove; normalize the tax rate on normalized pretax profit | Otherwise the effective rate is not repeatable |
@@ -103,7 +107,7 @@ Assign one grade and carry it into the output:
 |---|---|---|
 | `Clean` | Normalized base is built from filings, the bridge is complete, and no item above the threshold is unexplained | None beyond input tiers |
 | `Watch` | The bridge is built but a material add-back is judgmental, or one input is estimated | Bound conviction at `medium`; the valuation read is at best `reasonable`; state the bridge summary and the normalized multiple |
-| `Unverified` | The bridge cannot be built, or the denominator is at a cycle peak or trough with no mid-cycle estimate | T1-T3 do not use TTM; valuation evidence is `gap`; the read is `not solvable`; neither cheap nor expensive is used |
+| `Unverified` | The bridge cannot be built, an input is unavailable, a test was not assessed, a material item has no source, or the denominator is at a cycle peak or trough with no mid-cycle estimate | T1-T3 do not use TTM; valuation evidence is `gap`; the read is `not solvable`; neither cheap nor expensive is used |
 
 ## Using It In The Four-Test Read
 
@@ -128,18 +132,25 @@ An illustration, not a live data point:
 ```text
 Reported net income attributable      100
 Less one-off asset gain               -15
-Less stock-based compensation         -10
-Add back excess R&D capitalisation     +5
-Normalized net income                  80
+Less excess development capitalised    -5
+Add back amortisation of that excess   +1
+Stock-based compensation                0
+Normalized net income                  81
 Shares (diluted)                       10
 Reported EPS                         10.0
-Normalized EPS                        8.0
+Normalized EPS                        8.1
 Price                                 200
 Reported PE                          20.0x
-Normalized PE                        25.0x
+Normalized PE                        24.7x
 ```
 
-The 5-point difference in the multiple is the size of the valuation error hidden in a
+Reported profit carries the one-off gain, the 5 of development capitalised above the
+maintenance level, and 1 of amortisation of the excess capitalised in earlier periods.
+Stock-based compensation is already an expense in reported profit: it is a recurring cost of
+the business, so it is neither deducted again nor added back. A reported-basis sensitivity
+that adds back SBC is shown beside the bridge, never inside it.
+
+The 4.7-turn difference in the multiple is the size of the valuation error hidden in a
 reported-basis PE. Verify each line against the filing before using the method.
 
 ## Failure Boundaries

@@ -187,7 +187,7 @@ Profile: `full` by default; `condensed` in the research desk's `quick` mode or o
 |---|---|---|---|---|---|
 
 ## Base Rates
-[Conditional: include when the output states a probability, a scenario weight, or a likelihood word. Claim, reference class, base rate, sample, adjustment and evidence, adjusted estimate, per `../references/base-rates.md`.]
+[Conditional: when the output states a probability, a scenario weight, a likelihood word, or a history comparison. Claim, reference class, window, observed rate, sample, regime note, source, adjusted estimate, per `../references/base-rates.md`. No table: `conviction ≤ medium`.]
 
 ## Event Reaction Framework
 [The price reaction as one of the seven post-event reads: `strengthened`, `neutral`, `delayed`, `impaired`, `broken`, `crowded unwind`, or `inconclusive`, with the pattern that produced it.]

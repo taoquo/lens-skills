@@ -42,3 +42,16 @@ Rules:
   thesis must beat or refute, per `implied-expectations.md`.
 - In a point-in-time rebuild, use the snapshot as of that date, not the current restated
   series. A consensus history reconstructed after the fact is a contaminated sample.
+
+## When No Consensus Feed Exists
+
+A consensus record needs a dated snapshot with three or more contributors. Where no feed
+supplies one:
+
+- Do not run a beat/miss comparison. There is no dated reference to beat or miss.
+- A forward multiple does not carry a conclusion. Report the trailing figure instead and
+  say that the forward multiple is unavailable.
+- A single dated broker estimate may be quoted as context, named, with its date, and
+  bounds conviction at `medium`.
+- A vendor forward multiple with no `consensus_date` is `Undated` under
+  `data-discipline.md` and cannot support a verdict.

@@ -28,6 +28,12 @@ Re   = Rf + β * ERP + CRP
 WACC = E/V * Re + D/V * Rd * (1 - t)
 ```
 
+`scripts/lens_calc.py` builds the three points. `wacc_build` takes the components with
+their sources and the ERP family, and returns the low, base, and high WACC, the component
+table, and the two rate sanity checks below. A component without a source, or an ERP
+without a family, returns `not solvable` with no numbers. The functions take rates as
+decimals: 0.09 is 9 percent.
+
 ## Building A Range
 
 Produce three points, not one:
@@ -63,7 +69,9 @@ paid, not the market ERP alone. If T2 uses one ERP and WACC another, the two tes
 answering different questions. The basis has to match as well as the family: T2's spread is
 measured against the real 10-year yield, so its implied ERP is `earnings yield - real 10-year
 yield`; an implied ERP measured against the nominal `Rf` overstates the required spread there
-by roughly the breakeven inflation.
+by roughly the breakeven inflation. `required_spread` computes `beta * ERP - g`, and
+`breakeven_g` solves the growth at which the current earnings yield exactly covers it; both
+take the same ERP as the WACC.
 
 ## Beta
 
@@ -95,7 +103,8 @@ Run these before using the rate:
 - Terminal growth does not exceed the risk-free rate in the same currency.
 - Terminal reinvestment is consistent: `reinvestment rate = g / ROIC`, with terminal ROIC at or
   above WACC and no perpetual excess return without a moat.
-- WACC exceeds the after-tax cost of debt and sits below the cost of equity.
+- WACC exceeds the after-tax cost of debt and sits below the cost of equity. `wacc_build`
+  reports both as checks; a failed check is a warning, not a rate to use.
 - A forward DCF and a reverse DCF on the same inputs reconcile. If they do not, one assumption
   is unstated.
 - The implied ROIC in the base case is achievable against the company's own history and the

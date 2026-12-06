@@ -1,12 +1,18 @@
 # Sector Adjustments
 
-Use this file when the default ROE/ROIC, leverage, free-cash-flow, and moat scorecard would mis-rank the business model. Apply `../../references/scoring-standard.md`: in every replacement scorecard, 3 means stronger or lower risk and 0 means weak, unavailable, or high risk.
+Use this file when the default ROE/ROIC, leverage, free-cash-flow, and moat scorecard would mis-rank the business model. Apply `../../references/scoring-standard.md`: in every replacement scorecard, 3 means stronger or lower risk and 0 means weak, unproven, or high risk. A dimension whose inputs are unavailable is not scored and is never 0.
 
 Two shared files carry the sector substitutions that matter most. Use the
 `Sector Substitutions` table in `../../references/earnings-quality-screens.md` for
 which quality ratios to replace, and the `Implied Variable By Business Type` table
 in `../../references/implied-expectations.md` for what the price should be solved
 for. Both must be stated when a replacement is used.
+
+Replacement dimensions use the same 0 to 3 scale and the same discipline as
+`references/modes.md`. A numeric anchor is a lens default, judged against the company record
+rather than sourced, and changed only through the rule-change proposals in the quarterly
+calibration report, per `../../references/calibration.md`. A replacement with no numeric
+anchor is a judgement and its evidence cell is mandatory.
 
 ## Financials
 
