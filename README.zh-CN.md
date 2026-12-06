@@ -93,7 +93,7 @@ Use $trade-plan-risk-manager 复盘一笔交易属于 thesis 错误、时机错�
 
 它还定义了跨 skill 运行的研究状态卡：同一张卡携带问题、日期、模式、各层读数、标签、约束条件、时效性、来源池 ID 和待解问题。各份 `SKILL.md` 只保留自己领域特有的 Core Rule、证据来源、门禁、降级矩阵、工作流和输出模板。
 
-`VERSION` 是唯一版本源。`scripts/validate-skills.sh` 会校验每份 `SKILL.md`、`VERSION` 与 `CHANGELOG.md` 最新标题一致，并校验中英文 README 的示例覆盖和图片路径与 `examples/` 匹配。
+`VERSION` 是唯一版本源。`scripts/validate-skills.sh` 会校验每份 `SKILL.md`、`VERSION` 与 `CHANGELOG.md` 最新标题一致，并校验中英文 README 的示例覆盖和图片路径与 `examples/` 匹配；同时校验 `scripts/feeds.json` 与 `references/market-data-feeds.md` 中的 registry 表一致。
 
 ## 数据纪律
 
@@ -112,6 +112,8 @@ Use $trade-plan-risk-manager 复盘一笔交易属于 thesis 错误、时机错�
 
 每个 skill 还各自带一张降级矩阵，把“缺失或过期的输入”映射到“必须采取的处理方式”，让数据缺口以确定方式改变输出，而不是写一句备注就过。
 
+`references/market-data-feeds.md` 是运行可以访问的公开数据源 registry，`scripts/feeds.json` 是它的机器可读副本。registry 列出 23 个数据源，覆盖美股、港股、A股和全球宏观，每一行记录 tier、鉴权方式、限频、许可、陷阱、最近一次 health 检查成功的日期和状态；在 `python3 scripts/lens_data.py health` 成功并记录日期之前，没有任何一行是 `verified`。可用性矩阵在运行开始前就说明每种方法在各市场能拿到什么——港股和 A 股没有实际利率曲线，因此 T2 走名义替代——以及拿不到时的回退读数。`scripts/lens_data.py` 把一个数据源抓成快照并写出 envelope，用 `--offline` 重放快照且不打开任何连接，并从 companyfacts 快照与未复权价格序列重建时点 PE 序列。`scripts/lens_calc.py` 把估值算术做成带已知答案测试的纯函数，方法文件逐步指明所调用的函数。两个工具都只用标准库，任何测试都不会访问外部主机。
+
 skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定义了默认开启的 `research-log/`：每次产出研究标签的运行，在给出输出之前先把状态卡写入 `research-log/runs/<run_id>.json`，1 周 / 1 个月 / 3 个月的复盘节奏才能真正闭环。状态卡是唯一事实来源，不再维护按公司分的叙述文件；需要人读时用 `scripts/lens_log.py render <run_id>` 生成 Markdown 视图。该目录已 gitignore，首次创建时在输出里用一句话说明；用户可以只跳过某一次运行；存在 `research-log/disabled` 文件则整个日志关闭。日志只存标的代码、日期、问题、模式、层读数、标签、边界、触发器、来源池、核心数字，以及组合层的聚合暴露（前三大权重、簇数量、最大簇），不存权重明细、成本基础、账户信息或个人数据。`scripts/lens_log.py` 用 `init`、`write`、`validate`、`append`、`close`、`due`、`report`、`render` 维护它：派生的校准行写入 `research-log/calibration.jsonl`，季度报告给出按 stance 的命中率、conviction 单调性、证据缺口闭合率、contingency 结果、错误归因、衰减动作和规则变更提案。
 
 同一份文件还定义了 `Thesis Decay`（论点衰减）：未重新确认的标签不默认仍然成立；价格向论点方向运动但基本面证据没有跟上时，应该降低而不是提高确信度。`references/review-and-calibration.md` 保留发布前审稿闸门：六个内容维度、`PASS` 或 `REVISE`、七条阻塞条件、作者/审稿人/修订人/发布人的职责分离、满足红队触发条件时的红队检查，以及输出定稿前的有限轮修订。
@@ -124,11 +126,11 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 - `references/cost-of-capital.md`：贴现率是搭出来的，不是选出来的。无风险利率、股权风险溢价的口径、自下而上并在目标资本结构上再加杠杆的 beta、国别风险、债务成本、租赁与少数股东权益、市值权重，共同给出低/中/高三点 WACC，每个分量都标明来源与日期。文件同时给出商业模式替换（银行与保险用股权成本、REIT 用资本化率、公用事业用准许回报、未盈利公司不用 beta 推 WACC）、拒绝不合理贴现率的合理性检查，以及让 T2 的要求利差与 WACC 使用同一口径 ERP 的规则。
 - `references/earnings-quality-screens.md`：把定性的红旗清单转成可计算的比率和阈值。现金转化、应计比率、营运资金与收入增速差、成本资本化、资产负债表完整性，全部只需一份财报加上年同期数据即可算出，不依赖数据供应商。阈值突破数量直接映射到确信度上限与 stance 上限；行业替换表说明哪些筛子不适用、换成什么。
 - `references/credit-and-cross-asset.md`：股权是次级索偿权。市场层面的信用利差、实际利率、通胀预期、期限溢价、美元互换基差进入市场环境判断；到期债阶梯、契约安全垫、评级轨迹进入个股分析。地产、金融、重资产、未盈利成长行业，缺信用读数不是“精度略低”，而是直接封顶标签。
-- `references/base-rates.md`：任何概率、可能性用词、情景权重之前，必须先给出参照类和历史基准率。覆盖审批通过率、并购完成率、指引兑现率、周期时长、利润率修复、转型成功率、产能周期、事件后漂移，并要求未调整基准率与调整后估值并列。
+- `references/base-rates.md`：任何概率、可能性用词、情景权重或历史比较之前，必须先给出参照类和历史基准率。八列表格要求未调整基准率与调整后估值并列；少于大约 20 个案例的比率只是轶事；需要这张表却没有的 claim 不带数字，并把 conviction 封顶在 `medium`。
 - `references/short-and-relative-value.md`：把空头视角和相对价值配对升为一等研究对象，已确认的红旗不再只能用来扣确信度。使用空头语言前必须有已核实的借券、自由流通、拥挤度数据；拿不到就只能停在 `avoid only`。
 - `references/capital-allocation-record.md`：衡量管理层把现金花到哪里去了。先做五年来源与使用账本，两侧必须配平，才允许对记录下判断；再用 12 条回报筛子衡量每条路径挣回了多少，包括含商誉与剔除商誉双口径、三年与五年双窗口的 ROIIC，累计减值对累计并购对价，大额并购前后三年 ROIC 变化，回购均价在公司自身股价区间的分位数，回购金额对 SBC，以及净稀释。另有 7 条筛子衡量说过的话兑现了几次，从指引兑现率到薪酬 KPI 里究竟有没有资本效率指标。聚合读数决定估值允许给出多少再投资信用：`disciplined` 按历史 ROIIC 计，`adequate` 封顶在 WACC，`value-leaking` 低于 WACC，`destructive` 直接切换到零增长锚。
 
-- `references/market-data-feeds.md`：把数据源当作“供应商的记录”，而不是市场本身。文件把来源分为官方记录、官方市场数据、供应商镜像、聚合渲染四类；列出研究实际会用到的公开免密端点（腾讯行情与 K 线、东财估值历史、财务指标、公告、研报、资金与持仓数据、中国宏观），并标注每一行最近一次的核实日期；记录容易被当成真数据的陷阱——按市场不同的字段尾部、大小写不符导致的无匹配、200 响应里的业务错误、前复权序列可能出现负值、三种行情时间格式、窗口分位数不是滚动分位数。时点规则要求使用未复权收盘价与该日已知的盈利，并把固定窗口的单一分位数当作描述性读数，而不是自身历史检验。
+- `references/market-data-feeds.md`：把数据源当作“供应商的记录”，而不是市场本身。文件把来源分为有文档的公开 API、官方记录、官方市场数据、无文档的供应商端点、聚合渲染五类；它本身就是运行可以访问的端点 registry，`scripts/feeds.json` 是其机器可读副本；用可用性矩阵在运行开始前说明每种方法在各市场能拿到什么；并记录容易被当成真数据的陷阱。时点规则要求使用未复权收盘价与该日已知的盈利，并把固定窗口的单一分位数当作描述性读数，而不是自身历史检验。
 - `references/consensus-record.md`：给一致预期标日期。远期倍数、隐含增长率、预期修正或实际对预期的比较，都要记录 `consensus_date`、贡献者数量、30/90 天修正方向和离散度；没有日期的快照是 `Undated`，不能支撑倍数结论。
 - `references/label-migration.md`：把 v0.15 之前的输出、日志条目或示例映射到多维标签。旧标签只在这份文件、`CHANGELOG.md` 与 `docs/verification.md` 里出现。
 
@@ -248,7 +250,7 @@ NVIDIA 计划维持 monitor closely，但理由与 5 月相反：估值障碍已
 
 每个案例都带齐六个强制输出块：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。在排版案例里，后两者由页脚的 `Sources` 列表与结尾免责声明承担，不单独立标题。每张 `Data Freshness` 表都记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此每个案例的确信度上限都能追溯到具体某一项缺失或滞后的输入。带评分的输出额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。它们只用于展示输出预览，不构成投资建议。
 
-v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志。本目录里的案例尚未按 v0.15 重建。
+v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器和 T2 名义替代。本目录里的案例尚未按 v0.15 或 v0.16 重建。
 
 ### 重新生成案例
 
@@ -262,7 +264,7 @@ bash scripts/render-examples.sh examples/lens-*.html
 
 ### 估值带教程
 
-方法、数据格式、命令行工具和读图方式见[历史估值带教程](docs/valuation-band.zh-CN.md)。案例本身是 Folio `line-chart`，画的是倍数相对自身滚动带的位置；本地绘图脚本仍是无依赖的独立回退：
+方法、数据格式、命令行工具和读图方式见[历史估值带教程](docs/valuation-band.zh-CN.md)。序列可以用 `python3 scripts/lens_data.py pit` 从 companyfacts 快照与未复权价格序列重建；图表通过 `--diagnostics` 接收窗口诊断（有效样本量、钉住区间、带宽度分位数）。案例本身是 Folio `line-chart`，画的是倍数相对自身滚动带的位置；本地绘图脚本仍是无依赖的独立回退：
 
 ```bash
 python3 scripts/pe_band_chart.py \
@@ -291,9 +293,19 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 
 # 用研究状态卡校验一份已完成的输出
 python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
+
+# 列出数据源 registry、检查已启用的数据源、抓取一个数据源、重放快照
+python3 scripts/lens_data.py feeds
+python3 scripts/lens_data.py health
+python3 scripts/lens_data.py fetch <feed_id> --param <key>=<value> --as-of <YYYY-MM-DD>
+python3 scripts/lens_data.py --offline fetch <feed_id> --param <key>=<value> --as-of <YYYY-MM-DD>
+
+# 估值算术；利率用小数
+python3 scripts/lens_calc.py spread --beta 1.2 --erp 0.05 --g 0.02
+python3 scripts/lens_calc.py band --input examples/data/nvda-pe-ttm-illustrative.csv
 ```
 
-脚本按目录结构自动发现 skill，新增 skill 无需改脚本或 CI。GitHub Actions 在每次 push 和 pull request 上执行同样的命令。结构校验不测试行为；[docs/verification.md](docs/verification.md) 记录标签封顶、来源池、红队审稿、可证伪触发器和静默失败检查的行为场景，并明确哪些尚未运行。
+脚本按目录结构自动发现 skill，新增 skill 无需改脚本或 CI。GitHub Actions 在每次 push 和 pull request 上执行同样的命令。结构校验不测试行为；[docs/verification.md](docs/verification.md) 记录标签封顶、来源池、红队审稿、可证伪触发器、静默失败检查和数据层的行为场景，并明确哪些尚未运行。
 
 ## 免责声明
 

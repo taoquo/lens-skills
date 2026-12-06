@@ -183,6 +183,40 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-06c — v0.16: the data layer, the method layer, and the release
+
+**Goal.** Release v0.16: bring `VERSION`, the six `SKILL.md` versions, and `CHANGELOG.md`
+into agreement, bring `AGENTS.md` and the two READMEs up to the state of the tree, and run
+the full structural sequence on the release commit.
+
+**Method.** The version was bumped in one edit per file, the changelog entry was written
+from the file lists of the M2 commits, and the agent guidance and the READMEs were updated
+where the M2 files changed what a reader needs to know: the feed registry and its parity
+check, the fetch tool and the calculator, the T2 nominal substitute, and the base-rate table
+requirement. The structural sequence was run in the working tree and again in a fresh clone
+of the release commit. The first validator run reported the six packages out of date, as it
+does after any skill edit, and passed after the rebuild.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — 6 skills |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 18 rules, 0 drift, 102 files |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 561 tests |
+| Dist parity | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass — 6 packages |
+| Version consistency | `VERSION`, every `metadata.version`, the `CHANGELOG.md` heading | Pass — 0.16 |
+| Clean clone | the same commands in a fresh `git clone` of the release commit | Pass |
+
+**Failures and what fixed them.** None.
+
+**Not verified.** No live `health` or `fetch` run was made against a public feed, so no
+registry row is `verified` and the endpoint shapes in `references/market-data-feeds.md` are
+unchecked. The behavioral scenarios were not re-run for the release; round 2026-12-06b
+records their results, and V-17's restated expectation is due in the v0.17 full re-run. The
+examples still predate v0.15. `AGENTS.md` and the two READMEs were updated by the session
+that wrote the code, and no second reader reviewed them.
+
 ### Round 2026-12-06b — the eight scenarios added with M2, the replay defect, and the restated expectations
 
 **Goal.** Add and run the eight scenarios the M2 work needs (V-23 to V-30), restate the two

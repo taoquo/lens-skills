@@ -3,6 +3,71 @@
 Release history for MarketLens Skills. Versions match `metadata.version` in each
 `SKILL.md` and the top-level `VERSION` file.
 
+## v0.16 The Data Layer And The Method Layer: The Feed Registry, The Fetch Tool, And The Calculator
+
+v0.15 made the label auditable. This release makes the inputs auditable: one registry of the
+public feeds a run may reach, a fetching tool that writes a snapshot and an envelope, a
+point-in-time stitch for a historical multiple, a calculator whose every function has a
+known-answer test, and the method files that now name the function each step calls. No new
+skill, no runtime, no third-party dependency, and no new mandatory output block.
+
+- `references/market-data-feeds.md` (rewritten) and `scripts/feeds.json` (new): one registry
+  of 23 feeds across the US, Hong Kong, A-share, and global macro. A row carries the market,
+  the endpoint, what the payload holds, the tier, the auth (`none` / `user-agent-contact` /
+  `api-key-env`), the rate limit, the licence, the traps, the date a health check last
+  succeeded, and the status (`candidate` / `verified` / `unstable` / `manual` / `disabled`).
+  No row is `verified` yet: a status changes only when `scripts/lens_data.py health`
+  succeeds and records the date. An availability matrix states before a run what each method
+  can reach in each market and the fallback when it cannot, so a gap is reported instead of
+  a substitute source being found after the fact.
+- `equity-research/references/valuation-framework.md`: T2 gains a fourth status,
+  `Substitute`, for a market with no real-rate curve and no breakeven series (Hong Kong and
+  A-share). The substitute spread is the nominal earnings yield less the same-currency
+  nominal 10-year government yield — the Exchange Fund Note yield for HKD, the China
+  government bond yield for CNY — and HIBOR does not stand in for it. The inflation basis
+  must match on both sides or the status is `Missing`. `Substitute` counts as `Partial` in
+  every rule, the read is `history-relative only`, it cannot by itself raise the stance,
+  and CC-13 binds.
+- `scripts/lens_data.py` (new): `feeds` lists the registry, `health` checks the enabled
+  feeds, `fetch` retrieves one feed, and `pit` rebuilds a point-in-time PE series from a
+  companyfacts snapshot and an unadjusted price series. A fetch writes the payload as a
+  snapshot and its envelope beside it; `--offline` replays the latest snapshot for the same
+  parameters and never opens a connection. A `manual` feed is refused, a `disabled` feed
+  needs `--allow-disabled` and a known licence, a `user-agent-contact` feed needs
+  `LENS_CONTACT`, and an `api-key-env` feed reads `LENS_API_KEY_<FEED_ID>`; no key is
+  written into the repository or a snapshot. Exit codes are 0, 2, 3, 4, and 5 for ok,
+  usage, fetch failure, an unrecognized response, and a refusal.
+- `scripts/lens_calc.py` (new): `bridge`, `wacc`, `spread`, `breakeven`, `g-bounds`,
+  `reverse-dcf`, `value-driver`, `band`, `decompose`, and `t2-t3`, as pure functions and a
+  CLI. Rates are decimals. `scripts/test_lens_calc.py` holds the known answers, including
+  8% ROIC at 30x as `not solvable` and the highest defensible P/E as `1/r`.
+- `scripts/pe_band_chart.py`: the band arithmetic is `lens_calc.py`'s, with byte-identical
+  output; the window diagnostics (effective sample, pinned segment, band-width percentile)
+  are written through `--diagnostics`; the last-node value label is gone; the knowledge date
+  is checked in every input mode.
+- Method files: `references/implied-expectations.md`, `references/cost-of-capital.md`,
+  `references/base-rates.md`, `references/earnings-quality-screens.md`,
+  `references/capital-allocation-record.md`, `references/consensus-record.md`, and the
+  equity `valuation-framework.md`, `earnings-normalization.md`, `modes.md`, and
+  `sector-adjustments.md` now name the calculator function each step calls. The base-rate
+  table is required by the catalyst and equity output templates; an undated consensus
+  snapshot is `Undated`; the worked normalization bridge no longer deducts share-based
+  compensation twice or adds back capitalised development without its amortisation.
+- Five non-equity skills: every indicator in their data-input files carries a registry
+  `feed_id` or defaults to `Unavailable`.
+- `scripts/validate_skills.py`: `check_feed_registry_parity` fails when
+  `scripts/feeds.json` and the registry tables disagree, when a row's market, tier, auth,
+  or status is not a declared value, or when a `verified` feed carries no date.
+- `scripts/test.sh`: eight suites, 561 tests. The feed tool is exercised with a fake opener
+  and a dead proxy, so no test reaches a host.
+- `docs/valuation-band.md` and `docs/valuation-band.zh-CN.md`: the guide documents building
+  the series with `lens_data.py pit` and reading the window diagnostics.
+- `docs/verification.md`: V-23 to V-30 were added and run. Seven held on the first run;
+  V-26 exposed an offline replay that returned a snapshot's envelope instead of its
+  payload, which is fixed with a regression test.
+
+The examples in `examples/` still predate v0.15 and are being replaced.
+
 ## v0.15 One Label, Four Dimensions: The State Card, The Validator, And The Research Log
 
 v0.14 said how to build a valuation read. This release makes the label itself auditable. A

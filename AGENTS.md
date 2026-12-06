@@ -28,7 +28,8 @@ bash scripts/validate-skills.sh
 # Wording invariants: labels and vocabulary, enums, paths, counts, the mode matrix, size, READMEs (18 rules)
 bash scripts/check-consistency.sh
 
-# Script test suites: mini_schema, output validator, research log, checker rules
+# Script test suites: mini_schema, output validator, research log, checker rules,
+# feed tool, point-in-time stitch, calculator, structural validator
 bash scripts/test.sh
 
 # Validate a finished output against its research state card (Markdown or HTML)
@@ -39,6 +40,24 @@ python3 scripts/lens_log.py write <run_id> --card <card.json>
 python3 scripts/lens_log.py append <run_id>
 python3 scripts/lens_log.py due
 python3 scripts/lens_log.py report --quarter 2026Q4
+
+# Feed registry: list the feeds, check the enabled ones, fetch one feed, replay a snapshot
+python3 scripts/lens_data.py feeds
+python3 scripts/lens_data.py health
+LENS_CONTACT=<contact address> python3 scripts/lens_data.py fetch sec-companyfacts --param cik=0001045810
+python3 scripts/lens_data.py --offline fetch sec-companyfacts --param cik=0001045810
+
+# Rebuild a point-in-time PE series from a companyfacts snapshot and an unadjusted close
+python3 scripts/lens_data.py pit \
+  --facts data/snapshots/sec-companyfacts/<snapshot>.json \
+  --prices close.csv \
+  --ni-tag us-gaap:NetIncomeLoss \
+  --output pe-pit.csv
+
+# Valuation arithmetic (rates are decimals)
+python3 scripts/lens_calc.py spread --beta 1.2 --erp 0.05 --g 0.02
+python3 scripts/lens_calc.py wacc --input wacc-input.json
+python3 scripts/lens_calc.py band --input examples/data/nvda-pe-ttm-illustrative.csv
 
 # Rebuild the distributable zip packages in dist/ (gitignored)
 bash scripts/build-skills.sh
@@ -64,6 +83,10 @@ python3 scripts/pe_band_chart.py \
 Python scripts. `bash scripts/test.sh` runs every `scripts/test_*.py` module; there is no
 other test suite. The validator always scans every discovered
 skill, so read its per-skill `ERROR:` lines rather than trying to check one skill.
+
+The script tools are standard library only. `scripts/lens_data.py` is the only one that
+opens a connection, and the tests exercise it with a fake opener and a dead proxy, so no
+test reaches a host.
 
 The validator and the checker cover structure and wording, not behavior. The behavioral
 scenario matrix and the append-only round log are in `docs/verification.md`; a `Not run` row
@@ -104,10 +127,12 @@ The shared layer is not optional prose — it is the product's consistency mecha
   (`Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`), evidence tiers, source pool
   and claim-citation rules, core-figure check, silent-failure checks (including
   the transient-failure rule), unit/currency/calendar rules, and user-input classification.
-- `references/market-data-feeds.md` — feed classes and their tiers, the public endpoint
-  catalogue with the date each row was last checked, the known-traps table, the
-  point-in-time rules a historical multiple must satisfy, the payload envelope a fetching
-  script writes, and the absent, empty, and unrecognized response states.
+- `references/market-data-feeds.md` — the feed registry, whose machine-readable twin is
+  `scripts/feeds.json`: feed classes and their tiers, the registry columns and the status
+  rules, the availability matrix that states before a run what each method can reach in
+  each market, the known-traps table, the point-in-time rules a historical multiple must
+  satisfy, the payload envelope a fetching script writes, the freshness floors, and the
+  absent, empty, and unrecognized response states.
 - `references/review-and-calibration.md` — the pre-publication content review gate (`PASS` /
   `REVISE`, seven blocking conditions, separated author/reviewer/reviser/publisher passes,
   the red-team pass, and bounded revision rounds).
@@ -163,6 +188,11 @@ Editing content without these breaks CI:
    every node carries `type`, `$ref`, `enum`, or `const`, whose `required` names existing
    properties, and whose keywords stay inside the subset `scripts/mini_schema.py`
    implements.
+9. **Feed registry parity** — every row in the registry tables of
+   `references/market-data-feeds.md` must exist in `scripts/feeds.json` with the same cell
+   values, and every feed in the JSON must exist in the tables. A feed's market, tier,
+   auth, and status must be declared values, and a `verified` feed must carry a
+   `last_checked` date. Add a feed to both forms or to neither.
 
 The validator also warns, without failing, when a `SKILL.md` body exceeds 16 KiB. A skill
 body is orchestration: mode table, gates, workflow, output template. Step-by-step checks
@@ -235,13 +265,17 @@ A rule is added when a real drift was found, not to pad the list. The checker re
 
 - **Version is repo-wide and single-sourced.** Bump `VERSION`, every `SKILL.md`
   `metadata.version`, and the top `CHANGELOG.md` heading together. The current release is
-  0.15; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
+  0.16; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
   four-test valuation case in `examples/lens-v013-*`, with NVIDIA as the core case.
   v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable
   triggers, silent-failure checks, and a behavioral verification record; v0.13 added the
-  four-test valuation read; v0.14 adds the earnings-normalization and cost-of-capital
+  four-test valuation read; v0.14 added the earnings-normalization and cost-of-capital
   construction steps, the two label ladders, the peer-set protocol, the consensus record,
-  the calibration log, and the source-to-field playbook. The valuation case carries the
+  the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder
+  with the four-dimension research label and added the research state card, the output
+  validator, and the research log; v0.16 added the feed registry, the fetching tool, the
+  point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the
+  base-rate table requirement. The valuation case carries the
   four-test table and states the EPS/PE decomposition as arithmetic rather than showing it,
   the catalyst case carries measurable event
   checkpoints, and no new example is added.
@@ -273,12 +307,27 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   vendor copy does not prove the figure is valid. Run the silent-failure checks in
   `data-discipline.md` for every decisive figure, and record the result in the core figure
   check `Cross-check` column.
+- **Data comes from the registry, and the registry is checked.** `scripts/feeds.json` and
+  the tables in `references/market-data-feeds.md` are one registry in two forms, and the
+  validator fails when they disagree. No feed is `verified` until
+  `scripts/lens_data.py health` succeeds and records the date. A fetch writes a snapshot
+  and its envelope; `--offline` replays a snapshot and never opens a connection. A
+  `user-agent-contact` feed needs `LENS_CONTACT` in the environment: never invent a contact
+  address. No API key is written into the repository or into a snapshot.
+- **The arithmetic lives in `scripts/lens_calc.py`.** A method file names the function it
+  calls, and rates are decimals everywhere. `scripts/pe_band_chart.py` delegates its band
+  math to the calculator, so the chart and the CLI cannot drift.
+- **A number needs a base rate.** Any probability, scenario weight, likelihood word, or
+  history comparison needs the eight-column table in `references/base-rates.md`. Without
+  it the claim carries no number and conviction is bounded at `medium`; a rate from fewer
+  than roughly 20 cases is an anecdote.
 - **Valuation level is a four-test read, and a band is only its first test.** A high-or-low
   question runs T1 own history, T2 rate-adjusted earnings yield, T3 implied requirement, and
   T4 cross-section; each test is `Full`, `Partial`, `Substitute` (T2 only), or `Missing`, and the aggregate takes the
   most conservative available test rather than an average. The method lives in
   `equity-research/references/valuation-framework.md`, not in a new skill or a top-level shared
-  file. A partial or missing T2 makes the read history-relative only, and the earnings-quality
+  file. A partial, substitute, or missing T2 makes the read history-relative only,
+  `Substitute` cannot by itself raise the stance, and the earnings-quality
   gate withholds the word cheap on unverified or peak-cycle earnings. Two construction steps sit
   under the tests: `equity-research/references/earnings-normalization.md` rebuilds the earnings
   base (three tests for any adjustment, a reported-to-normalized bridge, mid-cycle earnings for
@@ -321,5 +370,5 @@ Create `<name>/SKILL.md` with valid frontmatter, add `<name>/agents/openai.yaml`
 output blocks in order and the exact disclaimer, add one ownership row to
 `references/skill-routing.md`, add a case to both README coverage tables, build packages,
 run the full validate / check-consistency / build / REQUIRE_DIST sequence, and record the
-release in `docs/verification.md`. `dist/`, `reports/`, `tmp/`, `research-log/`, and
-`.codex/` are gitignored.
+release in `docs/verification.md`. `dist/`, `reports/`, `tmp/`, `research-log/`, `data/`,
+and `.codex/` are gitignored.
