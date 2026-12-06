@@ -125,7 +125,7 @@ plus demanding expectations is the most dangerous combination in the framework,
 because the accrual reversal arrives exactly when the growth assumption is being
 tested.
 
-The valuation gate in `../equity-research/references/valuation-framework.md` names
+The valuation gate in `../equity-research/references/valuation-read.md` names
 these four reads and no others. A quality word that is not one of them cannot stand in
 for a read.
 

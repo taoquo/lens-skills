@@ -142,7 +142,7 @@ after the fact.
 - A `candidate`, `manual`, or `disabled` feed does not make a cell available. The cell is
   available when the record exists; the feed says only whether a script can fetch it.
 - The nominal substitute, its inflation rule, and the limit on what it may support are
-  defined in `equity-research/references/valuation-framework.md`.
+  defined in `equity-research/references/valuation-read.md`.
 
 ## Known Traps
 

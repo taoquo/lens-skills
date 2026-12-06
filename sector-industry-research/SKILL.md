@@ -45,7 +45,7 @@ Read only the references needed:
 - For cycle evidence, the five-stage crosswalk to the seven domain reads, supply-demand, inventory, pricing, capacity, and Key Forces, read `references/industry-cycle-framework.md`.
 - For industry chains, profit pools, bargaining power, and margin transmission, read `references/value-chain-framework.md`.
 - For peer-set construction, winner/loser classification, and valuation context, read `references/peer-comparison.md`.
-- For the `peer-map` mode's cross-sectional valuation test (T4) and its place in the four-test read, read `../equity-research/references/valuation-framework.md`.
+- For the `peer-map` mode's cross-sectional valuation test (T4) and its place in the four-test read, read `../equity-research/references/valuation-read.md`.
 - For policy, regulation, subsidy, localization, export control, and technology disruption, read `references/policy-and-technology.md`.
 - For trader view, subsector scorecards, trigger families, and research-to-trade mapping, read `references/research-to-trade.md`.
 - For the dated sector events that can open a catalyst window, read `../catalyst-event-monitor/references/sector-event-checklists.md`.

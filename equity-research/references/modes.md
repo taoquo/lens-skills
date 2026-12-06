@@ -40,7 +40,7 @@ For tech or growth companies, explicitly test whether the market narrative is ba
 
 Use when the user asks whether the current valuation is high or low, expensive or cheap, or whether this is a good price, without naming a method. This is the default valuation read; `valuation-band` supplies its own-history test and `decision-framework` consumes the result.
 
-- Load `references/valuation-framework.md` and follow `Four-Test Valuation Read`.
+- Load `references/valuation-read.md` and follow `Four-Test Valuation Read`; T1's band construction is in `references/valuation-band.md`.
 - Build the denominator first: `references/earnings-normalization.md` for the reported-to-normalized bridge and the `Clean` / `Watch` / `Unverified` grade, and `../references/cost-of-capital.md` for the low/base/high discount rate. Neither is optional; a guessed WACC makes T3 `Missing` and the aggregate read `not solvable`.
 - Run the tests in order: own history (T1), rate-adjusted earnings yield (T2), implied requirement (T3), and cross-section against a named peer set (T4). T2's required spread uses the same ERP family as the WACC. The arithmetic is in `scripts/lens_calc.py`: `ttm_bridge` for the bridge and its grade, `wacc_build` for the three-point WACC, `rolling_band` for T1, `required_spread` and `breakeven_g` for T2, `g_bounds` for the growth cap, `reverse_dcf` and `value_driver_pe` for T3, and `t2_t3_consistency` for the T2/T3 cross-check. Rates are decimals: 0.09 is 9 percent.
 - Mark each test `Full`, `Partial`, `Substitute` (T2 only, where no real-rate curve exists), or `Missing`, and report a level and a percentile separately. A level alone cannot answer high or low.
@@ -53,12 +53,12 @@ Use when the user asks whether the current valuation is high or low, expensive o
 
 Use when the user asks where the current multiple sits against the company's own history, or asks for a PE/PB percentile or historical band. This is test T1 of `valuation-read`: a valuation-layer cross-check, not a standalone research mode.
 
-- Load `references/valuation-framework.md` and follow `Historical Valuation Band`.
+- Load `references/valuation-band.md` and follow `Historical Valuation Band`.
 - Require positive, comparable TTM earnings and at least 750 trading days of history; prefer 1,250 days or one full cycle.
 - Use a trailing point-in-time window at each date. A full-sample band is descriptive only and cannot be used as a signal or in a backtest.
 - Report position, percentile, slope, the EPS/PE decomposition of the price move, and the failure checks: structural break, denominator collapse or peak, one-offs, negative earnings, corporate actions, and rates.
 - Report the window diagnostics with the band: effective sample, pinned segment with its dates, band width and its percentile. When the denominator grade is `Watch`, run the band a second time on normalized earnings and show the gap.
-- When the user asks for a visual, produce the Valuation Band figure defined in `references/valuation-framework.md`; if the host cannot render, use the table fallback.
+- When the user asks for a visual, produce the Valuation Band figure defined in `references/valuation-band.md`; if the host cannot render, use the table fallback.
 - Map the result to the five valuation reads in `../references/implied-expectations.md`, then to a label through `../references/scoring-standard.md`. The band alone cannot support `add-candidate` or `trim-review`.
 - If the user asks what to do, continue into `decision-framework`; do not turn the band into a buy/sell instruction.
 

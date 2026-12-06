@@ -73,7 +73,7 @@ candidates and the cap are in `data-sources.md`, and the availability matrix is 
 
 Rules:
 
-- This is the company layer's rate-adjusted test at market level: `required spread = relevered beta * ERP - expected real growth`, with beta = 1. The derivation is in `../../equity-research/references/valuation-framework.md`, section `The Required Spread`.
+- This is the company layer's rate-adjusted test at market level: `required spread = relevered beta * ERP - expected real growth`, with beta = 1. The derivation is in `../../equity-research/references/valuation-read.md`, section `The Required Spread`.
 - **`g` is required.** State its basis: the index's own long-run real earnings growth, or `../../references/base-rates.md`. Without a defensible `g`, report the level and the percentile only and no shortfall.
 - Name the ERP family (implied, historical, or survey) and its date. An implied ERP from the same market is the natural anchor because it moves with this test's own inputs, and `../../references/cost-of-capital.md` must use the same family.
 - Use a trailing, cap-weighted series on the same date basis as the price. Forward P/E is not a sentiment-axis input and is not scored. A series with no `as_of` is `Undated` and is not scored.

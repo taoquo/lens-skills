@@ -155,6 +155,25 @@ BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 # backticked markdown paths that belong to another skill or repository
 EXTERNAL_MD = {"references/icon.md"}
 
+# backticked markdown paths this repository once shipped and has since replaced, keyed by
+# file name so a skill-relative, parent-relative, or bare token names the same retired
+# file: (what replaced it, the history files that may keep quoting it). A current-state
+# file may not quote a retired path; the history is append-only and is not rewritten to
+# keep a rule green.
+RETIRED_MD = {
+    "valuation-framework.md": (
+        "split into equity-research/references/valuation-read.md and "
+        "equity-research/references/valuation-band.md",
+        {
+            Path("CHANGELOG.md"),
+            Path("docs/verification.md"),
+            Path("docs/implementation-plan.md"),
+            Path("docs/implementation-plan-appendix-a.md"),
+            Path("docs/implementation-plan-appendix-b.md"),
+        },
+    ),
+}
+
 TRIGGER_NUMBER = r"(?:\d+|two|three|four|five|six|seven|eight|nine)"
 TRIGGER_COUNT_RE = re.compile(
     r"(?<![\w-])(" + TRIGGER_NUMBER + r")\s*(?:-|–|—|to|and)\s*("
@@ -710,8 +729,15 @@ def rule_md_path_resolution(files: list[Path]) -> list[str]:
             for skill in skills:
                 candidates.append(skill / token)
                 candidates.append(skill / "references" / token)
-            if not any(candidate.exists() for candidate in candidates):
+            if any(candidate.exists() for candidate in candidates):
+                continue
+            retired = RETIRED_MD.get(token.rsplit("/", 1)[-1])
+            if retired is None:
                 findings.append(f"{rel}:{line}: referenced path {token} does not exist")
+            elif rel not in retired[1]:
+                findings.append(
+                    f"{rel}:{line}: referenced path {token} was retired ({retired[0]})"
+                )
     return findings
 
 

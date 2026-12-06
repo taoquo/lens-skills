@@ -84,7 +84,7 @@ always loaded and are not repeated here.
 | Mode | Files |
 |---|---|
 | `quick` | The owning skill's `SKILL.md` and the references its own mode table names |
-| `full` | `market-regime-monitor/SKILL.md`, `sector-industry-research/SKILL.md`, `equity-research/SKILL.md`, `catalyst-event-monitor/SKILL.md`, `portfolio-risk-monitor/SKILL.md`, and `equity-research/references/valuation-framework.md` for the `valuation` layer |
+| `full` | `market-regime-monitor/SKILL.md`, `sector-industry-research/SKILL.md`, `equity-research/SKILL.md`, `catalyst-event-monitor/SKILL.md`, `portfolio-risk-monitor/SKILL.md`, and `equity-research/references/valuation-read.md` plus `equity-research/references/valuation-band.md` for the `valuation` layer |
 | `event` | `market-regime-monitor/SKILL.md` in `regime-context` mode, `catalyst-event-monitor/SKILL.md`, `equity-research/SKILL.md`, `trade-plan-risk-manager/SKILL.md` |
 | `portfolio` | `portfolio-risk-monitor/SKILL.md`, `market-regime-monitor/SKILL.md`, `equity-research/SKILL.md` |
 

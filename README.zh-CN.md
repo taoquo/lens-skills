@@ -264,7 +264,7 @@ bash scripts/render-examples.sh examples/lens-*.html
 
 ### 估值带教程
 
-方法、数据格式、命令行工具和读图方式见[历史估值带教程](docs/valuation-band.zh-CN.md)。序列可以用 `python3 scripts/lens_data.py pit` 从 companyfacts 快照与未复权价格序列重建；图表通过 `--diagnostics` 接收窗口诊断（有效样本量、钉住区间、带宽度分位数）。案例本身是 Folio `line-chart`，画的是倍数相对自身滚动带的位置；本地绘图脚本仍是无依赖的独立回退：
+方法、数据格式、命令行工具和读图方式见[历史估值带教程](docs/valuation-band.zh-CN.md)。带的方法本身在 `equity-research/references/valuation-band.md`，把它当作 T1 来用的四检验判读在 `equity-research/references/valuation-read.md`。序列可以用 `python3 scripts/lens_data.py pit` 从 companyfacts 快照与未复权价格序列重建；图表通过 `--diagnostics` 接收窗口诊断（有效样本量、钉住区间、带宽度分位数）。案例本身是 Folio `line-chart`，画的是倍数相对自身滚动带的位置；本地绘图脚本仍是无依赖的独立回退：
 
 ```bash
 python3 scripts/pe_band_chart.py \

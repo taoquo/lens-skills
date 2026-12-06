@@ -171,7 +171,7 @@ Status: `Pass` as arithmetic, and it corrects a real error. The file previously 
 times cost of equity`, which is the no-growth case only.
 
 The earnings-quality gate is checked for symmetry by reading the five files that state it
-(`equity-research/references/valuation-framework.md`,
+(`equity-research/references/valuation-read.md`,
 `equity-research/references/earnings-normalization.md`, `equity-research/SKILL.md`,
 `docs/valuation-band.md`, `docs/valuation-band.zh-CN.md`): cheap is withheld on unverified or
 peak-cycle earnings, expensive on unverified or trough-cycle earnings, and an `Unverified`
@@ -182,6 +182,60 @@ scenario has been run against the gate, and the scenarios that would exercise it
 `Not run`.
 
 ## Rounds
+
+### Round 2026-12-06d — the valuation-framework split, the retired-path declaration, and the load that did not fall
+
+**Goal.** M3-06: split `equity-research/references/valuation-framework.md` into one file for
+the four-test read and one for the band construction, route both from
+`equity-research/SKILL.md`, update every reference, and leave the repository green.
+
+**Method.** The source was split at its section boundaries by a script that asserted each
+boundary line before writing. Its 37,697 bytes became 26,282 bytes in
+`equity-research/references/valuation-read.md` and 11,784 bytes in
+`equity-research/references/valuation-band.md`; the band file opens with a short
+introduction that names the read it serves, and three cross-references in the read point
+back to it. Twenty-two reference sites in thirteen files were then rewritten with
+exact-string replacements that asserted one occurrence each, including both valuation-band
+guides, `AGENTS.md`, and the two READMEs. The first checker run reported 14
+`md-path-resolution` findings: `CHANGELOG.md`, `docs/implementation-plan.md`, and a past
+round of this log still quote the retired path. History is append-only, so the checker
+gained a retired-path declaration rather than the history being rewritten: the five history
+files may quote a retired path, a current-state file may not, and the finding for one names
+what replaced it. Three tests were added for the declaration.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Consistency checker | `python3 scripts/check_consistency.py` | Pass — 18 rules, 0 drift, 103 files |
+| `mode-matrix` | the same run, rule 6 | Pass |
+| `bilingual-parity` | the same run, rule 8 | Pass |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 564 tests |
+| Validator | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass — 6 skills, 6 packages, no warning |
+| valuation-read load | plan §10.4 formula: five core files plus fourteen method files, 4 bytes per token | Fail — 219,800 bytes ≈ 54,950 tokens against a target of 50,000 |
+| Clean clone | the same commands in a fresh `git clone` of the commit | Pass |
+
+**Failures and what fixed them.** The checker reported 14 `md-path-resolution` findings for
+`equity-research/references/valuation-framework.md`, in `CHANGELOG.md` (7),
+`docs/implementation-plan.md` (6), and this log (1), and
+`test_check_consistency.py::RealRepositoryTest::test_the_repository_is_clean` failed with
+the same 14 lines. The retired-path declaration fixed both. The three new tests cover a
+history file quoting a retired path, a current-state file quoting one, and a real file that
+carries the retired name. The validator reported 27 stale-package errors before the
+rebuild, as it does after any skill edit, and passed after it.
+
+**Review findings, not test failures.** The split moves bytes; it does not remove them, and
+the `valuation-read` mode loads both halves because T1 needs the band. The plan's estimate
+of about 190 KB assumed a 14 KB read file and a 9 KB feed registry; the tree has a 26.3 KB
+read file and a 24.6 KB `references/market-data-feeds.md`, so the mode's load is about 55k
+tokens with or without the split. Plan risk R9 says to accept and record a budget miss.
+Closing the gap needs a slimming pass on files outside this task's list, or a change to
+what the mode loads, and neither was done here.
+
+**Not verified.** No behavioral scenario was re-run after the split: the method text moved
+verbatim, but the routing changed, and the full re-run is due with the v0.17 release. The
+two new files were not read end to end by a second reader. The checker change was written
+and tested by the session that made it.
 
 ### Round 2026-12-06c — v0.16: the data layer, the method layer, and the release
 

@@ -5,7 +5,7 @@ not a valuation base. Peak-cycle profit, a one-off gain, or an add-back that nev
 turns the same price into a different multiple. Normalize the denominator before any test that
 carries a conclusion.
 
-This file is the construction step behind `valuation-framework.md`. The quality screens in
+This file is the construction step behind `valuation-read.md`. The quality screens in
 `../../references/earnings-quality-screens.md` say whether the reported figures can be relied
 on; this file rebuilds a sustainable base from them.
 
@@ -26,7 +26,7 @@ Normalization is mandatory, not optional, when:
 - The share count or capital structure changed materially.
 
 If the inputs for a bridge are unavailable, do not fall back silently to reported TTM. Mark the
-denominator `Unverified` and apply the caps in `valuation-framework.md`.
+denominator `Unverified` and apply the caps in `valuation-read.md`.
 
 ## The Three Tests For Any Adjustment
 

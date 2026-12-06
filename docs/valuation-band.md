@@ -7,7 +7,7 @@ company's own trailing history?** It is a context exhibit and a cross-check on t
 layer. It is not a forecast, a target price, a probability of reversion, or a buy/sell signal.
 
 The method is defined in
-[`equity-research/references/valuation-framework.md`](../equity-research/references/valuation-framework.md).
+[`equity-research/references/valuation-band.md`](../equity-research/references/valuation-band.md).
 This guide covers the data contract, the dependency-free chart utility in this repository, and
 how to read the result. The NVIDIA worked case is
 [`examples/lens-v013-valuation-read-nvda.html`](../examples/lens-v013-valuation-read-nvda.html).
@@ -191,7 +191,7 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 ```
 
 Open the SVG in a browser, or embed it in an HTML or PDF deliverable. The Figure Contract in
-`valuation-framework.md` describes the required chart elements.
+`valuation-band.md` describes the required chart elements.
 
 The repository's worked case is typeset through Folio rather than this utility. Its HTML holds a
 `<figure data-folio-diagram-slot="pe-band">` slot, and Folio's `embed-drawing` fills it from the
@@ -318,7 +318,7 @@ is not rate-adjusted.
 The band answers test T1 of the four-test valuation read: where the multiple sits in the
 company's own history. It cannot answer "is the valuation high or low" on its own, because it
 holds the rate regime and the earnings cycle fixed. The other three tests are defined in
-[`equity-research/references/valuation-framework.md`](../equity-research/references/valuation-framework.md):
+[`equity-research/references/valuation-read.md`](../equity-research/references/valuation-read.md):
 
 | Test | Question | Support in this repository |
 |---|---|---|

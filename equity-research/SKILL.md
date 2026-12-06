@@ -53,7 +53,7 @@ Read only the references needed:
 - For the step-by-step of each mode (`quick-value-score`, `earnings-deepdive`, `valuation-read`, `valuation-band`, `decision-framework`), read `references/modes.md`.
 - For regional details, read `references/regional-market-guide.md`.
 - For source priority, freshness TTL, and query patterns, read `references/data-sources.md`; for public endpoints, their traps, and the point-in-time rule behind a historical multiple, read `../references/market-data-feeds.md`.
-- For valuation methods, a high-or-low question, a four-test read, a historical PE or PB band, or a percentile read, read `references/valuation-framework.md` and follow the matching section.
+- For valuation methods, a high-or-low question, or a four-test read, read `references/valuation-read.md`; for a historical PE or PB band or a percentile read, read `references/valuation-band.md`.
 - Before applying a multiple or running a valuation test, read `references/earnings-normalization.md` and build the reported-to-normalized bridge and the denominator grade.
 - For any DCF, reverse DCF, fair value range, implied-expectation solve, or rate-adjusted read, read `../references/cost-of-capital.md` and build the low/base/high discount rate from its components.
 - For sector-specific scoring, read `references/sector-adjustments.md`.
@@ -125,7 +125,7 @@ Degrade conclusions as follows:
 2. Collect the latest price, market cap, recent filing/report, and 3-5 years of key financials when available, with freshness timestamps.
 3. Identify 1-3 Key Forces that determine future value over the next 3-5 years.
 4. Run only the needed mode(s), loading the relevant reference files for valuation, sector adjustments, and red flags.
-5. Cross-check valuation against current price before offering any decision framework. If the user asks whether the valuation is high or low, run the four-test read in `references/valuation-framework.md` and report each status. If the user asks for a band, use the rolling point-in-time method.
+5. Cross-check valuation against current price before offering any decision framework. If the user asks whether the valuation is high or low, run the four-test read in `references/valuation-read.md` and report each status. If the user asks for a band, use the rolling point-in-time method.
 6. Keep company quality, valuation, catalyst/timing, market regime, and portfolio role separate before assigning the final research label.
 7. Output score summary, red flags, decision impact, review triggers with kill conditions, and the limits on conviction.
 8. Keep the research state card current from the start of the run and write it before presenting the output, per `../references/state-card.schema.json`.
@@ -157,7 +157,7 @@ Profile: `full` by default; `condensed` in the research desk's `quick` mode or o
 [Growth value share of EV, the solved implied variable with its WACC range and terminal assumption, the absolute quantity it requires, the company own historical rate in the base-rate table, and the resulting read.]
 
 ## Valuation And Decision Framework
-[Fair value range as a cross-check, current price and date, trigger levels if the gates pass, review triggers, kill conditions. For a high-or-low question, the four-test table with each test status, the denominator grade, the WACC and ERP source, and the aggregate read. For a band, the fields in `references/valuation-framework.md`.]
+[Fair value range as a cross-check, current price and date, trigger levels if the gates pass, review triggers, kill conditions. For a high-or-low question, the four-test table with each test status, the denominator grade, the WACC and ERP source, and the aggregate read. For a band, the fields in `references/valuation-band.md`.]
 
 ## Score Summary
 | Dimension | Score | Evidence | Conviction | Comment |

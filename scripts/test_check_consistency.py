@@ -427,6 +427,53 @@ class MdPathResolutionTest(TreeCase):
         )
         self.assertEqual(findings, [])
 
+    def test_a_retired_path_may_be_quoted_only_by_a_history_file(self):
+        findings = self.run_file_rule(
+            cc.rule_md_path_resolution,
+            {
+                "AGENTS.md": "Read `equity-research/references/valuation-framework.md`.\n",
+                "CHANGELOG.md": "v0.14: `equity-research/references/valuation-framework.md`.\n",
+                "docs/implementation-plan.md": "Split `valuation-framework.md`.\n",
+                "docs/implementation-plan-appendix-a.md": (
+                    "`../../equity-research/references/valuation-framework.md`\n"
+                ),
+                "docs/implementation-plan-appendix-b.md": "`valuation-framework.md`\n",
+                "docs/verification.md": "Round: `references/valuation-framework.md`.\n",
+                "equity-research/SKILL.md": "Load `references/valuation-framework.md`.\n",
+            },
+        )
+        self.assertEqual(
+            findings,
+            [
+                "AGENTS.md:1: referenced path equity-research/references/valuation-framework.md "
+                "was retired (split into equity-research/references/valuation-read.md and "
+                "equity-research/references/valuation-band.md)",
+                "equity-research/SKILL.md:1: referenced path references/valuation-framework.md "
+                "was retired (split into equity-research/references/valuation-read.md and "
+                "equity-research/references/valuation-band.md)",
+            ],
+        )
+
+    def test_a_real_file_with_the_retired_name_still_resolves(self):
+        findings = self.run_file_rule(
+            cc.rule_md_path_resolution,
+            {
+                "other/references/valuation-framework.md": "framework\n",
+                "docs/guide.md": "Read `../other/references/valuation-framework.md`.\n",
+            },
+        )
+        self.assertEqual(findings, [])
+
+    def test_a_history_file_may_not_quote_a_path_that_was_never_retired(self):
+        findings = self.run_file_rule(
+            cc.rule_md_path_resolution,
+            {"CHANGELOG.md": "v0.1: `references/missing.md`.\n"},
+        )
+        self.assertEqual(
+            findings,
+            ["CHANGELOG.md:1: referenced path references/missing.md does not exist"],
+        )
+
 
 class TriggerCountTest(TreeCase):
     def test_flags_a_range_that_is_not_two_to_four(self):

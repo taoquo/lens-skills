@@ -261,7 +261,7 @@ bash scripts/render-examples.sh examples/lens-*.html
 
 ### Valuation Band Guide
 
-The method, data format, command-line utility, and interpretation are documented in the [Valuation Band Guide](docs/valuation-band.md). The series can be built from a companyfacts snapshot and an unadjusted price series with `python3 scripts/lens_data.py pit`, and the chart takes the window diagnostics — effective sample, pinned segment, band-width percentile — through `--diagnostics`. The case is a Folio `line-chart` drawing of the multiple against its own rolling band; the local chart utility remains the dependency-free standalone fallback:
+The method, data format, command-line utility, and interpretation are documented in the [Valuation Band Guide](docs/valuation-band.md). The band method itself is `equity-research/references/valuation-band.md`, and the four-test read that consumes it as T1 is `equity-research/references/valuation-read.md`. The series can be built from a companyfacts snapshot and an unadjusted price series with `python3 scripts/lens_data.py pit`, and the chart takes the window diagnostics — effective sample, pinned segment, band-width percentile — through `--diagnostics`. The case is a Folio `line-chart` drawing of the multiple against its own rolling band; the local chart utility remains the dependency-free standalone fallback:
 
 ```bash
 python3 scripts/pe_band_chart.py \

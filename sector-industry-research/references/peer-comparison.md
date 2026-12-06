@@ -26,7 +26,7 @@ layer's cross-sectional test (T4) draws on this section and inherits its rules.
 ### T4 Status
 
 The valuation layer's cross-sectional test (T4) draws on this protocol and inherits its rules; T4
-itself is defined in `../../equity-research/references/valuation-framework.md`. T4 is `Missing`,
+itself is defined in `../../equity-research/references/valuation-read.md`. T4 is `Missing`,
 with the failed condition stated, when any of these holds:
 
 - Fewer than five comparable names remain after exclusions.

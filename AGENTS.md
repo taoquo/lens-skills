@@ -237,7 +237,9 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
     A path that belongs to another skill or repository is declared in the checker.
 13. **Markdown paths** — every backticked `*.md` path resolves to a file in the tree, from
     the referring file's directory, its skill directory, or the repository root. A path that
-    belongs to another repository is declared in the checker.
+    belongs to another repository is declared in the checker. A path this repository retired
+    may be quoted only by the history files the checker names (`CHANGELOG.md`, the round log,
+    and the plan); a current-state file that quotes it is drift.
 14. **Trigger count** — a trigger count is 2-4; any other range written before the word
     trigger is drift.
 15. **Provenance enum** — a backticked provenance value must be one of the five in
@@ -325,8 +327,9 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   question runs T1 own history, T2 rate-adjusted earnings yield, T3 implied requirement, and
   T4 cross-section; each test is `Full`, `Partial`, `Substitute` (T2 only), or `Missing`, and the aggregate takes the
   most conservative available test rather than an average. The method lives in
-  `equity-research/references/valuation-framework.md`, not in a new skill or a top-level shared
-  file. A partial, substitute, or missing T2 makes the read history-relative only,
+  `equity-research/references/valuation-read.md` (the four tests) and
+  `equity-research/references/valuation-band.md` (the band), not in a new skill or a top-level
+  shared file. A partial, substitute, or missing T2 makes the read history-relative only,
   `Substitute` cannot by itself raise the stance, and the earnings-quality
   gate withholds the word cheap on unverified or peak-cycle earnings. Two construction steps sit
   under the tests: `equity-research/references/earnings-normalization.md` rebuilds the earnings

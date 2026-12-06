@@ -6,7 +6,7 @@
 上下文图表和交叉校验，不是预测、目标价、均值回归概率，也不是买入/卖出信号。
 
 方法定义在
-[`equity-research/references/valuation-framework.md`](../equity-research/references/valuation-framework.md)。
+[`equity-research/references/valuation-band.md`](../equity-research/references/valuation-band.md)。
 本教程覆盖数据口径、仓库内的零依赖绘图脚本，以及如何读图。NVIDIA 完整案例见
 [`examples/lens-v013-valuation-read-nvda.html`](../examples/lens-v013-valuation-read-nvda.html)。
 
@@ -163,7 +163,7 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 ```
 
 用浏览器打开 SVG，或嵌入 HTML/PDF 交付物。图表必需元素见
-`valuation-framework.md` 的 Figure Contract。
+`valuation-band.md` 的 Figure Contract。
 
 仓库里的案例走 Folio 排版路径，而不是这张脚本图。案例 HTML 里放
 `<figure data-folio-diagram-slot="pe-band">` 槽位，Folio 的 `embed-drawing` 用仓库跟踪的
@@ -270,7 +270,7 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 
 估值带回答的是四项估值检验中的 T1：倍数处在公司自身历史的什么位置。它单独回答不了
 「估值高不高」，因为它把利率环境和盈利周期都固定住了。其余三项检验定义在
-[`equity-research/references/valuation-framework.md`](../equity-research/references/valuation-framework.md)：
+[`equity-research/references/valuation-read.md`](../equity-research/references/valuation-read.md)：
 
 | 检验 | 问题 | 本仓库的支持 |
 |---|---|---|
