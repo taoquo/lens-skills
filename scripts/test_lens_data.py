@@ -118,6 +118,8 @@ class FeedsTests(LensDataCase):
         self.assertEqual(payload["count"], len(self.registry["feeds"]))
 
     def test_filters_by_market_and_status(self):
+        # The filter is exercised on stated rows, not on whatever status the registry carries today.
+        ld.feeds_by_id(self.registry)["sec-companyfacts"]["status"] = "candidate"
         args = ld.build_parser().parse_args(["feeds", "--market", "us", "--status", "candidate"])
         payload, _ = ld.command_feeds(args, registry=self.registry)
         ids = {feed["feed_id"] for feed in payload["feeds"]}
@@ -167,6 +169,25 @@ class EnvelopeTests(LensDataCase):
         self.assertEqual(code, ld.EXIT_OK)
         self.assertEqual(envelope["periods"], 3)
         self.assertEqual(envelope["as_of"], "2026-12-05")
+
+    def test_a_us_date_csv_reads_the_latest_date_and_not_the_largest_string(self):
+        body = b"DATE,OPEN,HIGH,LOW,CLOSE\n12/31/2025,1,1,1,1\n01/02/2026,1,1,1,1\n12/04/2026,1,1,1,1\n"
+        envelope, code = self.fetch("cboe-vix-history", FakeOpener(response(200, body, "text/csv")))
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(envelope["periods"], 3)
+        self.assertEqual(envelope["as_of"], "2026-12-04")
+
+    def test_a_day_first_csv_is_read_when_the_month_first_reading_fails(self):
+        body = b"date,value\n31/12/2025,1\n04/12/2026,2\n"
+        envelope, code = self.fetch("fred-series", FakeOpener(response(200, body, "text/csv")), params={"series": "DGS10"})
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(envelope["as_of"], "2026-12-04")
+
+    def test_an_iso_timestamp_is_returned_unchanged(self):
+        self.assertEqual(ld.latest_market_time(["2026-12-05T16:00:00Z", "2026-12-04T16:00:00Z"]), "2026-12-05T16:00:00Z")
+        self.assertEqual(ld.latest_market_time(["2026-12-04", "2026-12-05"]), "2026-12-05")
+        self.assertIsNone(ld.latest_market_time([]))
+        self.assertEqual(ld.latest_market_time(["Q4 2026", "Q1 2026"]), "Q4 2026")
 
     def test_an_xbrl_fact_set_counts_distinct_period_ends(self):
         body = json.dumps(
@@ -596,6 +617,7 @@ class HealthTests(LensDataCase):
         self.assertEqual(ld.feeds_by_id(registry)["cboe-vix-history"]["last_checked"], "2026-12-06")
 
     def test_a_feed_without_contact_information_is_recorded_as_unconfigured(self):
+        before = ld.feeds_by_id(json.loads(self.registry_path.read_text(encoding="utf-8")))["sec-submissions"]
         self.environ = {}
         report, code = self.health(FakeOpener(response(200, b"{}")), "--feed-id", "sec-submissions")
         self.assertEqual(code, ld.EXIT_OK)
@@ -603,7 +625,8 @@ class HealthTests(LensDataCase):
         self.assertEqual(report["verified"], [])
         self.assertIn(ld.CONTACT_ENV, report["feeds"][0]["error"])
         registry = json.loads(self.registry_path.read_text(encoding="utf-8"))
-        self.assertEqual(ld.feeds_by_id(registry)["sec-submissions"]["status"], "candidate")
+        after = ld.feeds_by_id(registry)["sec-submissions"]
+        self.assertEqual((after["status"], after["last_checked"]), (before["status"], before["last_checked"]))
 
     def test_only_enabled_feeds_are_checked_by_default(self):
         opener = FakeOpener(response(200, b"[]"))

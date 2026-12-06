@@ -490,6 +490,34 @@ def rows_of(data: Dict[str, Any]) -> Optional[List[Any]]:
     return None
 
 
+ISO_DATE_PREFIX_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+# Date shapes a row may carry in a time field. A US feed writes MM/DD/YYYY; the day-first
+# reading is tried only when the month-first one fails for some value.
+MARKET_DATE_FORMATS = ("%Y-%m-%d", "%Y/%m/%d", "%m/%d/%Y", "%d/%m/%Y", "%Y%m%d")
+
+
+def latest_market_time(values: List[str]) -> Optional[str]:
+    """The latest time among raw strings, as an ISO date when every value parses as one.
+
+    ISO strings order correctly as text and are returned unchanged. A US-format series does
+    not: the text maximum of 01/02/1990 ... 12/04/2026 is 12/31/2025, the last day of the
+    earlier year. Those values are parsed and the latest is returned in ISO form. A shape
+    this function does not know falls back to the text maximum.
+    """
+    times = [value.strip() for value in values if value.strip()]
+    if not times:
+        return None
+    if all(ISO_DATE_PREFIX_RE.match(value) for value in times):
+        return max(times)
+    for fmt in MARKET_DATE_FORMATS:
+        try:
+            parsed = [datetime.strptime(value, fmt) for value in times]
+        except ValueError:
+            continue
+        return max(parsed).date().isoformat()
+    return max(times)
+
+
 def market_time_of(rows: List[Any]) -> Optional[str]:
     times = []
     for row in rows:
@@ -500,7 +528,7 @@ def market_time_of(rows: List[Any]) -> Optional[str]:
             if isinstance(value, str) and value.strip():
                 times.append(value.strip())
                 break
-    return max(times) if times else None
+    return latest_market_time(times)
 
 
 def parse_json(raw: bytes) -> Parsed:
@@ -548,7 +576,7 @@ def parse_csv(raw: bytes) -> Parsed:
             return Parsed("csv", 0, None, f"row {number} has {len(row)} cells and the header has {width}")
     column = next((i for i, name in enumerate(header) if name.strip().lower() in TIME_FIELDS), None)
     times = [row[column].strip() for row in data_rows if column is not None and row[column].strip()]
-    return Parsed("csv", len(data_rows), max(times) if times else None, None)
+    return Parsed("csv", len(data_rows), latest_market_time(times), None)
 
 
 def parse_payload(path: Path, kind: str) -> Parsed:

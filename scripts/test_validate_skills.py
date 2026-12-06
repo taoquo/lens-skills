@@ -53,8 +53,16 @@ class FeedRegistryParity(unittest.TestCase):
         self.assertTrue(any("rate_limit" in e and "sec-companyfacts" in e for e in errors))
 
     def test_a_null_field_written_as_a_dash_agrees(self):
-        self.assertIsNone(self.registry["feeds"][0]["last_checked"])
-        self.assertEqual(self.run_check(self.registry, self.catalogue), [])
+        # The case is stated here: a feed with no health date, written as a dash in the table.
+        feed = self.registry["feeds"][0]
+        feed["last_checked"] = None
+        feed["status"] = "candidate"
+        lines = self.catalogue.split("\n")
+        index = next(i for i, line in enumerate(lines) if line.startswith("| `" + feed["feed_id"] + "` |"))
+        cells = [cell.strip() for cell in lines[index].strip().strip("|").split("|")]
+        cells[-2:] = ["—", "candidate"]
+        lines[index] = "| " + " | ".join(cells) + " |"
+        self.assertEqual(self.run_check(self.registry, "\n".join(lines)), [])
 
     def test_an_undeclared_tier_is_reported(self):
         self.registry["feeds"][0]["tier"] = "Tier 4"
@@ -83,6 +91,7 @@ class FeedRegistryParity(unittest.TestCase):
 
     def test_a_verified_feed_without_a_date_is_reported(self):
         self.registry["feeds"][0]["status"] = "verified"
+        self.registry["feeds"][0]["last_checked"] = None
         errors = self.run_check(self.registry, self.catalogue)
         self.assertTrue(any("is verified but carries no last_checked date" in e for e in errors))
 
