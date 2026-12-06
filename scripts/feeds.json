@@ -27,8 +27,8 @@
       "rate_limit": "10 req/s",
       "licence": "US government public record",
       "traps": "`filed` is the knowledge date, so a restatement adds a second fact for one period; `NetIncomeLoss` is attributable to parent and `ProfitLoss` includes noncontrolling interests, so one series must not mix them",
-      "last_checked": null,
-      "status": "candidate"
+      "last_checked": "2026-12-06",
+      "status": "verified"
     },
     {
       "feed_id": "sec-companyconcept",
@@ -40,8 +40,8 @@
       "rate_limit": "10 req/s",
       "licence": "US government public record",
       "traps": "A tag the filer never used returns an error, which is absent, not zero; the period and `filed` fields behave as in `sec-companyfacts`",
-      "last_checked": null,
-      "status": "candidate"
+      "last_checked": "2026-12-06",
+      "status": "verified"
     },
     {
       "feed_id": "sec-frames",
@@ -53,8 +53,8 @@
       "rate_limit": "10 req/s",
       "licence": "US government public record",
       "traps": "A frame is whoever reported the tag, not a peer set on a common accounting basis; a filer appears only after its `filed` date",
-      "last_checked": null,
-      "status": "candidate"
+      "last_checked": "2026-12-06",
+      "status": "verified"
     },
     {
       "feed_id": "sec-submissions",
@@ -66,8 +66,8 @@
       "rate_limit": "10 req/s",
       "licence": "US government public record",
       "traps": "`filingDate` is when the filing was accepted, not the period it describes; the recent list is capped and older years sit in separate index files",
-      "last_checked": null,
-      "status": "candidate"
+      "last_checked": "2026-12-06",
+      "status": "verified"
     },
     {
       "feed_id": "sec-fulltext",
@@ -92,8 +92,8 @@
       "rate_limit": "unknown; one file per year",
       "licence": "US government public record",
       "traps": "The real curve starts in 2003, so a long window does not exist; the CSV column order is not stable",
-      "last_checked": null,
-      "status": "candidate"
+      "last_checked": "2026-12-06",
+      "status": "verified"
     },
     {
       "feed_id": "treasury-nominal-yield",
@@ -105,8 +105,8 @@
       "rate_limit": "unknown; one file per year",
       "licence": "US government public record",
       "traps": "A par yield is not the on-the-run bond's yield; the CSV column order is not stable",
-      "last_checked": null,
-      "status": "candidate"
+      "last_checked": "2026-12-06",
+      "status": "verified"
     },
     {
       "feed_id": "cboe-vix-history",
@@ -118,8 +118,8 @@
       "rate_limit": "unknown; one file",
       "licence": "CBOE terms",
       "traps": "The file gained open, high, and low columns in 2021, so a parser must read the header",
-      "last_checked": null,
-      "status": "candidate"
+      "last_checked": "2026-12-06",
+      "status": "verified"
     },
     {
       "feed_id": "hkma-api",

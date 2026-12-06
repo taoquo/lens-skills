@@ -183,6 +183,82 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-06e — the first live feed check and the CSV `as_of` defect
+
+**Goal.** Run the feed registry against the live hosts for the first time, record what
+answered in `scripts/feeds.json` and `references/market-data-feeds.md`, and keep the test
+suites independent of the statuses the run leaves behind.
+
+**Method.** `python3 -I scripts/lens_data.py health` ran with `LENS_CONTACT` set in the
+environment to the repository's git email, because the SEC endpoints require a User-Agent
+with contact information. The tool reads the contact from the environment and writes it to
+no snapshot, envelope, or report. Then `fetch sec-companyfacts --param cik=0001045810`,
+`fetch sec-submissions --param cik=0001045810`, `fetch treasury-real-yield --param year=2021`
+through `2026`, `fetch treasury-nominal-yield --param year=2026`, and
+`fetch cboe-vix-history`. Every snapshot went to `data/`, which is gitignored. After the
+`as_of` fix the three market feeds were fetched again and the pre-fix snapshots were deleted.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Live health | `lens_data.py health` | 9 feeds checked, 7 `ok`, 1 `refused`, 1 `failed` |
+| SEC companyfacts | `fetch sec-companyfacts --param cik=0001045810` | Pass — 4,092,966 bytes, 627 `us-gaap` tags, latest `filed` 2026-08-26, envelope `as_of` 2026-08-21 |
+| SEC submissions | `fetch sec-submissions --param cik=0001045810` | Pass — 159,765 bytes, no market time, so `as_of` is null |
+| Treasury real yield | `fetch treasury-real-yield --param year=2021` through `2026` | Pass — 251, 249, 250, 250, 249, 231 rows |
+| Treasury nominal yield | `fetch treasury-nominal-yield --param year=2026` | Pass — 231 rows |
+| CBOE VIX | `fetch cboe-vix-history` | Pass — 9,331 rows, last close 21.67 on 2026-12-04 |
+| Envelope `as_of` | each envelope read after its fetch | Fail on the first run, Pass after the fix |
+| Consistency checker | `python3 scripts/check_consistency.py` | Pass — 18 rules, 0 drift, 103 files |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 567 tests |
+| Validator | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass — 6 skills, 6 packages |
+| Clean clone | the same commands in a fresh `git clone` of the commit | Pass |
+
+**Failures and what fixed them.** The envelope `as_of` of a CSV payload was the largest
+date string rather than the latest date. The VIX file runs `01/02/1990` to `12/04/2026` in
+`MM/DD/YYYY`; its largest string is `12/31/2025`, and the envelope of the first fetch said
+`as_of: 12/31/2025` for a series whose last close was 2026-12-04. The Treasury files were
+right only because their rows descend, and their `as_of` was not ISO either.
+`latest_market_time` now returns ISO strings unchanged, parses a US-format series and
+returns its latest date in ISO form, and falls back to the text maximum for a shape it does
+not know. Three tests cover the VIX shape, a day-first series, and ISO timestamps. After
+the fix the VIX envelope reads `2026-12-04` and each Treasury envelope reads an ISO date.
+
+The health run also turned four tests false, because each asserted the registry as it stood
+at the v0.16 release: `test_filters_by_market_and_status` required `sec-companyfacts` to be a
+`candidate`; `test_a_feed_without_contact_information_is_recorded_as_unconfigured` required
+`sec-submissions` to stay a `candidate`; `test_a_null_field_written_as_a_dash_agrees`
+required the first feed to carry no health date; and
+`test_a_verified_feed_without_a_date_is_reported` set the first feed to `verified` and
+relied on its missing date. Each test now states its own case, and no expectation was
+flipped.
+
+**Review findings, not test failures.** Both READMEs said "none is `verified` until" the
+health check succeeds. That was the state at the v0.16 release; after this run it reads as a
+claim that is no longer true. Both now state the rule, and the registry carries the state.
+`fred-series` timed out on three attempts twice, at 30 and at 15 seconds per attempt, so it
+stays a `candidate` with no date and whether the host is slow or unreachable from this
+machine was not established. `hkma-api` carries an endpoint whose dataset path is not
+verified, so the tool has no probe for it and health can never verify it.
+
+The submissions snapshot lists an `NT 10-Q` filed 2026-12-04, a notice that a quarterly
+report would not be filed on time, with the document name `q3fy27nt10-q.htm`; results for
+that quarter had been furnished in the 8-K of 2026-11-17 (item 2.02). The registry has no
+feed that reads a filing document, so the reason for the late filing and the figures in
+that 8-K were not read. The chain example will therefore use `as_of` 2026-08-27, the day
+after the 10-Q for the quarter ended 2026-07-26 was filed, and only data filed on or before
+that date. The late filing is recorded here as a follow-up and is not part of the example.
+
+**Not verified.** The feeds that answered were not cross-checked against a second source;
+the one independent series that could have confirmed the Treasury and VIX data,
+`fred-series`, did not answer. `sec-fulltext` stays `unstable` and was not probed, and no
+filing document was read. The `as_of` fix was exercised by three tests and by re-fetching
+three feeds; a CSV whose dates fall outside the five formats the function knows still falls
+back to the text maximum. The registry, the catalogue, and the two README sentences were
+changed by the session that ran the check and were not read by a second reader. The
+point-in-time PE series, the state card, and the chain example that will use these
+snapshots have not been built.
+
 ### Round 2026-12-06d — the valuation-framework split, the retired-path declaration, and the load that did not fall
 
 **Goal.** M3-06: split `equity-research/references/valuation-framework.md` into one file for

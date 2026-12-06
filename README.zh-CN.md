@@ -112,7 +112,7 @@ Use $trade-plan-risk-manager 复盘一笔交易属于 thesis 错误、时机错�
 
 每个 skill 还各自带一张降级矩阵，把“缺失或过期的输入”映射到“必须采取的处理方式”，让数据缺口以确定方式改变输出，而不是写一句备注就过。
 
-`references/market-data-feeds.md` 是运行可以访问的公开数据源 registry，`scripts/feeds.json` 是它的机器可读副本。registry 列出 23 个数据源，覆盖美股、港股、A股和全球宏观，每一行记录 tier、鉴权方式、限频、许可、陷阱、最近一次 health 检查成功的日期和状态；在 `python3 scripts/lens_data.py health` 成功并记录日期之前，没有任何一行是 `verified`。可用性矩阵在运行开始前就说明每种方法在各市场能拿到什么——港股和 A 股没有实际利率曲线，因此 T2 走名义替代——以及拿不到时的回退读数。`scripts/lens_data.py` 把一个数据源抓成快照并写出 envelope，用 `--offline` 重放快照且不打开任何连接，并从 companyfacts 快照与未复权价格序列重建时点 PE 序列。`scripts/lens_calc.py` 把估值算术做成带已知答案测试的纯函数，方法文件逐步指明所调用的函数。两个工具都只用标准库，任何测试都不会访问外部主机。
+`references/market-data-feeds.md` 是运行可以访问的公开数据源 registry，`scripts/feeds.json` 是它的机器可读副本。registry 列出 23 个数据源，覆盖美股、港股、A股和全球宏观，每一行记录 tier、鉴权方式、限频、许可、陷阱、最近一次 health 检查成功的日期和状态；只有在 `python3 scripts/lens_data.py health` 成功并记录日期之后，一行才是 `verified`。可用性矩阵在运行开始前就说明每种方法在各市场能拿到什么——港股和 A 股没有实际利率曲线，因此 T2 走名义替代——以及拿不到时的回退读数。`scripts/lens_data.py` 把一个数据源抓成快照并写出 envelope，用 `--offline` 重放快照且不打开任何连接，并从 companyfacts 快照与未复权价格序列重建时点 PE 序列。`scripts/lens_calc.py` 把估值算术做成带已知答案测试的纯函数，方法文件逐步指明所调用的函数。两个工具都只用标准库，任何测试都不会访问外部主机。
 
 skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定义了默认开启的 `research-log/`：每次产出研究标签的运行，在给出输出之前先把状态卡写入 `research-log/runs/<run_id>.json`，1 周 / 1 个月 / 3 个月的复盘节奏才能真正闭环。状态卡是唯一事实来源，不再维护按公司分的叙述文件；需要人读时用 `scripts/lens_log.py render <run_id>` 生成 Markdown 视图。该目录已 gitignore，首次创建时在输出里用一句话说明；用户可以只跳过某一次运行；存在 `research-log/disabled` 文件则整个日志关闭。日志只存标的代码、日期、问题、模式、层读数、标签、边界、触发器、来源池、核心数字，以及组合层的聚合暴露（前三大权重、簇数量、最大簇），不存权重明细、成本基础、账户信息或个人数据。`scripts/lens_log.py` 用 `init`、`write`、`validate`、`append`、`close`、`due`、`report`、`render` 维护它：派生的校准行写入 `research-log/calibration.jsonl`，季度报告给出按 stance 的命中率、conviction 单调性、证据缺口闭合率、contingency 结果、错误归因、衰减动作和规则变更提案。
 
