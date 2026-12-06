@@ -97,6 +97,7 @@ PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 RATE_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*req(?:uests?)?\s*/\s*(s|sec|second|min|minute)$", re.IGNORECASE)
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 STAMP_RE = re.compile(r"^\d{8}T\d{6}Z")
+SIDECAR_SUFFIX = ".envelope.json"
 FEED_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9.*-]*)`\s*\|(.+)\|\s*$")
 JSON_TYPES = frozenset({"application/json", "text/json", "application/x-json", "application/vnd.api+json"})
 CSV_TYPES = frozenset({"text/csv", "application/csv", "application/x-csv", "text/plain"})
@@ -600,16 +601,22 @@ def latest_snapshot(snapshot_root: Path, feed_id: str, params: Dict[str, str]) -
     directory = snapshot_dir(snapshot_root, feed_id)
     if not directory.is_dir():
         return None
+    # A sidecar carries its snapshot's stamp and digest and sorts after it, so `max`
+    # would return the envelope file unless it is excluded by name.
+    candidates = [
+        p.name for p in directory.iterdir()
+        if p.is_file() and STAMP_RE.match(p.name) and not p.name.endswith(SIDECAR_SUFFIX)
+    ]
     if params:
         suffix = "-" + params_digest(params) + "."
-        names = [p.name for p in directory.iterdir() if p.is_file() and STAMP_RE.match(p.name) and suffix in p.name]
+        names = [name for name in candidates if suffix in name]
     else:
-        names = [p.name for p in directory.iterdir() if p.is_file() and re.match(r"^\d{8}T\d{6}Z\.(json|csv|bin)$", p.name)]
+        names = [name for name in candidates if re.match(r"^\d{8}T\d{6}Z\.(json|csv|bin)$", name)]
     return directory / max(names) if names else None
 
 
 def sidecar_path(snapshot: Path) -> Path:
-    return snapshot.with_name(snapshot.name + ".envelope.json")
+    return snapshot.with_name(snapshot.name + SIDECAR_SUFFIX)
 
 
 def display_path(path: Path) -> str:

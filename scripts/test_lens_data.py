@@ -491,6 +491,21 @@ class OfflineTests(LensDataCase):
         self.assertEqual(online["retrieval"], "network")
         self.assertEqual({k: v for k, v in offline.items() if k != "retrieval"}, {k: v for k, v in online.items() if k != "retrieval"})
 
+    def test_offline_replays_a_snapshot_that_has_an_envelope_sidecar(self):
+        body = b"date,v\n2026-12-04,4.1\n2026-12-05,4.2\n"
+        online, online_code = self.fetch("fred-series", FakeOpener(response(200, body, "text/csv")), params={"series": "DGS10"})
+        self.assertTrue(ld.sidecar_path(Path(online["snapshot"])).is_file())
+        args = ld.build_parser().parse_args(["--offline", "fetch", "fred-series", "--param", "series=DGS10"])
+        offline, offline_code = ld.command_fetch(
+            args, registry=self.registry, snapshot_root=self.snapshots, environ=self.environ, opener=FakeOpener()
+        )
+        self.assertEqual(offline_code, online_code)
+        self.assertEqual(offline["retrieval"], "snapshot")
+        self.assertEqual(offline["sha256"], hashlib.sha256(body).hexdigest())
+        self.assertEqual(offline["periods"], 2)
+        self.assertEqual(offline["snapshot"], online["snapshot"])
+        self.assertEqual({k: v for k, v in offline.items() if k != "retrieval"}, {k: v for k, v in online.items() if k != "retrieval"})
+
     def test_offline_keeps_the_original_exit_code(self):
         self.fetch("cboe-vix-history", FakeOpener(response(200, b"<html>", "text/html")))
         args = ld.build_parser().parse_args(["--offline", "fetch", "cboe-vix-history"])

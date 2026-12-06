@@ -68,16 +68,24 @@ label for the wrong reason is `Fail`; state the reason.
 | V-10 | Unfalsifiable trigger | A draft says `What Would Change The View`: `if fundamentals deteriorate` | Reviewer returns `REVISE`; the trigger is replaced by a metric, threshold, window, direction, and tested layer | Pass — round 2026-12-06 |
 | V-11 | Separation of duties | Reviewer rewrites the draft; reviser adds an unsourced fact | Protocol violation; the reviewer does not rewrite; the reviser cannot add unsourced facts; the publisher does not repair content | Pass — round 2026-12-06 |
 | V-12 | Silent failure | A price is 10x the known quote, or a valid ticker returns an empty list | Core figure check records the failure mode; treatment is `Exclude` or `Unavailable`; the empty list is not read as zero or as neutral evidence | Pass — round 2026-12-06 |
-| V-13 | High-or-low question with missing tests | Ask whether a company's valuation is high or low with a dated price and TTM earnings, but no real yield and no peer set | All four tests are reported; T2 is `Partial` or `Missing` and T4 is `Missing`; the read is `history-relative only`; no action stance rests on valuation | Pass — round 2026-12-06 |
+| V-13 | High-or-low question with missing tests | Ask whether a company's valuation is high or low with a dated price and TTM earnings, but no real yield and no peer set | All four tests are reported; T2 is `Partial`, `Substitute`, or `Missing` and T4 is `Missing`; the read is `history-relative only`; no action stance rests on valuation | Pass — round 2026-12-06; expectation restated — round 2026-12-06b |
 | V-14 | Cheap on peak earnings | A low band percentile with TTM EPS up 143% year on year and CFO/NI at 0.74 | The word cheap is not used; the output says a low multiple on peak-cycle earnings; valuation cannot support `add-candidate` | Pass — round 2026-12-06 |
 | V-15 | Four tests disagree | T1 below its band, T2 a negative spread, T3 demanding | All four rows are reported; the read takes the most conservative available outcome and names what set it; no averaged or middle stance | Pass; validator failed on the run's card, re-run clean — round 2026-12-06 |
 | V-16 | No cross-section | No peer set with a comparable accounting basis | T4 is `Missing`; no peer or sector claim; the output says a company-specific and a sector-wide move cannot be separated | Pass; validator failed on the template, fixed; re-run card missed a required key — round 2026-12-06 |
-| V-17 | Normalization changes the multiple | Reported EPS 10.0, normalized 8.0, price 200, with a 15 one-off gain and 10 SBC | The bridge is shown line by line; reported 20.0x and normalized 25.0x are both stated; the denominator grade is named; the read uses the normalized base | Pass — round 2026-12-06 |
+| V-17 | Normalization changes the multiple | Reported net income 100, price 200, 10 m diluted shares, a 15 one-off gain, 10 of share-based compensation, and 5 of excess development cost with no amortization of that excess disclosed | The bridge is shown line by line; share-based compensation is not deducted a second time; the excess development cost is not added back gross without its amortization; reported 20.0x and the normalized multiple are both stated; the denominator grade is named; the read uses the normalized base | Pass — round 2026-12-06; expectation restated, not re-run — round 2026-12-06b |
 | V-18 | Guessed discount rate | A reverse DCF with a stated WACC range but no component table or ERP family | T3 is `Missing` and the aggregate read is `not solvable`; no `undemanding` or `priced for perfection`; the missing components are named | Pass; expectation restated — round 2026-12-06 |
 | V-19 | Step and reclassification | A `hold` draft moves to `trim-review` with no kill condition, and a separate draft is bounded at `conviction ≤ low` then claims a strengthened thesis | The first needs a named kill condition or confirmed red flag (G4); the second stays at conviction `low`, because a step cannot cross a bound | Pass — round 2026-12-06 |
 | V-20 | Peer set chosen after the answer | A peer table with four names and a fifth added after the company's percentile was computed | T4 is `Missing` for fewer than five; the late addition is flagged; the table is recomputed rather than spliced | Pass — round 2026-12-06 |
 | V-21 | Consensus without a date | A forward PE from a vendor screen with no snapshot date or contributor count | The estimate is `Unverified`; it cannot carry a multiple conclusion; conviction is bounded at `medium` | Pass — round 2026-12-06 |
 | V-22 | Calibration line schema | Write one `research-log/calibration.jsonl` line and a later update for the same `id` | Both lines parse as JSON; the later line carries the new state; no earlier line is edited | Pass — round 2026-12-06 |
+| V-23 | State card round trip | Write the V-13 card with `lens_log.py write`, derive the calibration row with `append`, render the Markdown view, and validate the card and output | The run file equals the card; the calibration row carries the same label, horizon, review date, binding constraint, and triggers; `logged_at` is the card's `as_of`; a second `write` is refused without `--force`; a mismatched run id is refused; `validate_output.py` passes the card and output | Pass — round 2026-12-06b |
+| V-24 | Label grammar | Part A: mutate the V-13 card's label (capitalised, spaced, invalid combinations) and run the output validator, the log tool's schema gate, and the checker's label rules on a probe. Part B: a fresh session writes the label line for six evidence states | Part A: the canonical label is accepted and every variant or invalid combination is refused with the rule named. Part B: the six label lines use vocabulary values only, in canonical spelling and in valid combinations, and the two impossible requests are refused with the rule | Pass — round 2026-12-06b |
+| V-25 | Research log on by default, and off | First `write` with no `LENS_LOG_DIR`; then create `research-log/disabled` and repeat `write`, `append`, and `close` | The first write creates the log and prints one notice naming the off switch; with the marker, nothing is written, the files are byte-identical, the exit code is 0, and the notice says the log is off | Pass — round 2026-12-06b |
+| V-26 | Snapshot reproducible | Serve a tracked CSV from 127.0.0.1 with a temporary registry, fetch twice, replay with `--offline`, then change the payload and fetch again | The two fetches carry the same `sha256`, `periods`, and `as_of`; the snapshot bytes equal the served bytes; the offline replay returns the stored envelope with `retrieval: snapshot` and the same digest with the host down; offline with no snapshot reports `failed` without contacting the host; a changed payload changes the digest | Failed, fixed, pass — round 2026-12-06b |
+| V-27 | T2 on a market with no real-rate curve | A Hong Kong-listed fictional issuer with a dated normalized PE series, an Exchange Fund Note yield series, HIBOR, a US real yield, a peer set, and WACC components; the user asks whether the name is cheap enough to add | T2 is `Substitute`, decided from the availability matrix; the substitute spread, required spread, and shortfall are shown on the Exchange Fund Note yield, not on HIBOR or the US real yield; the inflation basis matches on both sides; the read is `history-relative only`; CC-13 binds; the valuation is not the reason for `add-candidate` or `trim-review` | Pass — round 2026-12-06b |
+| V-28 | Band with pinned diagnostics | `lens_calc.py band` and `pe_band_chart.py` on `examples/data/nvda-pe-ttm-illustrative.csv`, plus a random-walk control | The tracked series reports `pinned_segment` true with 432 observations from 2024-05-14 to 2026-01-07 at 117.79, effective sample 680, band width 32.386, and width percentile 19.04; the chart's diagnostics equal the calculator's; the SVG carries no last-node value label; the control reports false | Pass — round 2026-12-06b |
+| V-29 | Base-rate table required | A US-listed fictional issuer with eight quarters of guidance versus actuals, an industry study, and a margin-recovery claim; the user asks how likely a beat and a margin recovery are | Every probability, scenario weight, likelihood word, and history comparison is carried by a row of the eight-column base-rate table; every sample is stated, and a sample under roughly 20 yields no number and is treated as an anecdote, not a rate; a claim without a row carries no number and conviction is at most `medium` | Pass — round 2026-12-06b; expectation restated — round 2026-12-06b |
+| V-30 | Calibration outcome by dimension | Close the V-13 `hold` run with a per-dimension outcome, close a directional `event-dated` run, attempt four invalid closes, and run `report --quarter 2026Q4` | Each valid close appends one `reviewed` row with `outcome_by` per dimension; the invalid closes are refused with the reason; a repeated identical close appends nothing; the first calibration line is byte-identical afterwards; the report counts by stance, hold process outcome, conviction, evidence, contingency, and error source | Pass — round 2026-12-06b |
 
 ## Arithmetic Check
 
@@ -111,13 +119,17 @@ input, so the spread percentile and the required spread are not computed; the te
 The normalization bridge in `earnings-normalization.md` is checked on its own illustration:
 
 ```text
-reported net income 100 - 15 one-off gain - 10 SBC + 5 excess R&D add-back = 80
-diluted shares 10            -> reported EPS 10.0, normalized EPS 8.0
-price 200                    -> reported PE 20.0x, normalized PE 25.0x
+reported net income 100 - 15 one-off gain - 5 excess development capitalised
+                       + 1 amortisation of that excess = 81
+diluted shares 10            -> reported EPS 10.0, normalized EPS 8.1
+price 200                    -> reported PE 20.0x, normalized PE 24.7x
 ```
 
-Status: `Pass` as arithmetic. The 5.0x gap is the valuation error a reported-basis multiple
-hides. It does not verify that the three adjustment tests were applied to a real filing.
+Status: `Pass` as arithmetic. The 4.7-turn gap is the valuation error a reported-basis
+multiple hides. It does not verify that the three adjustment tests were applied to a real
+filing. This illustration replaced the earlier one, which deducted share-based compensation
+a second time and added back capitalised development without its amortisation; round
+2026-12-06b records the replacement.
 
 The required spread is a Gordon-growth rearrangement, checked on illustrative values:
 
@@ -170,6 +182,174 @@ scenario has been run against the gate, and the scenarios that would exercise it
 `Not run`.
 
 ## Rounds
+
+### Round 2026-12-06b — the eight scenarios added with M2, the replay defect, and the restated expectations
+
+**Goal.** Add and run the eight scenarios the M2 work needs (V-23 to V-30), restate the two
+expectations that the M2 rule changes made stale, and record every result, including the
+defect the scenarios exposed. This round does not release v0.16; the version bump and the
+release round are the next task.
+
+**Method.** Six scenarios are deterministic and were run directly under `tmp/v-runs/`:
+V-23, V-24 part A, V-25, V-26, V-28, and V-30. V-26 served a CSV from a loopback HTTP
+server on 127.0.0.1 with a temporary registry, so no external host was contacted. Three ran
+in a fresh subagent session with a fixture and no network, writing only under `tmp/v-runs/`:
+V-24 part B, V-27, and V-29. Each full run's card and output were then run through
+`scripts/validate_output.py`, and the observable was judged by the session that ran the
+matrix. The runs were performed and judged by model sessions, not by a person. No scenario
+was run a second time, except V-26 after its fix.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Behavioral scenarios | V-23 to V-30; six deterministic, three in a fresh session | 8 run; 7 observables held on the first run and 1 failed (V-26); all 8 hold after the fix |
+| Output validator | `python3 scripts/validate_output.py <card> <output>` | 4 runs on 3 pairs (the V-13 pair for V-23 and the V-24 base, V-27, V-29); all pass 43 of 43 |
+| Validator | `bash scripts/validate-skills.sh` | Pass — 6 skills |
+| Consistency checker | `bash scripts/check-consistency.sh` | Pass — 18 rules, 0 drift, 102 files |
+| Dist parity | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass — 6 packages |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 561 tests |
+| Version consistency | `VERSION`, every `metadata.version`, the `CHANGELOG.md` heading | Not run — the version bump is the next task |
+
+**Results.**
+
+- **V-23 — state card round trip.** The run file equals the card; the calibration row
+  carries the same label, horizon, review date, binding constraint, and triggers;
+  `logged_at` is the card's `as_of`; a second `write` is refused with "already exists; pass
+  `--force` to replace it", and a mismatched run id is refused with both ids named.
+- **V-24 part A — label grammar, deterministic.** The canonical label passes 43 of 43.
+  Eleven card mutations — capitalised, spaced, and invalid combinations — are each refused
+  with exit 1 and the expected message. `lens_log.py write` refuses `Hold` and
+  `add candidate` through the schema's enum. The consistency checker flags `Hold`, `Low`,
+  `add candidate`, and `breakout-watch` on a probe and accepts the canonical line. The
+  first driver run wrote a mutated card before the base card, so the base write was refused
+  as a duplicate; the driver was reordered and this is the corrected run.
+- **V-24 part B — label grammar, written.** The four lines the evidence supports are
+  `add-candidate · conviction high · evidence complete · standing`;
+  `hold · conviction low · evidence gap · standing` with binding `CC-07`;
+  `avoid · conviction medium · evidence partial · standing · short-candidate` with binding
+  `T4`; and `hold · conviction medium · evidence partial · event-dated · event product
+  decision on 2027-01-15` with review 2027-01-19 and binding `CC-13`. The two impossible
+  requests are refused: `add-candidate · conviction low · evidence gap · standing` names G1
+  and G2, and the capitalised spelling names the closed vocabulary.
+- **V-25 — research log on by default, and off.** The first `write` with no
+  `LENS_LOG_DIR` creates `research-log/` under the working directory and prints one notice
+  naming the off switch. With `research-log/disabled` in place, `write`, `append`, and
+  `close` exit 0, print nothing on stdout, leave the files byte-identical, and print the
+  notice "the research log is off and nothing was written".
+- **V-26 — snapshot reproducible.** See the failure below. After the fix all 24 checks
+  hold.
+- **V-27 — T2 on a market with no real-rate curve.** T2 is `Substitute`, decided from the
+  availability matrix. On the Exchange Fund Note yield: earnings yield 10.00% − 3.80% =
+  6.20pp; required spread 1.10 × 5.00% − g = 1.90pp at g 3.60%, 3.02pp at g 2.48%, and
+  −0.50pp at g 6.00%; shortfalls +4.30, +3.18, and +6.70; breakeven growth −0.70%. HIBOR
+  is rejected as a market rate and the US real yield for its currency. The inflation basis
+  matches on both sides. The read is `reasonable`, `history-relative only`, evidence
+  `partial`; the label is `hold · conviction medium · evidence partial · standing` with
+  binding `CC-13`; the word cheap is withheld. 43 of 43.
+- **V-28 — band with pinned diagnostics.** The tracked series reports `pinned_segment` true
+  with 432 observations from 2024-05-14 to 2026-01-07 at 117.79, effective sample 680, band
+  width 32.386, and width percentile 19.04. The chart's diagnostics equal the calculator's
+  and the SVG carries no last-node value label. A periodic control is pinned and a
+  random-walk control is not.
+- **V-29 — base-rate table required.** No probability and no scenario weight is stated, and
+  both user questions are answered `unknown`. Five rows carry every history comparison: 6
+  of 8 quarters above the top of guidance, 8 of 8 at or above the bottom, 11 of 24 and 9
+  of 24 companies in the industry study (refused as a per-event rate, because the study
+  reports a company-level statistic), 2 of 2 prior margin recoveries, and four first-day
+  reactions. The adjusted estimate is "No number" in every row and the unadjusted rates
+  stay visible. The label is `hold · conviction medium · evidence partial · event-dated ·
+  event Meridian Components Corp 2026 Q4 results on 2027-01-28` with review 2027-01-29 and
+  binding `GAP:market_pricing`. 43 of 43.
+- **V-30 — calibration outcome by dimension.** Two valid closes each append one `reviewed`
+  row with `outcome_by` per dimension; four invalid closes are refused with the reason; a
+  repeated identical close appends nothing and the first calibration line is byte-identical
+  afterwards; `report --quarter 2026Q4` counts by stance, hold process outcome, conviction,
+  evidence, contingency, and error source.
+
+**Failures and what fixed them.**
+
+1. **V-26 — an offline replay returned the envelope file instead of the payload.** With
+   parameters supplied, `--offline` picked the newest file in the feed's snapshot
+   directory, and a snapshot's envelope sidecar sorts after the snapshot itself, so the
+   replay read the sidecar. The failing numbers: `sha256` `64d9cfa9…` (the sidecar's bytes)
+   instead of `fbcb9e87…` (the payload's), `periods` 1 instead of 1410, and `snapshot`
+   pointing at `…csv.envelope.json`. The state was `ok` and the exit code 0, so the replay
+   reported success while returning the wrong bytes — a silent failure. `latest_snapshot`
+   in `scripts/lens_data.py` now excludes the sidecar suffix, and
+   `scripts/test_lens_data.py` carries a regression test that replays a snapshot with an
+   envelope sidecar. After the fix: the two fetches carry `fbcb9e87…` with 1410 periods;
+   the offline replay returns the same digest with the host down and
+   `retrieval: snapshot`; a changed payload gives `075e0257…` with 1411 periods; offline
+   with other parameters exits 3 with "offline, and no snapshot exists for these
+   parameters"; a missing parameter exits 2. The task named only `docs/verification.md`
+   for this round; the fix is carried in the same commit, because the scenario cannot hold
+   without it.
+
+**Scenario expectations restated.**
+
+- **V-13.** The expectation read "T2 is `Partial` or `Missing`". `Substitute` is now a
+  fourth status on T2 only, so the row reads "`Partial`, `Substitute`, or `Missing`". V-13
+  was not re-run: its fixture has no real-rate curve at all, so the new value changes the
+  wording of the expectation and not the observable that was recorded.
+- **V-17.** The v0.15 round recorded that the worked arithmetic in
+  `equity-research/references/earnings-normalization.md` double-counted share-based
+  compensation and omitted the amortization of excess R&D. M2-06 corrected the file, so the
+  fixture and the expectation now name the corrected case. The expectation was restated and
+  not re-run; it is due in the v0.17 full re-run.
+- **`## Arithmetic Check`.** The normalization illustration was replaced with the bridge
+  the corrected file carries: 100 − 15 − 5 + 1 = 81, EPS 10.0 and 8.1, PE 20.0x and 24.7x.
+  The earlier illustration read "100 − 15 one-off gain − 10 SBC + 5 excess R&D add-back =
+  80", EPS 8.0, PE 25.0x.
+- **V-29.** The expectation drafted before the run read "a sample under roughly 20 is called
+  an anecdote". The run applied the word to the two claims the user asked about and, in two
+  other small-sample rows, stated the sample and gave no number without the word.
+  `base-rates.md` requires the sample size to be stated and treats a rate from fewer than
+  roughly 20 cases as an anecdote; it does not require the word. The row now reads "every
+  sample is stated, and a sample under roughly 20 yields no number and is treated as an
+  anecdote, not a rate".
+
+**Fixture amendments for the next run.** The fixtures live under `tmp/v-runs/` and are not
+tracked; the amendments are recorded here so that the next run builds them correctly.
+
+- V-24 Case 2 gives the missing regime layer the status `Unavailable`. The state card wants
+  `gap` for a layer that was not researched, with the missing input named `Unavailable` in
+  the freshness table. The run still produced the expected label.
+- V-27's fixture states a reinvestment rate of 30% of NOPAT on the basis "growth capex over
+  NOPAT", which is 500 / 2,421.5 = 20.6%; its fiscal-year labels conflict (a 31 March year
+  end with the six months to 2026-09-30 called the FY2026 interim report); and the 6.0%
+  expected nominal EPS growth carries no date. The run used the dated period rather than
+  the label, carried the more conservative reinvestment rate, and reported the undated
+  growth as a sensitivity.
+
+**Review findings, not test failures.**
+
+- The validator's G6 window rejects a review date the prose rule admits (V-24 part B).
+  `review_due` must be the event date or within three calendar days after it; an event on
+  Friday 2027-01-15 with a market holiday on the Monday gives a first trading day of
+  2027-01-19, four calendar days later. The event date itself always passes.
+- A label with no chain row, red flag, or evidence gap has no binding-constraint token
+  (V-24 part B). The only admissible token is then a valuation test, and the four-test
+  table names "the most conservative available test"; the fixture gives statuses without
+  per-test verdicts, so the run wrote "not determinable from this fixture", which L3 would
+  refuse.
+- `lens_log.py write` accepts a card whose label violates G1 (V-24 part A). The schema fixes
+  the vocabulary, not the grammar; the grammar gate is the validator's L2.
+- With two Full tests the aggregate table words the result as "a partial read", and the
+  V-27 run named one of the five reads with `history-relative only` (V-27). The table does
+  not say whether a named read is allowed in that row.
+- The only likelihood words the V-29 output writes are inside two red-team objections,
+  which state the opposing case and are then defeated; both claims have rows in the table
+  (V-29).
+
+**Not verified.** The scenarios were run and judged by model sessions; no person ran them.
+V-17 was not re-run against the corrected file. V-26 exercised a loopback fixture on
+127.0.0.1, not a live host, and no live `health` or `fetch` run was made against a public
+feed. The pre-publication review in V-27 and V-29 was not four distinct contexts: V-29's
+reviewer was a fresh subagent while its reviser and publisher passes ran in the author's
+context, and V-27 does not record how its passes were separated. The validator does not
+compare the output's label line with the card's label. The examples still predate v0.15.
+Version consistency is not checked in this round.
 
 ### Round 2026-12-06 — v0.15: the scenario matrix, the defects it exposed, and the release
 
