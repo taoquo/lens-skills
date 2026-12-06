@@ -57,7 +57,7 @@ python3 scripts/lens_data.py pit \
 # Valuation arithmetic (rates are decimals)
 python3 scripts/lens_calc.py spread --beta 1.2 --erp 0.05 --g 0.02
 python3 scripts/lens_calc.py wacc --input wacc-input.json
-python3 scripts/lens_calc.py band --input examples/data/nvda-pe-ttm-illustrative.csv
+python3 scripts/lens_calc.py band --input examples/data/chain-nvda-band.csv
 
 # Rebuild the distributable zip packages in dist/ (gitignored)
 bash scripts/build-skills.sh
@@ -66,16 +66,15 @@ bash scripts/build-skills.sh
 # then run the script tests
 REQUIRE_DIST=1 bash scripts/validate-skills.sh
 
-# Rebuild the example HTML from the tracked builders in tools/examples/
-python3 tools/examples/build_examples_v09.py
-python3 tools/examples/build_valuation_band_case.py
+# Rebuild the example HTML from the tracked builder in tools/examples/
+python3 tools/examples/build_chain_case.py
 
 # Re-render one example (writes .pdf and .png beside the .html)
-bash scripts/render-examples.sh examples/lens-v09-equity-research-nvda.html
+bash scripts/render-examples.sh examples/lens-v017-chain-nvda.html
 
 # Render a point-in-time PE band from a CSV (standard library only)
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output pe-band.svg
 ```
 
@@ -255,9 +254,9 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
     the same `examples/` links, and the same `scripts/` and `tools/` commands. The English
     README is the source of truth.
 
-The pre-v0.15 examples, their builders, and the implementation plan are on the allow-list
-of the three label rules and of the trigger count; the two READMEs are on the allow-list of
-`label-migration-only` until the examples are replaced.
+The implementation plan is on the allow-list of the three label rules and of the trigger
+count. The pre-v0.15 examples and their builders were on it until they were replaced, and
+the two READMEs were on the allow-list of `label-migration-only` until then.
 
 A rule is added when a real drift was found, not to pad the list. The checker reports
 `0 drift` when clean; a rule change is a content change and needs a round in
@@ -267,8 +266,8 @@ A rule is added when a real drift was found, not to pad the list. The checker re
 
 - **Version is repo-wide and single-sourced.** Bump `VERSION`, every `SKILL.md`
   `metadata.version`, and the top `CHANGELOG.md` heading together. The current release is
-  0.16; the examples are the six English v0.9 cases in `examples/lens-v09-*` plus the
-  four-test valuation case in `examples/lens-v013-*`, with NVIDIA as the core case.
+  0.16; the example is the full-chain case `examples/lens-v017-chain-nvda`, with NVIDIA as
+  the core case.
   v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable
   triggers, silent-failure checks, and a behavioral verification record; v0.13 added the
   four-test valuation read; v0.14 added the earnings-normalization and cost-of-capital
@@ -277,10 +276,9 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   with the four-dimension research label and added the research state card, the output
   validator, and the research log; v0.16 added the feed registry, the fetching tool, the
   point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the
-  base-rate table requirement. The valuation case carries the
-  four-test table and states the EPS/PE decomposition as arithmetic rather than showing it,
-  the catalyst case carries measurable event
-  checkpoints, and no new example is added.
+  base-rate table requirement. The full-chain case carries the four-test table, the core
+  figure check, and the six mandatory blocks as sections of its closing chapter; its release
+  label is read from `VERSION`, so it is rebuilt after the bump.
 - **Shared rules live in `skill-contract.md`.** Do not re-add the core-rule, evidence-tier,
   gate, freshness, routing, or output-block boilerplate to individual `SKILL.md` files.
   Keep only the domain-specific Core Rule, evidence sources, gates, degradation table,
@@ -342,8 +340,8 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   standalone action stance. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
   packaged into `dist/`), including the `--real-yield-input` spread; the user guide is
   `docs/valuation-band.md` with a Chinese mirror at `docs/valuation-band.zh-CN.md`. The typeset
-  case uses a Folio `line-chart` fixture (`examples/data/nvda-pe-band-folio.json`) filled
-  through `embed-drawing`; the utility remains the standalone fallback.
+  case builds its Folio `line-chart` fixture from `examples/data/chain-nvda-band.csv` and fills
+  it through `embed-drawing`; the utility remains the standalone fallback.
 - **No duplicated screening.** A screen computed in one file is carried into another, not
   recomputed or counted twice (e.g. share count, SBC intensity, goodwill share are counted
   once between earnings quality and capital allocation). Breach counts feed aggregate reads
@@ -354,16 +352,17 @@ A rule is added when a real drift was found, not to pad the list. The checker re
 - **Docs parity.** `README.md` and `README.zh-CN.md` are maintained in parallel; the English
   README is the source of truth for skill tables and example coverage.
 - **Examples are generated deliverables.** The source of record is `tools/examples/`
-  (`build_examples_v09.py`, `build_valuation_band_case.py`, `build_folio_band.py`); the
-  HTML, PDF, and PNG in `examples/` are exports. Do not hand-edit `examples/*.html` —
-  change the builder, regenerate, then re-render with `scripts/render-examples.sh`. Output
-  is inline-CSS English HTML in the Folio visual language (parchment ground, cinnabar
-  accent, Charter), and each case must still exercise the current release's gates and carry
-  the six mandatory blocks (in typeset form, `Evidence Sources` and `Disclaimer` may live in
-  the footer). Rebuilding the HTML needs the Folio templates and CLI under
-  `~/.claude/skills/folio`; `tools/examples/README.md` lists the full toolchain. The
-  current exports predate v0.15 and are being replaced: until the replacement lands they
-  still carry the pre-v0.15 label ladder, and the READMEs say so.
+  (`build_chain_case.py`, with the shared helpers in `folio_helpers.py`); the HTML, PDF, and
+  PNG in `examples/` are exports. Do not hand-edit `examples/*.html` — change the builder,
+  regenerate, then re-render with `scripts/render-examples.sh`. Output is inline-CSS English
+  HTML in the Folio visual language (parchment ground, cinnabar accent, Charter), and the
+  case must still exercise the current release's gates and carry the six mandatory blocks.
+  The builder takes every figure from `examples/data/chain-nvda-state.json` and
+  `examples/data/chain-nvda-band.csv`: a financial number typed into the builder is drift.
+  Rebuilding the HTML needs the Folio templates and CLI under `~/.claude/skills/folio`;
+  `tools/examples/README.md` lists the full toolchain. The card itself is generated by
+  scratch scripts that are not committed; the tracked artifacts are the card, the band CSV,
+  and the retrieval envelopes under `examples/data/snapshots/`.
 
 ## Adding or renaming a skill
 

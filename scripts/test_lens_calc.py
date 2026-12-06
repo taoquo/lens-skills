@@ -25,7 +25,7 @@ if str(SCRIPTS) not in sys.path:
 import lens_calc as lc  # noqa: E402
 import pe_band_chart as pc  # noqa: E402
 
-EXAMPLE_SERIES = ROOT / "examples" / "data" / "nvda-pe-ttm-illustrative.csv"
+EXAMPLE_SERIES = ROOT / "examples" / "data" / "chain-nvda-band.csv"
 
 PASS = {"non_recurring": True, "non_cash": True, "not_maintenance": True}
 
@@ -600,9 +600,9 @@ class BandTests(unittest.TestCase):
         )
         for key, value in result["diagnostics"].items():
             self.assertEqual(value, chart_diagnostics[key], key)
-        self.assertEqual(result["diagnostics"]["effective_sample"], 680)
+        self.assertEqual(result["diagnostics"]["effective_sample"], 745)
         self.assertTrue(result["diagnostics"]["pinned_segment"])
-        self.assertAlmostEqual(result["band"][-1]["value"], 16.67, places=6)
+        self.assertAlmostEqual(result["band"][-1]["value"], 43.55465344, places=6)
 
 
 class DecompositionTests(unittest.TestCase):
@@ -787,14 +787,14 @@ class CommandTests(CommandCase):
     def test_the_band_command_reads_the_tracked_example(self):
         table = self.dir / "band.csv"
         result = self.ok("band", "--input", EXAMPLE_SERIES, "--table-output", table)
-        self.assertEqual(result["observations"], 1410)
-        self.assertAlmostEqual(result["latest"]["value"], 16.67, places=6)
-        self.assertEqual(result["diagnostics"]["effective_sample"], 680)
+        self.assertEqual(result["observations"], 1255)
+        self.assertAlmostEqual(result["latest"]["value"], 43.55465344, places=6)
+        self.assertEqual(result["diagnostics"]["effective_sample"], 745)
         self.assertTrue(result["diagnostics"]["pinned_segment"])
         self.assertEqual(result["table_output"], str(table))
         with table.open(newline="", encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
-        self.assertEqual(len(rows), 1410)
+        self.assertEqual(len(rows), 1255)
         self.assertEqual(rows[0]["lower"], "")
         self.assertEqual(rows[-1]["date"], result["latest"]["date"])
 

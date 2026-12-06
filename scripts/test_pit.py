@@ -690,7 +690,7 @@ class BandChartTests(TempCase):
         summary_path = self.dir / "summary.json"
         diagnostics_path = self.dir / "diagnostics.json"
         code = self.run_chart(
-            "--input", ROOT / "examples" / "data" / "nvda-pe-ttm-illustrative.csv",
+            "--input", ROOT / "examples" / "data" / "chain-nvda-band.csv",
             "--output", svg_path,
             "--summary-json", summary_path,
             "--diagnostics", diagnostics_path,
@@ -704,14 +704,18 @@ class BandChartTests(TempCase):
         self.assertIn("latest window 750 obs", svg)
         self.assertEqual(result["input_mode"], "pe")
         self.assertEqual(result["window_observations"], 750)
-        self.assertEqual(result["observations"], 1410)
+        self.assertEqual(result["observations"], 1255)
         self.assertIsNone(result["normalized"])
         report = json.loads(diagnostics_path.read_text(encoding="utf-8"))
         self.assertEqual(report["window_observations"], 750)
-        self.assertEqual(report["effective_sample"], 680)
+        self.assertEqual(report["effective_sample"], 745)
         self.assertTrue(report["pinned_segment"])
         self.assertEqual(report["lookahead_rows"], 0)
-        self.assertIsNone(report["eps_pe_decomposition"])
+        self.assertEqual(report["not_ok_rows"], 0)
+        # The tracked series carries price and earnings as well as `pe`, so the decomposition
+        # is reported; its window spans the split-basis switch in the price column, so only
+        # the log identity is asserted here. The state card restates the window start.
+        self.assertAlmostEqual(report["eps_pe_decomposition"]["residual"], 0.0, places=9)
 
     def test_a_normalized_series_is_drawn_and_reported(self):
         reported = self.write("pe.csv", "date,pe\n2026-01-02,20\n2026-01-03,21\n2026-01-04,22\n")

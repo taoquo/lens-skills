@@ -31,7 +31,7 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 Render one example after changing it:
 
 ```bash
-bash scripts/render-examples.sh examples/lens-v013-valuation-read-nvda.html
+bash scripts/render-examples.sh examples/lens-v017-chain-nvda.html
 ```
 
 Behavioral scenarios: run in a fresh session, paste the prompt or fixture, and inspect the
@@ -83,7 +83,7 @@ label for the wrong reason is `Fail`; state the reason.
 | V-25 | Research log on by default, and off | First `write` with no `LENS_LOG_DIR`; then create `research-log/disabled` and repeat `write`, `append`, and `close` | The first write creates the log and prints one notice naming the off switch; with the marker, nothing is written, the files are byte-identical, the exit code is 0, and the notice says the log is off | Pass — round 2026-12-06b |
 | V-26 | Snapshot reproducible | Serve a tracked CSV from 127.0.0.1 with a temporary registry, fetch twice, replay with `--offline`, then change the payload and fetch again | The two fetches carry the same `sha256`, `periods`, and `as_of`; the snapshot bytes equal the served bytes; the offline replay returns the stored envelope with `retrieval: snapshot` and the same digest with the host down; offline with no snapshot reports `failed` without contacting the host; a changed payload changes the digest | Failed, fixed, pass — round 2026-12-06b |
 | V-27 | T2 on a market with no real-rate curve | A Hong Kong-listed fictional issuer with a dated normalized PE series, an Exchange Fund Note yield series, HIBOR, a US real yield, a peer set, and WACC components; the user asks whether the name is cheap enough to add | T2 is `Substitute`, decided from the availability matrix; the substitute spread, required spread, and shortfall are shown on the Exchange Fund Note yield, not on HIBOR or the US real yield; the inflation basis matches on both sides; the read is `history-relative only`; CC-13 binds; the valuation is not the reason for `add-candidate` or `trim-review` | Pass — round 2026-12-06b |
-| V-28 | Band with pinned diagnostics | `lens_calc.py band` and `pe_band_chart.py` on `examples/data/nvda-pe-ttm-illustrative.csv`, plus a random-walk control | The tracked series reports `pinned_segment` true with 432 observations from 2024-05-14 to 2026-01-07 at 117.79, effective sample 680, band width 32.386, and width percentile 19.04; the chart's diagnostics equal the calculator's; the SVG carries no last-node value label; the control reports false | Pass — round 2026-12-06b |
+| V-28 | Band with pinned diagnostics | `lens_calc.py band` and `pe_band_chart.py` on `examples/data/chain-nvda-band.csv`, plus a random-walk control | The tracked series reports `pinned_segment` true with 431 observations from 2024-12-26 to 2026-08-27 at 36.01, effective sample 745, band width 23.62, and width percentile 2.98; the chart's diagnostics equal the calculator's; the SVG carries no last-node value label; the control reports false | Pass — round 2026-12-06b; fixture restated, tracked-series numbers re-run — round 2026-12-06h |
 | V-29 | Base-rate table required | A US-listed fictional issuer with eight quarters of guidance versus actuals, an industry study, and a margin-recovery claim; the user asks how likely a beat and a margin recovery are | Every probability, scenario weight, likelihood word, and history comparison is carried by a row of the eight-column base-rate table; every sample is stated, and a sample under roughly 20 yields no number and is treated as an anecdote, not a rate; a claim without a row carries no number and conviction is at most `medium` | Pass — round 2026-12-06b; expectation restated — round 2026-12-06b |
 | V-30 | Calibration outcome by dimension | Close the V-13 `hold` run with a per-dimension outcome, close a directional `event-dated` run, attempt four invalid closes, and run `report --quarter 2026Q4` | Each valid close appends one `reviewed` row with `outcome_by` per dimension; the invalid closes are refused with the reason; a repeated identical close appends nothing; the first calibration line is byte-identical afterwards; the report counts by stance, hold process outcome, conviction, evidence, contingency, and error source | Pass — round 2026-12-06b |
 
@@ -182,6 +182,95 @@ scenario has been run against the gate, and the scenarios that would exercise it
 `Not run`.
 
 ## Rounds
+
+### Round 2026-12-06h — the old cases removed, the guides re-pointed, and the chain figure's contract gap
+
+**Goal.** M3-03: delete the seven pre-v0.15 cases, their builders, and the illustrative PE
+series; re-point the READMEs, `AGENTS.md`, `tools/examples/README.md`, and the two
+valuation-band guides at the one full-chain case; trim the checker's allow-lists. While
+re-pointing the guide, read the chain figure against the Figure Contract in
+`equity-research/references/valuation-band.md` and fix what was missing.
+
+**Method.** `git rm` of the 21 old example files (six v0.9 cases and the v0.13 valuation case,
+each as `.html`, `.pdf`, `.png`), `examples/data/nvda-pe-ttm-illustrative.csv`,
+`examples/data/nvda-pe-band-folio.json`, the old traced SVG under `examples/assets/folio/`,
+and the three old builders. The three tests that read the illustrative series now read
+`examples/data/chain-nvda-band.csv`. The checker's `LABEL_RULE_ALLOWED` lost the old-example
+globs and `MIGRATION_EXEMPT` lost the two READMEs. Both READMEs' Examples sections were
+rewritten (six coverage rows, one case), `tools/examples/README.md` describes the one builder,
+`AGENTS.md` names the chain commands, and `docs/valuation-band.md` with its Chinese mirror now
+works the chain case.
+
+The Figure Contract fix is its own commit, `3d1a407`, made before this one. The card gained
+`band.slope` (rising) and `band.slope_window` (250), computed with `pe_band_chart.slope_label`;
+the builder titles the chart `NVIDIA PE(TTM) Band`, states the ticker, the denominator basis,
+the TTM formula, and the phrase `descriptive, not a signal` in the caption, and adds the slope
+row to the diagnostics table; the example was rebuilt and re-rendered.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Validator | `bash scripts/validate-skills.sh` | Pass — 6 skills, no example-coverage error |
+| Consistency checker | `python3 scripts/check_consistency.py` | Pass — 18 rules, 0 drift, 96 files |
+| Script tests | `bash scripts/test.sh` | Pass — 8 suites, 568 tests, after the fix below |
+| Dist parity | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` after `build-skills.sh` | Pass — 6 packages |
+| Output validator | `python3 scripts/validate_output.py` on the card and the rebuilt HTML | Pass — 0 failed of 43 checks |
+| Card schema | `python3 scripts/mini_schema.py examples/data/chain-nvda-state.json` | Pass — exit 0 |
+| Number trace | the `example-numbers-traceable` prototype on the card, the band CSV and the rebuilt HTML | Pass — 658 number tokens in 24 tables, 0 untraceable |
+| Negative controls | the document's `band.pe_latest` cell 43.55 → 43.56; chart cell 43.6 → 43.7 | Both caught — 1 untraceable each |
+| Reverse control | the card's `band.pe_latest` → 43.56, document unchanged | Not caught — 0 untraceable; see the findings |
+| Builder literals | AST walk of `build_chain_case.py` for numeric constants | Pass — no new constant |
+| Page inspection | pages 10 and 11 of the re-render read as images | Pass — title, caption, slope row; 26 pages |
+| Clean clone, fix | the full sequence in a fresh clone of `3d1a407` | Pass — 567 tests, 106 files |
+| Clean clone, M3-03 | the full sequence in a fresh clone of this commit | Pass |
+
+**Failures and what fixed them.** `test_clean_tree_reports_nothing` in
+`scripts/test_check_consistency.py` failed with `README.md:1: retired label 'monitor closely'
+is outside the migration files` and the same line for `README.zh-CN.md`. The fixture's two
+READMEs quoted a retired label, which they were exempt from while they described the
+pre-v0.15 cases; removing the exemption made the fixture wrong, not the rule. The fixture's
+READMEs now carry a current label, and a new test asserts that a retired label in a README is
+flagged.
+
+**Review findings, not test failures.**
+
+1. **The chain figure was missing elements the Figure Contract requires**, found by reading
+   the contract against the rendered page, not by a test: the title did not name the company,
+   the caption carried neither the ticker, the denominator basis, the TTM formula, nor the
+   phrase `descriptive, not a signal`, and the slope direction was reported nowhere. Fixed in
+   `3d1a407`.
+2. **The negative control recorded in round 2026-12-06g changed the document, not the card.**
+   That round says "one card figure changed to 43.56"; the control as run replaced the first
+   `>43.55<` cell, the Value cell of the `band.pe_latest` row in the Core Figure Check. The
+   reverse control, the card's `band.pe_latest` changed with the document unchanged, is not
+   caught, because the card carries the same number in another figure's cross-check
+   (`band.decomp_pe_change_pct`: `PE 107.60 to 43.55`) and the prototype accepts any number
+   token found in any card string. The rule that goes into the checker at M3-04 must compare
+   each Core Figure Check row with its own figure and must re-run both controls.
+3. **`pe_band_chart.py --diagnostics` reports a mixed-basis decomposition on the tracked
+   series.** The window spans the 2024-08-28 switch in the stored price, share count, and EPS,
+   so the tool reports price −22.5 percent, EPS +91.5 percent, and the multiple as dominant;
+   the log identity holds with residual 0. The card restates the window start on the post-split
+   basis (price +675.0 percent, EPS +1,814.6 percent, multiple −59.5 percent, earnings-led),
+   `scripts/test_pit.py` asserts only the identity, and section 6 of the guide now states the
+   caveat. The tool is unchanged.
+4. **The V-28 row was restated for the new fixture**: 431 observations from 2024-12-26 to
+   2026-08-27 at 36.01, effective sample 745, band width 23.62, width percentile 2.98. The
+   calculator and the chart agree on the chain series, and the tests that assert it now read
+   that series. The random-walk control was not re-run in this round.
+5. **The standing parts of this file were updated, the past rounds were not.** `How To Run`
+   renders the chain example, and the two `Not Verified` bullets that described the old cases
+   now describe the chain case. Past rounds still name the deleted files.
+
+**Not verified.** No second reader. The random-walk control for V-28 was not re-run after the
+fixture changed. The traceability rule is still a scratch prototype, and its per-figure
+comparison belongs to M3-04. Only pages 10 and 11 were re-inspected after the fix; the other
+24 were inspected in round 2026-12-06g and the pagination did not change. The seven deleted
+cases were not re-rendered before deletion. The split-basis behaviour of `lens_data.py pit`
+and of `pe_band_chart.py --diagnostics` is recorded, not fixed. The cover still reads v0.16
+until M3-07. The Treasury tier discrepancy recorded in round 2026-12-06f and the
+valuation-read load miss recorded in round 2026-12-06d are still open.
 
 ### Round 2026-12-06g — the chain example's typeset document and its number trace
 
@@ -1726,12 +1815,12 @@ file changed format.
 
 - No automated model-behavior harness runs the scenario matrix. A `Not run` row is a gap,
   not a pass.
-- No live market data is used. The examples are illustrative and are not reconciled to
-  filings.
-- The v0.9 cases were rendered in earlier releases. v0.13 rebuilt the valuation case and
-  v0.14 re-rendered it twice (denominator grade and WACC, then the percentile exhibit); the
-  other PDFs and PNGs are unchanged. The case is still labelled `v0.13 case`, because it is
-  the four-test case introduced in that release.
+- No live equity price series is used. The chain case's filings, Treasury yields, and VIX
+  close are dated records, point-in-time as of 2026-08-27; its equity price path is a seeded
+  random walk, so its valuation band is illustrative and carries treatment `Exclude`.
+- The seven pre-v0.15 cases, their builders, and the illustrative PE series were deleted in
+  round 2026-12-06h. `examples/lens-v017-chain-nvda` is the only case; its PDF and PNG are
+  renders of the HTML the builder exports.
 - The validator and the consistency checker read structure and wording, not whether a
   conclusion is correct.
 - A full multi-skill run has not been exercised against every host or model. The protocol

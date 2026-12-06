@@ -10,7 +10,8 @@ The method is defined in
 [`equity-research/references/valuation-band.md`](../equity-research/references/valuation-band.md).
 This guide covers the data contract, the dependency-free chart utility in this repository, and
 how to read the result. The NVIDIA worked case is
-[`examples/lens-v013-valuation-read-nvda.html`](../examples/lens-v013-valuation-read-nvda.html).
+[`examples/lens-v017-chain-nvda.html`](../examples/lens-v017-chain-nvda.html), and its series is
+`examples/data/chain-nvda-band.csv`.
 
 ## 1. When to use it
 
@@ -165,7 +166,7 @@ The utility is Python 3.9+ standard library only. From the repository root:
 
 ```bash
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output nvda-pe-band.svg \
   --table-output nvda-pe-band.csv \
   --summary-json nvda-pe-band.json \
@@ -187,17 +188,18 @@ It writes:
 The command also prints a one-line summary:
 
 ```text
-Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percentile 0.53 | slope falling | window 750 | observations 1410
+Latest: 2026-08-27 PE 43.55 | lower 36.0062 | mid 45.1696 | upper 59.6292 | percentile 44.27 | slope rising | window 750 | observations 1255
 ```
 
 Open the SVG in a browser, or embed it in an HTML or PDF deliverable. The Figure Contract in
 `valuation-band.md` describes the required chart elements.
 
 The repository's worked case is typeset through Folio rather than this utility. Its HTML holds a
-`<figure data-folio-diagram-slot="pe-band">` slot, and Folio's `embed-drawing` fills it from the
-tracked `line-chart` fixture `examples/data/nvda-pe-band-folio.json`. That path adds the visible
-accessible data table, the host-fit record, and the final-size text check. The dependency-free
-utility remains the standalone fallback and the source of the daily band table.
+`<figure data-folio-diagram-slot="chain-band">` slot, and Folio's `embed-drawing` fills it from a
+`line-chart` fixture that `tools/examples/build_chain_case.py` builds from the tracked series and
+writes to `reports/chain-nvda-band-folio.json` (gitignored). That path adds the visible accessible
+data table, the host-fit record, and the final-size text check. The dependency-free utility remains
+the standalone fallback and the source of the daily band table.
 
 ## 4. Options
 
@@ -281,15 +283,24 @@ is about the discount rate, positioning, or sentiment; if EPS dominated, run the
 screens before crediting it. With price and earnings in the input, `--diagnostics` carries the
 split over the latest window as `eps_pe_decomposition`.
 
+The split compares the first and last rows of the latest window as they are stored. On an
+unadjusted series a split inside the window leaves the two ends on different bases, and the
+utility does not detect it. On the tracked series, whose stored price, share count, and EPS change
+basis together on 2024-08-28, it reports price −22.5 percent and EPS +91.5 percent; the case
+restates the window start on the post-split basis, which gives price +675.0 percent and EPS
++1,814.6 percent. The multiple change, −59.5 percent, is the same either way. Restate the window
+start before reporting the price and EPS legs.
+
 `--diagnostics` also carries the sample-quality read. `effective_sample` is the number of
 distinct PE values in the latest window; a series with long unchanged stretches has far fewer
 distinct values than rows. `pinned_segment` is true when one band edge stayed at the same value
 for at least `max(20, window / 10)` observations, and `longest_constant_run` gives that run's
 start, end, and value. A pinned edge is set by a cluster that is still inside the window, not by
-current information: on the tracked illustrative series the upper edge sat at 117.79x from
-2024-05-14 to 2026-01-07 because the 2023 cluster stayed in the window, while the multiple itself
-traded between 35.9x and 78.4x. Report a pinned edge beside the position read. It does not change
-the band, and it is not a signal.
+current information: on the tracked series the lower edge sat at 36.01x for 431 observations,
+from 2024-12-26 to 2026-08-27, because the same two observations, 2024-04-12 and 2024-11-18,
+occupied the P20 rank for the whole run while every value entering or leaving the window was above
+them; the multiple itself traded between 34.8x and 76.6x. Report a pinned edge beside the position
+read. It does not change the band, and it is not a signal.
 
 Map the result to one of the five valuation reads: `undemanding`, `reasonable`, `demanding`,
 `priced for perfection`, or `not solvable`. The band can support the first three as a
@@ -350,7 +361,7 @@ differ.
 
 ```bash
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output nvda-pe-band.svg \
   --real-yield-input real10y.csv \
   --spread-table-output spread.csv \
@@ -378,7 +389,7 @@ valuation.
 Ask the equity-research skill a question such as:
 
 ```text
-Use $equity-research to show NVIDIA's PE(TTM) band and tell me where 16.7x sits in its own history.
+Use $equity-research to show NVIDIA's PE(TTM) band and tell me where 43.6x sits in its own history.
 Use $equity-research to put Microsoft's current multiple in a rolling five-year percentile band.
 ```
 
@@ -427,73 +438,92 @@ Rules:
 - Never present the figure as a buy/sell signal, target price, or probability of reversion.
 
 The utility implements these elements for a standalone SVG and marks the latest point without
-a value label. The NVIDIA case plots the same
-elements through Folio: one linear PE axis that holds the 2023 peak at 214x and the 2026 value
-at 16.7x flattens the period the case is about, so the exhibit starts at 2023-12, where the
-current 750-observation band begins. The tracked `line-chart` fixture carries twelve evenly
-spaced dates from 2023-12 to 2026-11 on a time scale: the PE(TTM) line, its lower band edge
-(P20), and its upper band edge (P80) at each date. The latest point is the current multiple
-and carries no value label; the current PE, percentile, slope, and the rolling middle are in
-the metrics strip, the band-read table, and the caption.
+a value label. The NVIDIA case plots the same elements through Folio. The exhibit covers the
+latest 750-observation window only, from 2023-10-02 to 2026-08-27, so that every plotted date
+carries a band; the fixture the builder writes carries twelve evenly spaced dates from that window
+on a time scale: the PE(TTM) line, its lower band edge (P20), and its upper band edge (P80) at each
+date. The latest point is the current multiple and carries no value label. The caption carries what
+the contract's subtitle and footer ask for — ticker, reported-basis TTM and its formula, window,
+last update, band method, coverage, and `descriptive, not a signal` — and the table under the
+figure carries the reads and the window diagnostics: current PE, percentile, slope, the lower,
+middle, and upper band values, the effective sample, the pinned interval, and the band width.
 `embed-drawing` generates the visible twelve-row data table and the host-fit trace;
 `scripts/pe_band_chart.py` remains the dependency-free fallback and writes the daily
 `date,pe,lower,middle,upper,percentile` table.
 
 ## 10. Worked NVIDIA example
 
-The case is illustrative, not live market data. It uses a 750-observation rolling window and a
-P20/P80 band:
+The tracked case is `examples/lens-v017-chain-nvda.html` and its series is
+`examples/data/chain-nvda-band.csv`. The earnings side of the series is filed data:
+trailing-twelve-month net income and the cover-page share count come from the EDGAR company facts
+that were public on each date, through `scripts/lens_data.py pit`. The price side is not: it is a
+seeded geometric random walk (seed 19, start 22.00 on the post-split basis, drift 0.68, volatility
+0.35, 1,255 sessions on the Cboe trading calendar). The band is therefore illustrative, and the
+case carries it with treatment `Exclude`: it exercises the method and supports no conclusion, no
+level, and no probability of reversion.
+
+The band uses a 750-observation rolling window and P20/P80:
 
 ```bash
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output nvda-pe-band.svg \
   --window 750 --min-obs 250 \
   --method percentile --lower 20 --upper 80 \
   --title "NVIDIA PE(TTM) Band" \
-  --subtitle "NVDA · 1,410 observations · rolling 750-observation window · reported-basis TTM · through 2026-11-24" \
-  --source "Source: quarter-end PE anchors from a vendor series, daily path interpolated; not a live feed" \
+  --subtitle "NVDA · 1,255 observations · rolling 750-observation window · reported-basis TTM · through 2026-08-27" \
+  --source "Source: EDGAR company facts for TTM net income and shares; seeded price path, not a price record" \
   --note "Point-in-time rolling band. Descriptive, not a signal, forecast, or target price."
 ```
 
-Result: current PE 16.7x, lower 32.5x, middle 49.1x, upper 64.9x, percentile 0.5, slope
-falling. That is test T1, and it is `below` its own band. Test T2 has a level and no
-distribution: the 6.0% earnings yield sits 3.1pp above the 2.88% real 10-year, and there is no
-real-yield history to place the spread in a percentile. Test T3 requires only a 6.2% ten-year
-NOPAT CAGR. Test T4 is `Missing` because there is no peer set on a common accounting basis. Two
-full tests cannot justify an action stance, and the earnings-quality gate decides the rest: TTM
-EPS of $9.31 is up 143% year on year and Q3 CFO/NI is 0.74, so the low multiple sits on peak,
-weakly converting earnings. Cheap is withdrawn and the read is capped at `reasonable`. The move
-from 2023-Q4 to 2026-Q4 is EPS-led: price +213%, EPS(TTM) +1,125%, multiple -74.4%, so the price
-gain is not a re-rating. The label remains `hold` because cash conversion and governance, not
-price, are the constraint.
+Result: current PE 43.55x, lower 36.01x, middle 45.17x, upper 59.63x, percentile 44.27, slope
+rising. The multiple sits inside its own band, a little below the rolling middle.
 
-Run with `--diagnostics` on the same illustrative series, the window holds 750 observations with
-680 distinct values and `pinned_segment` is true: the upper edge sat at 117.79x for 432
-observations, from 2024-05-14 to 2026-01-07, because the 2023 cluster stayed inside the trailing
-window. The band is descriptive either way; the diagnostic says how much of the window is moving.
+In the case this is not test T1. T1 is `Missing`: the only dated price series is illustrative, so
+there is no Tier 2 unadjusted close to build a point-in-time PE band, and the exhibit's pinned
+lower edge and 2.98th-percentile band width would not support a read even if the prices were real.
+T2 is `Missing` (the real 10-year yield is 2.34 percent on 2026-08-27, but the earnings yield needs
+a real price and the denominator is `Unverified`), T3 is `Missing` (no WACC can be built: no equity
+risk premium family, no bottom-up beta, no market-value weights), and T4 is `Missing` (an 8-name
+peer set on 6 fiscal year-end dates, no market median, and no peer multiple without prices). The
+aggregate read is `not solvable`, the valuation layer is a gap, and neither the word cheap nor the
+word expensive is used. The case's label is `hold` with conviction `low`, evidence `gap`, and
+contingency `standing`; the binding constraint is the earnings-quality red flag, not the valuation.
 
-The case itself takes the Folio path. `examples/data/nvda-pe-band-folio.json` is the tracked
-`line-chart` fixture: the PE(TTM) line over twelve evenly spaced dates from 2023-12, with the
-lower (P20) and upper (P80) band edges each date carried, on a time scale. The DSL cap is 12
-categories and 3 series, which is why the case samples dates rather than plotting 1,410 daily
-points and carries the rolling middle in the caption and table. The host slot is filled with:
+The decomposition over the same window is earnings-led: from 2023-10-02 to 2026-08-27, price
++675.0 percent, EPS(TTM) +1,814.6 percent, and the multiple −59.5 percent, so the price gain is
+not a re-rating. Read the caveat in section 6 before quoting the price and EPS legs: the window
+spans the split-basis switch of 2024-08-28, and the utility's own diagnostics compare the two ends
+as they are stored.
+
+Run with `--diagnostics` on the same series, the latest window holds 750 observations with 745
+distinct values and `pinned_segment` is true: the lower edge sat at 36.01x for 431 observations,
+from 2024-12-26 to 2026-08-27, because the same two observations (2024-04-12 and 2024-11-18)
+occupied the P20 rank for the whole run. The band is descriptive either way; the diagnostic says
+how much of the window is moving.
+
+The case itself takes the Folio path. `tools/examples/build_chain_case.py` builds the `line-chart`
+fixture from the tracked series and writes it to `reports/chain-nvda-band-folio.json` (gitignored):
+the PE(TTM) line over twelve evenly spaced dates from 2023-10-02, with the lower (P20) and upper
+(P80) band edges at each date, on a time scale. The DSL cap is 12 categories and 3 series, which is
+why the case samples dates rather than plotting 1,255 daily points and carries the rolling middle
+in the caption and the table under the figure. The host slot is filled with:
 
 ```bash
 python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
-  examples/data/nvda-pe-band-folio.json \
+  reports/chain-nvda-band-folio.json \
   --host-contract a4-portrait \
-  --host-file path/to/host-with-pe-band-slot.html \
+  --host-file path/to/host-with-chain-band-slot.html \
   --output-host path/to/filled.html \
   --artifact-dir examples/assets/folio \
-  --slot pe-band \
-  --caption "Reported-basis TTM; 12 dated samples from 1,410 daily observations; the y-axis starts at 0x. Descriptive, not a signal." \
+  --slot chain-band \
+  --caption "<composed by the builder from the card>" \
   --profile embed
 ```
 
-The command writes the artifact, the visible accessible table, and the host-fit record. Run
-`python3.12 .../folio.py verify-drawing-host path/to/filled.html` before rendering. The case is
-already filled; use this sequence when rebuilding it or adapting the fixture to another host.
+The command writes the artifact, the visible accessible table, and the host-fit record, and
+`verify-drawing-host` checks the result. The builder runs the whole sequence; use it when
+rebuilding the case or adapting the fixture to another host.
 
 ## 11. Table fallback
 
@@ -501,10 +531,10 @@ If a chart cannot be rendered, use the `--table-output` CSV or this compact tabl
 
 | Date | PE | Lower | Middle | Upper | Percentile |
 |---|---:|---:|---:|---:|---:|
-| 2026-11-24 | 16.67 | 32.50 | 49.14 | 64.88 | 0.53 |
+| 2026-08-27 | 43.55 | 36.01 | 45.17 | 59.63 | 44.27 |
 
-Add a text summary: `PE 16.7x, P20/P80 band 32.5x–64.9x, middle 49.1x, percentile 0.5, slope
-falling, 750-observation window, 1,410 observations.` Do not describe a chart that was not
+Add a text summary: `PE 43.6x, P20/P80 band 36.0x–59.6x, middle 45.2x, percentile 44.3, slope
+rising, 750-observation window, 1,255 observations.` Do not describe a chart that was not
 produced.
 
 The Folio `embed-drawing` path emits the visible table automatically from the fixture's series,

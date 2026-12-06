@@ -8,7 +8,8 @@
 方法定义在
 [`equity-research/references/valuation-band.md`](../equity-research/references/valuation-band.md)。
 本教程覆盖数据口径、仓库内的零依赖绘图脚本，以及如何读图。NVIDIA 完整案例见
-[`examples/lens-v013-valuation-read-nvda.html`](../examples/lens-v013-valuation-read-nvda.html)。
+[`examples/lens-v017-chain-nvda.html`](../examples/lens-v017-chain-nvda.html)，对应序列是
+`examples/data/chain-nvda-band.csv`。
 
 ## 1. 什么时候用
 
@@ -140,7 +141,7 @@ python3 scripts/pe_band_chart.py --input nvda-pit.csv --output nvda-pe-band.svg 
 
 ```bash
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output nvda-pe-band.svg \
   --table-output nvda-pe-band.csv \
   --summary-json nvda-pe-band.json \
@@ -159,16 +160,17 @@ python3 scripts/pe_band_chart.py \
 命令还会打印一行摘要：
 
 ```text
-Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percentile 0.53 | slope falling | window 750 | observations 1410
+Latest: 2026-08-27 PE 43.55 | lower 36.0062 | mid 45.1696 | upper 59.6292 | percentile 44.27 | slope rising | window 750 | observations 1255
 ```
 
 用浏览器打开 SVG，或嵌入 HTML/PDF 交付物。图表必需元素见
 `valuation-band.md` 的 Figure Contract。
 
 仓库里的案例走 Folio 排版路径，而不是这张脚本图。案例 HTML 里放
-`<figure data-folio-diagram-slot="pe-band">` 槽位，Folio 的 `embed-drawing` 用仓库跟踪的
-`line-chart` fixture `examples/data/nvda-pe-band-folio.json` 填入。该路径会生成可见的无障碍
-数据表、宿主适配记录和最终字号检查。无依赖脚本仍是独立图表的回退方案，并负责逐日带值表。
+`<figure data-folio-diagram-slot="chain-band">` 槽位，Folio 的 `embed-drawing` 填入的
+`line-chart` fixture 由 `tools/examples/build_chain_case.py` 从仓库跟踪的序列生成，写到
+`reports/chain-nvda-band-folio.json`（已 gitignore）。该路径会生成可见的无障碍数据表、宿主适配
+记录和最终字号检查。无依赖脚本仍是独立图表的回退方案，并负责逐日带值表。
 
 ## 4. 参数
 
@@ -245,12 +247,19 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 再把它算作基本面改善。输入带价格和盈利时，`--diagnostics` 在 `eps_pe_decomposition` 里给出
 最新窗口的分解。
 
+分解比较的是最新窗口的首行和末行，按它们存储的样子计算。在未复权序列上，如果窗口内发生拆股，
+两端就处在不同口径上，脚本不会识别。仓库跟踪的序列在 2024-08-28 一起切换了价格、股本和 EPS
+的口径，脚本报告价格 −22.5%、EPS +91.5%；案例把窗口起点换算到拆股后口径，得到价格 +675.0%、
+EPS +1,814.6%。倍数变动 −59.5% 两种口径下相同。报告价格和 EPS 两项之前，先把窗口起点换算到
+同一口径。
+
 `--diagnostics` 同时给出样本质量读数。`effective_sample` 是最新窗口内不同 PE 值的个数；长期
 不变的序列，不同取值会远少于行数。某条带边连续 `max(20, window / 10)` 个观测以上不动时，
 `pinned_segment` 为真，`longest_constant_run` 给出该区间的起止日期和取值。被钉住的带边由仍在
-窗口内的某一簇历史值决定，不是当前信息：仓库跟踪的示例序列里，上轨从 2024-05-14 到
-2026-01-07 一直停在 117.79x，因为 2023 年的那一簇始终留在窗口里，而同期倍数本身在 35.9x 到
-78.4x 之间波动。钉住的带边要和位置读数一起报告；它不改变带，也不是信号。
+窗口内的某一簇历史值决定，不是当前信息：仓库跟踪的序列里，下轨在 431 个观测里停在 36.01x
+（2024-12-26 至 2026-08-27），因为整个区间内 P20 位置上是同样的两个观测（2024-04-12 和
+2024-11-18），而进出窗口的值都高于它们；同期倍数本身在 34.8x 到 76.6x 之间波动。钉住的带边要
+和位置读数一起报告；它不改变带，也不是信号。
 
 把结果映射到五种估值读数之一：`undemanding`、`reasonable`、`demanding`、
 `priced for perfection`、`not solvable`。估值带可以作为前三者的交叉校验；后两者必须依赖
@@ -298,7 +307,7 @@ Latest: 2026-11-24 PE 16.67 | lower 32.496 | mid 49.14 | upper 64.882 | percenti
 
 ```bash
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output nvda-pe-band.svg \
   --real-yield-input real10y.csv \
   --spread-table-output spread.csv \
@@ -321,7 +330,7 @@ python3 scripts/pe_band_chart.py \
 可以直接问 equity-research skill：
 
 ```text
-Use $equity-research 给我看英伟达的 PE(TTM) 估值带，16.7x 在它自己的历史里处在什么位置。
+Use $equity-research 给我看英伟达的 PE(TTM) 估值带，43.6x 在它自己的历史里处在什么位置。
 Use $equity-research 把微软当前倍数放进一个五年滚动百分位带里。
 ```
 
@@ -364,64 +373,77 @@ skill 会进入 `valuation-band` 模式，输出：
 - 不能把图说成买入/卖出信号、目标价或均值回归概率。
 
 脚本为独立 SVG 实现了这些元素，并且只在最新点上画一个点、不标数值。NVIDIA 案例用 Folio 画同样的
-元素：一条线性 PE 轴同时装下 2023 年
-214x 的峰值和 2026 年的 16.7x，会把案例要讲的这段时期压成一条平线，所以图上从 2023-12 起画，
-也就是当前 750 个观测窗口的起点附近。仓库跟踪的 `line-chart` fixture 在时间轴上放 12 个等间隔
-日期（2023-12 至 2026-11）：PE(TTM) 线，以及每个日期各自的下轨（P20）和上轨（P80）。最后一个
-点是当前倍数，不标数值；当前 PE、百分位、斜率和滚动中轨放在指标条、带读数表和图注里。
-`embed-drawing` 会生成可见的 12 行数据表、宿主适配记录和最终字号检查；
+元素：图只覆盖最新的 750 个观测窗口（2023-10-02 至 2026-08-27），这样每个画出的日期都带带值。
+builder 写出的 fixture 在时间轴上放 12 个等间隔日期：PE(TTM) 线，以及每个日期各自的下轨（P20）
+和上轨（P80）。最后一个点是当前倍数，不标数值。图注承担合约里副标题和页脚要求的内容——代码、
+reported 口径的 TTM 及其公式、窗口、最后更新日期、带算法、覆盖范围，以及 `descriptive, not a
+signal`——图下的表格承担读数和窗口诊断：当前 PE、百分位、斜率、下轨、中轨、上轨，有效样本量、
+钉住区间和带宽度。`embed-drawing` 会生成可见的 12 行数据表、宿主适配记录和最终字号检查；
 `scripts/pe_band_chart.py` 仍是独立图表的回退方案，并输出逐日的
 `date,pe,lower,middle,upper,percentile` 表。
 
 ## 10. NVIDIA 示例
 
-案例数据是示例数据，不是实时行情。使用 750 个观测的滚动窗口和 P20/P80：
+仓库跟踪的案例是 `examples/lens-v017-chain-nvda.html`，对应序列是
+`examples/data/chain-nvda-band.csv`。序列的盈利一侧是已披露数据：TTM 净利润和封面股本来自每个日期
+当时已公开的 EDGAR company facts，经 `scripts/lens_data.py pit` 生成。价格一侧不是：它是带种子的
+几何随机游走（种子 19，拆股后口径起点 22.00，漂移 0.68，波动率 0.35，按 Cboe 交易日历共 1,255
+个交易日）。因此这条带是示例性的，案例给它标了 `Exclude` 处理：它用来演练方法，不支持任何结论、
+任何水平判断，也不支持均值回归概率。
+
+带使用 750 个观测的滚动窗口和 P20/P80：
 
 ```bash
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output nvda-pe-band.svg \
   --window 750 --min-obs 250 \
   --method percentile --lower 20 --upper 80 \
   --title "NVIDIA PE(TTM) Band" \
-  --subtitle "NVDA · 1,410 observations · rolling 750-observation window · reported-basis TTM · through 2026-11-24" \
-  --source "Source: quarter-end PE anchors from a vendor series, daily path interpolated; not a live feed" \
+  --subtitle "NVDA · 1,255 observations · rolling 750-observation window · reported-basis TTM · through 2026-08-27" \
+  --source "Source: EDGAR company facts for TTM net income and shares; seeded price path, not a price record" \
   --note "Point-in-time rolling band. Descriptive, not a signal, forecast, or target price."
 ```
 
-结果：当前 PE 16.7x，下轨 32.5x，中轨 49.1x，上轨 64.9x，百分位 0.5，斜率 falling。
-这只是 T1，读数为 `below`，处在自身带下方。T2 只有水平值、没有分布：6.0% 的盈利收益率比
-2.88% 的 10 年期实际收益率高 3.1pp，但没有实际收益率历史，价差无法落进百分位。T3 只要求
-6.2% 的十年 NOPAT CAGR。T4 为 `Missing`，因为没有统一会计口径的同业组。两项完整检验不足以
-支撑行动立场，剩下的由盈利质量闸门决定：TTM EPS $9.31 同比增长 143%，Q3 CFO/NI 只有 0.74，
-所以低倍数建立在峰值、且现金转化偏弱的盈利上。「便宜」被收回，读数封顶在 `reasonable`。
-2023-Q4 至 2026-Q4 的变动由 EPS 主导：价格 +213%，EPS(TTM) +1,125%，倍数 -74.4%，因此价格
-上升不是重估。标签仍是 `hold`，因为约束在现金流转化与治理，不在价格。
+结果：当前 PE 43.55x，下轨 36.01x，中轨 45.17x，上轨 59.63x，百分位 44.27，斜率 rising。
+倍数落在自身带内，略低于滚动中轨。
 
-对同一份示例序列加 `--diagnostics`：窗口有 750 个观测、680 个不同取值，`pinned_segment` 为真——
-上轨在 432 个观测里停在 117.79x（2024-05-14 至 2026-01-07），因为 2023 年的那一簇一直留在滚动
-窗口内。无论如何带都是描述性的；诊断说明的是窗口里有多少在动。
+在案例里这不算 T1。T1 为 `Missing`：唯一带日期的价格序列是示例性的，没有 Tier 2 的未复权收盘价
+可以构建 point-in-time PE 带；而且即使价格是真实的，示例里被钉住的下轨和处在自身历史第 2.98
+百分位的带宽度也支撑不了读数。T2 为 `Missing`（2026-08-27 的 10 年期实际收益率为 2.34%，但盈利
+收益率需要真实价格，且分母为 `Unverified`），T3 为 `Missing`（WACC 无法构造：没有 ERP 族、没有
+自下而上的 beta、没有市值权重），T4 为 `Missing`（8 家同业分布在 6 个财年末日期，没有市场中位数，
+没有价格就算不出同业倍数）。聚合读数为 `not solvable`，估值层是 gap，「便宜」和「昂贵」都不用。
+案例的标签是 `hold`，确信度 `low`，证据 `gap`，或有性 `standing`；约束在盈利质量红旗，不在估值。
 
-案例本身走 Folio 路径。`examples/data/nvda-pe-band-folio.json` 是仓库跟踪的 `line-chart`
-fixture：从 2023-12 起取 12 个等间隔日期的 PE(TTM) 线，以及每个日期各自的下轨（P20）和上轨
-（P80），画在时间轴上。DSL 上限是 12 个类别、3 条序列，所以案例抽样取日期而不是画 1,410 个
-逐日点，中轨放在图注和表格里。填入宿主槽位：
+同一窗口的分解由 EPS 主导：2023-10-02 至 2026-08-27，价格 +675.0%，EPS(TTM) +1,814.6%，倍数
+−59.5%，因此价格上涨不是重估。引用价格和 EPS 两项之前先读第 6 节的提醒：窗口跨过了 2024-08-28
+的拆股口径切换，而脚本自己的诊断是按存储值比较两端的。
+
+对同一份序列加 `--diagnostics`：最新窗口有 750 个观测、745 个不同取值，`pinned_segment` 为真——
+下轨在 431 个观测里停在 36.01x（2024-12-26 至 2026-08-27），因为整个区间内 P20 位置上是同样的
+两个观测（2024-04-12 和 2024-11-18）。无论如何带都是描述性的；诊断说明的是窗口里有多少在动。
+
+案例本身走 Folio 路径。`tools/examples/build_chain_case.py` 从仓库跟踪的序列生成 `line-chart`
+fixture，写到 `reports/chain-nvda-band-folio.json`（已 gitignore）：从 2023-10-02 起取 12 个等间隔
+日期的 PE(TTM) 线，以及每个日期各自的下轨（P20）和上轨（P80），画在时间轴上。DSL 上限是 12 个
+类别、3 条序列，所以案例抽样取日期而不是画 1,255 个逐日点，中轨放在图注和图下的表格里。填入宿主
+槽位：
 
 ```bash
 python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
-  examples/data/nvda-pe-band-folio.json \
+  reports/chain-nvda-band-folio.json \
   --host-contract a4-portrait \
-  --host-file path/to/host-with-pe-band-slot.html \
+  --host-file path/to/host-with-chain-band-slot.html \
   --output-host path/to/filled.html \
   --artifact-dir examples/assets/folio \
-  --slot pe-band \
-  --caption "Reported-basis TTM; 12 dated samples from 1,410 daily observations; the y-axis starts at 0x. Descriptive, not a signal." \
+  --slot chain-band \
+  --caption "<由 builder 从状态卡生成>" \
   --profile embed
 ```
 
-命令会写出图、可见的无障碍数据表和宿主适配记录。渲染前运行
-`python3.12 .../folio.py verify-drawing-host path/to/filled.html`。仓库里的案例已经填好；
-重建案例或把 fixture 换到别的宿主时，再走这条命令。
+命令会写出图、可见的无障碍数据表和宿主适配记录，`verify-drawing-host` 负责校验。builder 会跑完
+整个流程；重建案例或把 fixture 换到别的宿主时，再走这条命令。
 
 ## 11. 表格回退
 
@@ -429,10 +451,10 @@ python3.12 ~/.claude/skills/folio/scripts/folio.py embed-drawing \
 
 | 日期 | PE | 下轨 | 中轨 | 上轨 | 百分位 |
 |---|---:|---:|---:|---:|---:|
-| 2026-11-24 | 16.67 | 32.50 | 49.14 | 64.88 | 0.53 |
+| 2026-08-27 | 43.55 | 36.01 | 45.17 | 59.63 | 44.27 |
 
-再加一句文字摘要：`PE 16.7x，P20/P80 带 32.5x–64.9x，中轨 49.1x，百分位 0.5，斜率 falling，
-750 观测窗口，共 1,410 个观测。` 不要描述没有生成的图。
+再加一句文字摘要：`PE 43.6x，P20/P80 带 36.0x–59.6x，中轨 45.2x，百分位 44.3，斜率 rising，
+750 观测窗口，共 1,255 个观测。` 不要描述没有生成的图。
 
 Folio `embed-drawing` 路径会根据 fixture 的序列自动生成可见表格，因此图和回退表不会在绘图值上
 不一致。脚本的 `--table-output` CSV 则给出每个日期的中轨和百分位；宿主需要完整逐日序列而不是

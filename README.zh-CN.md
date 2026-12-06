@@ -161,25 +161,16 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 ## 示例
 
-`examples/` 目录包含 8 个使用 Folio 排版的英文验证案例：v0.9 重建的 6 个案例以 NVIDIA 为核心、1 个 v0.13 的四检验估值案例，以及 v0.17 的全链条案例。
-
-前 7 个案例早于 v0.15：仍然使用 v0.15 之前的标签阶梯，正在被全链条案例替换。
+`examples/` 目录只有 1 个使用 Folio 排版的英文案例：v0.17 的 NVIDIA 全链条运行，基准日 2026-08-27。它替换了 7 个早于 v0.15 的案例。
 
 连续长图默认折叠。PDF 适合按 A4 分页阅读，HTML 是排版源文件。
 
 ### 案例索引
 
-覆盖关系是至少一个 skill 对一个案例：6 个 skill 对 8 个案例，其中全链条案例覆盖全部 6 个 skill。
+覆盖关系是至少一个 skill 对一个案例：6 个 skill、1 个案例、6 行。
 
 | Skill | 案例 | 页数 | 文件 |
 |---|---|---:|---|
-| `equity-research` | `lens-v09-equity-research-nvda` | 4 | [HTML](examples/lens-v09-equity-research-nvda.html) · [PDF](examples/lens-v09-equity-research-nvda.pdf) · [PNG](examples/lens-v09-equity-research-nvda.png) |
-| `equity-research` | `lens-v013-valuation-read-nvda` | 2 | [HTML](examples/lens-v013-valuation-read-nvda.html) · [PDF](examples/lens-v013-valuation-read-nvda.pdf) · [PNG](examples/lens-v013-valuation-read-nvda.png) |
-| `market-regime-monitor` | `lens-v09-market-regime-nvda` | 2 | [HTML](examples/lens-v09-market-regime-nvda.html) · [PDF](examples/lens-v09-market-regime-nvda.pdf) · [PNG](examples/lens-v09-market-regime-nvda.png) |
-| `sector-industry-research` | `lens-v09-sector-ai-server` | 2 | [HTML](examples/lens-v09-sector-ai-server.html) · [PDF](examples/lens-v09-sector-ai-server.pdf) · [PNG](examples/lens-v09-sector-ai-server.png) |
-| `catalyst-event-monitor` | `lens-v09-catalyst-nvda-earnings` | 2 | [HTML](examples/lens-v09-catalyst-nvda-earnings.html) · [PDF](examples/lens-v09-catalyst-nvda-earnings.pdf) · [PNG](examples/lens-v09-catalyst-nvda-earnings.png) |
-| `portfolio-risk-monitor` | `lens-v09-portfolio-ai-nvda` | 2 | [HTML](examples/lens-v09-portfolio-ai-nvda.html) · [PDF](examples/lens-v09-portfolio-ai-nvda.pdf) · [PNG](examples/lens-v09-portfolio-ai-nvda.png) |
-| `trade-plan-risk-manager` | `lens-v09-trade-plan-nvda` | 2 | [HTML](examples/lens-v09-trade-plan-nvda.html) · [PDF](examples/lens-v09-trade-plan-nvda.pdf) · [PNG](examples/lens-v09-trade-plan-nvda.png) |
 | `equity-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
 | `market-regime-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
 | `sector-industry-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
@@ -198,82 +189,18 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 </details>
 
-<details>
-<summary><strong>equity-research · NVIDIA 质量案例</strong> — 4 页</summary>
-
-NVIDIA 六维质量分 14/18：盈利质量因三项筛选未过落在 watch，治理事件尚未了结，反向 DCF 现在只需要 6.2% 的十年增长。标签仍是 hold/watch，约束在证据而不在价格。
-
-![个股研究案例](examples/lens-v09-equity-research-nvda.png)
-
-</details>
-
-<details>
-<summary><strong>equity-research · NVIDIA 四检验估值判读</strong> — 2 页</summary>
-
-NVIDIA 16.7x 位于自身 1,410 个观测的第 0.5 百分位，低于 32.5x 下轨，反向 DCF 也只需要 6.2% 的增长。四项检验只有两项能完整运行：没有实际收益率历史来算价差百分位，也没有统一会计口径的同业组。盈利质量闸门看到 TTM EPS 同比 +143%、CFO/NI 只有 0.74，于是收回「便宜」这个词，把读数封顶在 reasonable。数据为示例数据。
-
-![估值判读案例](examples/lens-v013-valuation-read-nvda.png)
-
-</details>
-
-<details>
-<summary><strong>market-regime-monitor · 美股科技股环境</strong> — 2 页</summary>
-
-美股科技股三轴环境合计 -5：HY OAS 352bp、10 年实际利率 2.88%、VIX 35.9，环境落在 fragile / de-risking，高 beta AI 因此被封顶在 monitor closely，即便 NVIDIA 盈利仍在复利。
-
-![市场环境案例](examples/lens-v09-market-regime-nvda.png)
-
-</details>
-
-<details>
-<summary><strong>sector-industry-research · AI 服务器产业链</strong> — 2 页</summary>
-
-AI 服务器产业链按倍数、隐含假设、增量资本回报各排一次。NVIDIA 杀到 17x 后 GPU 读数变得合理但受现金流封顶；晶圆代工与先进封装仍掌握稀缺环节。
-
-![行业研究案例](examples/lens-v09-sector-ai-server.png)
-
-</details>
-
-<details>
-<summary><strong>catalyst-event-monitor · NVIDIA 财报</strong> — 2 页</summary>
-
-NVIDIA Q3 交付了真实的超预期：营收 $115.8B、Q4 指引 $130B，但股价因毛利率与治理事件下跌，又在 CEO 复职后单日反弹 31%。下一次事件在 2 月 23 日，隐含波动 ±22.2%，标签维持 event watch。
-
-![事件催化案例](examples/lens-v09-catalyst-nvda-earnings.png)
-
-</details>
-
-<details>
-<summary><strong>portfolio-risk-monitor · AI 观察池</strong> — 2 页</summary>
-
-等权 AI 观察池，九个 ticker 仍归结为一个久期押注、一套共用的会计惯例和同一批再投资依赖。11 月的杀估值帮助了估值腿，却没有解决集中度：前三名占 33%，9 个隐含假设里有 4 个没有实测。
-
-![组合风险案例](examples/lens-v09-portfolio-ai-nvda.png)
-
-</details>
-
-<details>
-<summary><strong>trade-plan-risk-manager · NVIDIA 计划</strong> — 2 页</summary>
-
-NVIDIA 计划维持 monitor closely，但理由与 5 月相反：估值障碍已经清除，现金流转化、未了结的治理事件和 fragile 的环境让这个 setup 仍是条件性的，仓位意图再折一档。
-
-![交易计划风险案例](examples/lens-v09-trade-plan-nvda.png)
-
-</details>
-
 ### 输出与覆盖
 
-每个案例都带齐六个强制输出块：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。在排版案例里，后两者由页脚的 `Sources` 列表与结尾免责声明承担，不单独立标题。每张 `Data Freshness` 表都记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此每个案例的确信度上限都能追溯到具体某一项缺失或滞后的输入。带评分的输出额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。它们只用于展示输出预览，不构成投资建议。
+案例把六个强制输出块作为收尾一章的六个小节：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。`Data Freshness` 表记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此确信度上限能追溯到具体某一项缺失或滞后的输入。核心数字核对表列出决定性数字的发布方、定位链接、交叉核对和处理方式。带评分的层额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。案例只用于展示输出预览，不构成投资建议。
 
-v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器和 T2 名义替代。本目录里的案例尚未按 v0.15 或 v0.16 重建。
+v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器和 T2 名义替代；v0.17 用全链条案例替换了此前的 7 个案例，新案例由研究状态卡生成。
 
 ### 重新生成案例
 
-案例是产物，不是手写稿。`tools/examples/` 是生成器，`examples/` 是导出的 HTML 以及渲染出的 PDF 与 PNG。重建 HTML 需要 `~/.claude/skills/folio` 下的模板与 CLI，以及 [tools/examples/README.md](tools/examples/README.md) 列出的渲染工具链。
+案例是产物，不是手写稿。`tools/examples/` 是生成器，`examples/` 是导出的 HTML 以及渲染出的 PDF 与 PNG。生成器读取 `examples/data/chain-nvda-state.json` 与 `examples/data/chain-nvda-band.csv`，文档里的数字没有状态卡之外的来源。重建 HTML 需要 `~/.claude/skills/folio` 下的模板与 CLI，以及 [tools/examples/README.md](tools/examples/README.md) 列出的渲染工具链。
 
 ```bash
-python3 tools/examples/build_examples_v09.py
-python3 tools/examples/build_valuation_band_case.py
+python3 tools/examples/build_chain_case.py
 bash scripts/render-examples.sh examples/lens-*.html
 ```
 
@@ -283,7 +210,7 @@ bash scripts/render-examples.sh examples/lens-*.html
 
 ```bash
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output pe-band.svg \
   --table-output pe-band.csv \
   --summary-json summary.json
@@ -317,7 +244,7 @@ python3 scripts/lens_data.py --offline fetch <feed_id> --param <key>=<value> --a
 
 # 估值算术；利率用小数
 python3 scripts/lens_calc.py spread --beta 1.2 --erp 0.05 --g 0.02
-python3 scripts/lens_calc.py band --input examples/data/nvda-pe-ttm-illustrative.csv
+python3 scripts/lens_calc.py band --input examples/data/chain-nvda-band.csv
 ```
 
 脚本按目录结构自动发现 skill，新增 skill 无需改脚本或 CI。GitHub Actions 在每次 push 和 pull request 上执行同样的命令。结构校验不测试行为；[docs/verification.md](docs/verification.md) 记录标签封顶、来源池、红队审稿、可证伪触发器、静默失败检查和数据层的行为场景，并明确哪些尚未运行。

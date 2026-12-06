@@ -158,25 +158,16 @@ Release-by-release changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
 ## Examples
 
-The `examples/` folder contains eight English Folio-typeset validation cases: the six v0.9 cases, rebuilt with NVIDIA as the core case, a v0.13 four-test valuation case, and the v0.17 full-chain case.
+The `examples/` folder contains one English Folio-typeset case: the v0.17 full-chain run on NVIDIA, reconstructed as of 2026-08-27. It replaces the seven pre-v0.15 cases.
 
-The first seven predate v0.15: they still carry the pre-v0.15 label ladder and are being replaced by the full-chain case.
-
-Previews are collapsed because the continuous PNGs are tall. Open the PDF for A4 pagination or the HTML for the source.
+The preview is collapsed because the continuous PNG is tall. Open the PDF for A4 pagination or the HTML for the source.
 
 ### Case Index
 
-Coverage is at least one case per skill: six skills and eight cases, with the full-chain case covering all six skills.
+Coverage is at least one case per skill: six skills, one case, six rows.
 
 | Skill | Case | Pages | Files |
 |---|---|---:|---|
-| `equity-research` | `lens-v09-equity-research-nvda` | 4 | [HTML](examples/lens-v09-equity-research-nvda.html) · [PDF](examples/lens-v09-equity-research-nvda.pdf) · [PNG](examples/lens-v09-equity-research-nvda.png) |
-| `equity-research` | `lens-v013-valuation-read-nvda` | 2 | [HTML](examples/lens-v013-valuation-read-nvda.html) · [PDF](examples/lens-v013-valuation-read-nvda.pdf) · [PNG](examples/lens-v013-valuation-read-nvda.png) |
-| `market-regime-monitor` | `lens-v09-market-regime-nvda` | 2 | [HTML](examples/lens-v09-market-regime-nvda.html) · [PDF](examples/lens-v09-market-regime-nvda.pdf) · [PNG](examples/lens-v09-market-regime-nvda.png) |
-| `sector-industry-research` | `lens-v09-sector-ai-server` | 2 | [HTML](examples/lens-v09-sector-ai-server.html) · [PDF](examples/lens-v09-sector-ai-server.pdf) · [PNG](examples/lens-v09-sector-ai-server.png) |
-| `catalyst-event-monitor` | `lens-v09-catalyst-nvda-earnings` | 2 | [HTML](examples/lens-v09-catalyst-nvda-earnings.html) · [PDF](examples/lens-v09-catalyst-nvda-earnings.pdf) · [PNG](examples/lens-v09-catalyst-nvda-earnings.png) |
-| `portfolio-risk-monitor` | `lens-v09-portfolio-ai-nvda` | 2 | [HTML](examples/lens-v09-portfolio-ai-nvda.html) · [PDF](examples/lens-v09-portfolio-ai-nvda.pdf) · [PNG](examples/lens-v09-portfolio-ai-nvda.png) |
-| `trade-plan-risk-manager` | `lens-v09-trade-plan-nvda` | 2 | [HTML](examples/lens-v09-trade-plan-nvda.html) · [PDF](examples/lens-v09-trade-plan-nvda.pdf) · [PNG](examples/lens-v09-trade-plan-nvda.png) |
 | `equity-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
 | `market-regime-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
 | `sector-industry-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
@@ -184,7 +175,7 @@ Coverage is at least one case per skill: six skills and eight cases, with the fu
 | `portfolio-risk-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
 | `trade-plan-risk-manager` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
 
-### Case Previews
+### Case Preview
 
 <details>
 <summary><strong>full chain · NVIDIA full-chain research case</strong> — 26 pages</summary>
@@ -195,82 +186,18 @@ One full-mode run on NVIDIA reconstructed as of 2026-08-27: regime, sector, comp
 
 </details>
 
-<details>
-<summary><strong>equity-research · NVIDIA quality case</strong> — 4 pages</summary>
-
-NVIDIA at 14/18 quality across six dimensions: earnings quality at watch on three screen breaches, an unresolved governance event, and a reverse DCF that now requires only 6.2 percent growth. The label stays hold/watch because the evidence, not the price, is the constraint.
-
-![Equity research case](examples/lens-v09-equity-research-nvda.png)
-
-</details>
-
-<details>
-<summary><strong>equity-research · NVIDIA four-test valuation read</strong> — 2 pages</summary>
-
-NVIDIA at 16.7x is at the 0.5th percentile of its own 1,410-observation history, below a 32.5x lower band, and the reverse DCF needs only 6.2 percent growth. Only two of the four tests run in full: there is no real-yield history for a spread percentile and no peer set on a common accounting basis. The earnings-quality gate, with TTM EPS up 143 percent and CFO/NI at 0.74, withdraws the word cheap and caps the read at reasonable. Illustrative data.
-
-![Valuation read case](examples/lens-v013-valuation-read-nvda.png)
-
-</details>
-
-<details>
-<summary><strong>market-regime-monitor · US technology regime</strong> — 2 pages</summary>
-
-US technology-stock regime on three axes scores -5: HY OAS at 352bp, a 2.88 percent 10-year real yield, and VIX at 35.9 put the regime at fragile / de-risking, which caps high-beta AI at monitor closely even while NVIDIA's earnings still compound.
-
-![Market regime case](examples/lens-v09-market-regime-nvda.png)
-
-</details>
-
-<details>
-<summary><strong>sector-industry-research · AI server supply chain</strong> — 2 pages</summary>
-
-The AI server supply chain ranked three times: by multiple, by implied assumption, and by return on incremental capital. NVIDIA's de-rating to 17x makes the GPU reasonable but cash-capped; foundry and advanced packaging still own the scarce step.
-
-![Sector industry case](examples/lens-v09-sector-ai-server.png)
-
-</details>
-
-<details>
-<summary><strong>catalyst-event-monitor · NVIDIA earnings</strong> — 2 pages</summary>
-
-NVIDIA's Q3 delivered a real gap: revenue of $115.8B and a $130B Q4 guide, but the stock fell on margin and governance, then rallied 31 percent on the CEO's return. The next event on Feb 23 carries a ±22.2 percent implied move, so the label stays event watch.
-
-![Catalyst event case](examples/lens-v09-catalyst-nvda-earnings.png)
-
-</details>
-
-<details>
-<summary><strong>portfolio-risk-monitor · AI watchlist</strong> — 2 pages</summary>
-
-An equal-weight AI watchlist where nine tickers still resolve into one duration bet, one shared accounting practice, and one reinvestment dependence. The November de-rating helped the valuation leg but not the concentration: 33 percent in the top three and 4 of 9 implied assumptions unmeasured.
-
-![Portfolio risk case](examples/lens-v09-portfolio-ai-nvda.png)
-
-</details>
-
-<details>
-<summary><strong>trade-plan-risk-manager · NVIDIA plan</strong> — 2 pages</summary>
-
-The NVIDIA plan stays at monitor closely for the opposite reason than in May: the valuation block has cleared, but cash conversion, an unresolved governance event, and a fragile regime keep the setup conditional and position intent one notch down.
-
-![Trade plan risk case](examples/lens-v09-trade-plan-nvda.png)
-
-</details>
-
 ### Output And Coverage
 
-Every case carries the six mandatory blocks: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. In the typeset cases the last two are carried by the footer `Sources` list and the closing disclaimer line rather than by their own headings. Each `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound in each case is traceable to a named missing or lagged input. Scored outputs add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. They are output-format previews and do not constitute investment advice.
+The case carries the six mandatory blocks as the sections of its closing chapter: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. Its `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound is traceable to a named missing or lagged input. The core figure check lists the decisive figures with their publisher, locator, cross-check, and treatment. Scored layers add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. The case is an output-format preview and does not constitute investment advice.
 
-v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log; v0.16 added the feed registry, the fetching tool, the point-in-time stitch, the valuation calculator, and the T2 nominal substitute. The cases in this folder have not been rebuilt for v0.15 or v0.16 yet.
+v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log; v0.16 added the feed registry, the fetching tool, the point-in-time stitch, the valuation calculator, and the T2 nominal substitute; v0.17 replaced the seven earlier cases with the full-chain case, which is generated from a research state card.
 
-### Rebuilding The Examples
+### Rebuilding The Example
 
-The cases are generated, not hand-edited. `tools/examples/` holds the builders; `examples/` holds the exports and their rendered PDF and PNG. Rebuilding the HTML needs the Folio templates and CLI under `~/.claude/skills/folio`, plus the render toolchain listed in [tools/examples/README.md](tools/examples/README.md).
+The case is generated, not hand-edited. `tools/examples/` holds the builder; `examples/` holds the export and its rendered PDF and PNG. The builder reads `examples/data/chain-nvda-state.json` and `examples/data/chain-nvda-band.csv`, so the document's numbers have no source other than the card. Rebuilding the HTML needs the Folio templates and CLI under `~/.claude/skills/folio`, plus the render toolchain listed in [tools/examples/README.md](tools/examples/README.md).
 
 ```bash
-python3 tools/examples/build_examples_v09.py
-python3 tools/examples/build_valuation_band_case.py
+python3 tools/examples/build_chain_case.py
 bash scripts/render-examples.sh examples/lens-*.html
 ```
 
@@ -280,7 +207,7 @@ The method, data format, command-line utility, and interpretation are documented
 
 ```bash
 python3 scripts/pe_band_chart.py \
-  --input examples/data/nvda-pe-ttm-illustrative.csv \
+  --input examples/data/chain-nvda-band.csv \
   --output pe-band.svg \
   --table-output pe-band.csv \
   --summary-json summary.json
@@ -314,7 +241,7 @@ python3 scripts/lens_data.py --offline fetch <feed_id> --param <key>=<value> --a
 
 # valuation arithmetic; rates are decimals
 python3 scripts/lens_calc.py spread --beta 1.2 --erp 0.05 --g 0.02
-python3 scripts/lens_calc.py band --input examples/data/nvda-pe-ttm-illustrative.csv
+python3 scripts/lens_calc.py band --input examples/data/chain-nvda-band.csv
 ```
 
 Skills are discovered from the directory layout, so a new skill needs no script or CI edit. GitHub Actions runs the same commands on every push and pull request. Structural validation does not test behavior. [docs/verification.md](docs/verification.md) records the behavioral scenarios for label caps, source-pool handling, red-team review, falsifiable triggers, silent-failure checks, and the data layer, including what has not been run.

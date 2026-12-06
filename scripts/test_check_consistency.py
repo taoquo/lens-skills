@@ -368,14 +368,32 @@ class LabelMigrationOnlyTest(TreeCase):
             findings,
         )
 
+    def test_flags_a_retired_label_in_a_readme(self):
+        findings = self.run_file_rule(
+            cc.rule_label_migration_only,
+            {
+                "references/label-vocabulary.json": VOCABULARY_TEXT,
+                "README.md": "The pre-v0.15 example used monitor closely.\n",
+                "README.zh-CN.md": "旧示例使用 monitor closely。\n",
+            },
+        )
+        self.assertEqual(
+            findings,
+            [
+                "README.md:1: retired label 'monitor closely' is outside the migration files",
+                "README.zh-CN.md:1: retired label 'monitor closely' is outside the migration "
+                "files",
+            ],
+        )
+
     def test_clean_tree_reports_nothing(self):
         findings = self.run_file_rule(
             cc.rule_label_migration_only,
             {
                 "references/label-vocabulary.json": VOCABULARY_TEXT,
                 "notes.md": "A pre-event watch window, evidence gaps in prose, `trim-review`.\n",
-                "README.md": "The pre-v0.15 example used monitor closely.\n",
-                "README.zh-CN.md": "旧示例使用 monitor closely。\n",
+                "README.md": "The case carries the label `hold`.\n",
+                "README.zh-CN.md": "案例的标签是 `hold`。\n",
                 "scripts/lens_log.py": "LEGACY = {'monitor closely': 'hold'}\n",
                 "scripts/test_lens_log.py": "LEGACY = {'event watch': 'hold'}\n",
                 "docs/verification.md": "Round 3 corrected event watch.\n",

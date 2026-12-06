@@ -110,9 +110,8 @@ NUMBER_WORD_VALUES = {word: value for value, word in NUMBER_WORDS.items()}
 # ---------------------------------------------------------------- v0.15 rules
 
 # Files that may quote an old label, an invented label, or a past spelling: the
-# migration record, the round log, the plan that describes this release, and the
-# pre-v0.15 examples with their builders. Delete the allow-list when M3-03 replaces
-# the old examples.
+# migration record, the round log, and the plan that describes this release. The
+# pre-v0.15 examples and their builders were on this list until M3-03 replaced them.
 LABEL_RULE_ALLOWED = {
     Path("CHANGELOG.md"),
     Path("docs/verification.md"),
@@ -120,17 +119,12 @@ LABEL_RULE_ALLOWED = {
     Path("docs/implementation-plan.md"),
     Path("docs/implementation-plan-appendix-a.md"),
     Path("docs/implementation-plan-appendix-b.md"),
-    Path("tools/examples/build_examples_v09.py"),
-    Path("tools/examples/build_valuation_band_case.py"),
-    Path("tools/examples/build_folio_band.py"),
 }
-LABEL_RULE_ALLOWED_GLOBS = ("examples/lens-v09-*", "examples/lens-v013-*")
 
-# label-migration-only also exempts the two READMEs, which describe the pre-v0.15
-# examples, and the two scripts that carry the legacy-label map for schema-1 log rows
+# label-migration-only also exempts the two scripts that carry the legacy-label map
+# for schema-1 log rows. The two READMEs were exempt while they described the
+# pre-v0.15 examples.
 MIGRATION_EXEMPT = {
-    Path("README.md"),
-    Path("README.zh-CN.md"),
     Path("scripts/lens_log.py"),
     Path("scripts/test_lens_log.py"),
 }
@@ -321,10 +315,7 @@ def backticked_tokens(text: str) -> list[tuple[int, str]]:
 
 def label_rule_allowed(rel: Path) -> bool:
     """True for a file that may quote old labels, invented labels, or past spellings."""
-    if rel in LABEL_RULE_ALLOWED:
-        return True
-    posix = rel.as_posix()
-    return any(fnmatch(posix, pattern) for pattern in LABEL_RULE_ALLOWED_GLOBS)
+    return rel in LABEL_RULE_ALLOWED
 
 
 def load_vocabulary() -> tuple[dict, list[str]]:
