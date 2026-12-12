@@ -161,7 +161,7 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 ## 示例
 
-`examples/` 目录只有 1 个使用 Folio 排版的英文案例：v0.17 的 NVIDIA 全链条运行，基准日 2026-08-27。它替换了 7 个早于 v0.15 的案例。
+`examples/` 目录只有 1 个使用 Folio 排版的英文案例：v0.18 的 NVIDIA 全链条运行，基准日 2026-08-27。它替换了 7 个早于 v0.15 的案例。
 
 连续长图默认折叠。PDF 适合按 A4 分页阅读，HTML 是排版源文件。
 
@@ -171,21 +171,21 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 | Skill | 案例 | 页数 | 文件 |
 |---|---|---:|---|
-| `equity-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `market-regime-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `sector-industry-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `catalyst-event-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `portfolio-risk-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `trade-plan-risk-manager` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
+| `equity-research` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `market-regime-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `sector-industry-research` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `catalyst-event-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `portfolio-risk-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `trade-plan-risk-manager` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
 
 ### 案例预览
 
 <details>
-<summary><strong>全链条 · NVIDIA 全链条研究案例</strong> — 26 页</summary>
+<summary><strong>全链条 · NVIDIA 全链条研究案例</strong> — 28 页</summary>
 
 以 2026-08-27 为基准日重建的一次 full 模式运行：市场环境、行业、公司与估值、催化剂、组合、交易计划，最后给出研究标签 `hold` / 置信度 `low` / 证据 `gap` / 条件 `standing`，约束来自盈利质量红旗。估值带跑在示意价格路径上，不支撑任何结论。每个数字都可追溯到 `examples/data/chain-nvda-state.json` 中的研究状态卡。
 
-![全链条案例](examples/lens-v017-chain-nvda.png)
+![全链条案例](examples/lens-v018-chain-nvda.png)
 
 </details>
 
@@ -193,7 +193,7 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 案例把六个强制输出块作为收尾一章的六个小节：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。`Data Freshness` 表记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此确信度上限能追溯到具体某一项缺失或滞后的输入。核心数字核对表列出决定性数字的发布方、定位链接、交叉核对和处理方式。带评分的层额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。案例只用于展示输出预览，不构成投资建议。
 
-v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器、T2 名义替代和基准率表要求；v0.17 用全链条案例替换了此前的 7 个案例，新案例由研究状态卡生成，并把案例的数字与发布标签纳入 CI，还在案例的状态卡上演示了校准闭环。
+v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器、T2 名义替代和基准率表要求；v0.17 用全链条案例替换了此前的 7 个案例，新案例由研究状态卡生成，并把案例的数字与发布标签纳入 CI，还在案例的状态卡上演示了校准闭环；v0.18 关闭了 v0.17 全量复跑留下的修正项，并重命名了案例。
 
 ### 重新生成案例
 
@@ -237,7 +237,7 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
 
 # CI 对案例做的检查：输出对照它的状态卡，状态卡作为研究日志记录
-python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v017-chain-nvda.html
+python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html
 python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # 列出数据源 registry、检查已启用的数据源、抓取一个数据源、重放快照

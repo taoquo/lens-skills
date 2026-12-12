@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the chain example: `examples/lens-v017-chain-nvda.html` from the research state card.
+"""Build the chain example: `examples/lens-v018-chain-nvda.html` from the research state card.
 
 Usage: python3 tools/examples/build_chain_case.py
 
@@ -27,7 +27,7 @@ import folio_helpers as folio  # noqa: E402
 
 CARD = ROOT / "examples" / "data" / "chain-nvda-state.json"
 BAND = ROOT / "examples" / "data" / "chain-nvda-band.csv"
-CASE = ROOT / "examples" / "lens-v017-chain-nvda.html"
+CASE = ROOT / "examples" / "lens-v018-chain-nvda.html"
 ARTIFACTS = ROOT / "examples" / "assets" / "folio"
 FIXTURE = ROOT / "reports" / "chain-nvda-band-folio.json"
 TEMPLATE = "long-doc-en.html"

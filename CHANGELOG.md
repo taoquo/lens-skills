@@ -3,6 +3,55 @@
 Release history for MarketLens Skills. Versions match `metadata.version` in each
 `SKILL.md` and the top-level `VERSION` file.
 
+## v0.18 The Corrections After The Matrix: Share Splits, The Filing-Document Feed, And The Rule Ids The Runs Asked For
+
+v0.17 put the example's numbers in CI. This release closes what its matrix re-run left open:
+a point-in-time series that survives a share split, a feed that reads a filing's own document,
+the rule ids and fields the runs could not write, and the wording the matrix runs disagreed
+on. No new skill, no runtime, no third-party dependency, and no new mandatory output block.
+
+- `scripts/lens_data.py pit` and `scripts/pe_band_chart.py`: the point-in-time stitch now
+  reads the whole snapshot's cover-page share count and pairs each jump in it with a
+  single-day price move of about the inverse factor. It restates the share count and EPS for
+  the splits it confirms, writes `after-split=<ratio>@<date>` in the `basis` column of the
+  rows on the new basis, and marks the rows a jump nothing confirms puts in doubt, which the
+  caller resolves with `--splits DATE:RATIO`, `--price-basis adjusted`, or `--splits none`.
+  The chart reads that column: when a split falls between the two ends of its decomposition
+  it reports no dominant side and carries a `restated` decomposition on one basis.
+  `scripts/lens_calc.py decompose` reports a residual it cannot explain as `implied_ratio`
+  and calls the move `inconsistent`.
+- `scripts/lens_data.py`: the `sec-filing-document` feed fetches one document of one filing
+  by its archive path, as bytes. A health check verifies it only when the answer is a
+  document; a JSON answer leaves the row unchanged. `scripts/feeds.json` and
+  `references/market-data-feeds.md` hold 24 feeds, eight of them `verified`.
+- `scripts/validate_output.py`, `references/state-card.schema.json`,
+  `references/scoring-standard.md`, `references/review-and-calibration.md`: a bound from a
+  domain-read effect, a degradation table, or a skill's own gate takes the id `GATE:<name>`
+  and must appear in the output; a label no rule bound writes `NONE`. The red-team trigger
+  fires for a `hold` that names a binding constraint. Every pool entry carries
+  `published_at` (null when the source states none) and every `Unavailable` freshness row a
+  `reason`; the document's bounds table and each layer's bounds must carry what the card
+  attributes to them. L2 accepts the event date or the first trading day after it as the
+  review date, `valuation.currency` is required only once a test has run, `GAP:<name>` may
+  carry digits, and a range of ids in running text is not read as a citation. The check
+  count stays 43.
+- Wording the matrix runs disagreed on: index-provider data is Tier 2 and a vendor's
+  computed multiple is Tier 3; the band needs 750 daily observations, with 250 valid
+  observations in the window before a band is drawn at a date; the aggregate read with two
+  `Full` tests is `Two tests only`; `as_of` is the calendar date a period ends on; a source
+  with a description but no stable locator may enter the pool. `Margin Of Safety` in
+  `equity-research/references/valuation-read.md` no longer repeats
+  `references/implied-expectations.md`.
+- `examples/lens-v018-chain-nvda.html`, `.pdf`, and `.png`: the full-chain case, rebuilt
+  under this release label and renamed from `lens-v017-chain-nvda`. Its company layer was
+  rebuilt from the notes of the two filings, read through the new feed; the card carries 371
+  core figures, a 22-source pool, and four falsifiable triggers. In
+  `examples/data/chain-nvda-band.csv` only the `basis` column changed: 516 rows dated on or
+  after 2024-08-28 carry `after-split=10@2024-08-28`.
+- `docs/verification.md`: round 2026-12-12 records these corrections and re-runs the seven
+  scenarios they touch; round 2026-12-13 releases them.
+- `scripts/test.sh`: eight suites, 685 tests.
+
 ## v0.17 The Worked Case: The Full-Chain Example, Its Numbers In CI, And The Calibration Loop
 
 v0.16 made the inputs auditable. This release makes the method demonstrable: one full-mode
@@ -19,8 +68,8 @@ block.
   HTML is an export and is never hand-edited. The seven pre-v0.15 cases, their builders, and
   their data were removed.
 - `examples/data/chain-nvda-state.json` (new): the run's research state card — 287 core
-  figures, a 22-source pool, the label `hold` / `low` conviction / `gap` evidence /
-  `standing` contingency bound by the earnings-quality red flag, four falsifiable triggers,
+  figures, a 16-source pool, the label `hold` / `low` conviction / `gap` evidence /
+  `standing` contingency bound by the earnings-quality red flag, three falsifiable triggers,
   and a review date of 2026-11-25. `examples/data/chain-nvda-band.csv` (new): 1,255
   point-in-time PE observations with their rolling P20 / P50 / P80 bands. The retrieval
   envelopes of the snapshots the card was built from are under `examples/data/snapshots/`.
@@ -53,8 +102,7 @@ block.
 - `scripts/feeds.json` and `references/market-data-feeds.md`: the first live health check.
   Nine feeds were checked, seven answered and are `verified` with the date 2026-12-06, one
   was refused, and one failed. `sec-fulltext` stays `unstable` and `fred-series` stays a
-  `candidate`. `sec-filing-document` (new) reads one document of one filing by its archive
-  path; it answered on 2026-12-12 and is `verified`. The registry holds 24 feeds.
+  `candidate`; no filing document was read.
 - `scripts/validate_output.py`: in `quick` mode the owning skill is inferred from the layers
   the card did not skip when one skill owns them all, so C2, C3, and C6 run for the
   two-argument command; when more than one skill owns them, C2 asks for `--skill`. The JSON
@@ -65,39 +113,8 @@ block.
 - `docs/verification.md`: round 2026-12-06k re-runs all thirty behavioural scenarios against
   this tree. Every observable held; the output validator rejects the cards of V-01 and V-12
   on the runs' own artifacts, and V-17's expectation is restated to the case the amended
-  fixture produces. Round 2026-12-12 records the corrections the next bullets list and
-  re-runs the seven scenarios they touch.
-- `scripts/lens_data.py pit` and `scripts/pe_band_chart.py`: the point-in-time stitch now
-  reads the whole snapshot's cover-page share count and pairs each jump in it with a
-  single-day price move of about the inverse factor. It restates the share count and EPS for
-  the splits it confirms, writes `after-split=<ratio>@<date>` in the `basis` column of the
-  rows on the new basis, and marks the rows a jump nothing confirms puts in doubt, which the
-  caller resolves with `--splits DATE:RATIO`, `--price-basis adjusted`, or `--splits none`.
-  The chart reads that column: when a split falls between the two ends of its decomposition
-  it reports no dominant side and carries a `restated` decomposition on one basis.
-  `scripts/lens_calc.py decompose` reports a residual it cannot explain as `implied_ratio`
-  and calls the move `inconsistent`.
-- `scripts/lens_data.py`: the `sec-filing-document` feed fetches one document of one filing
-  by its archive path, as bytes. A health check verifies it only when the answer is a
-  document; a JSON answer leaves the row unchanged.
-- `scripts/validate_output.py`, `references/state-card.schema.json`,
-  `references/scoring-standard.md`, `references/review-and-calibration.md`: a bound from a
-  domain-read effect, a degradation table, or a skill's own gate takes the id `GATE:<name>`
-  and must appear in the output; a label no rule bound writes `NONE`. The red-team trigger
-  fires for a `hold` that names a binding constraint. Every pool entry carries
-  `published_at` (null when the source states none) and every `Unavailable` freshness row a
-  `reason`; the document's bounds table and each layer's bounds must carry what the card
-  attributes to them. L2 accepts the event date or the first trading day after it as the
-  review date, `valuation.currency` is required only once a test has run, `GAP:<name>` may
-  carry digits, and a range of ids in running text is not read as a citation.
-- Wording the matrix runs disagreed on: index-provider data is Tier 2 and a vendor's
-  computed multiple is Tier 3; the band needs 750 daily observations, with 250 valid
-  observations in the window before a band is drawn at a date; the aggregate read with two
-  `Full` tests is `Two tests only`; `as_of` is the calendar date a period ends on; a source
-  with a description but no stable locator may enter the pool. `Margin Of Safety` in
-  `equity-research/references/valuation-read.md` no longer repeats
-  `references/implied-expectations.md`.
-- `scripts/test.sh`: eight suites, 685 tests.
+  fixture produces.
+- `scripts/test.sh`: eight suites, 597 tests.
 
 ## v0.16 The Data Layer And The Method Layer: The Feed Registry, The Fetch Tool, And The Calculator
 

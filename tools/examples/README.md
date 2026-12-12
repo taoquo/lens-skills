@@ -42,7 +42,7 @@ only; the Folio CLI runs under `python3.12` (override with `FOLIO_PYTHON`).
   the export cannot disagree.
 - The builder writes into `reports/` for intermediates; `reports/` stays gitignored.
 - After regenerating, run
-  `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v017-chain-nvda.html`
+  `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html`
   and `bash scripts/validate-skills.sh`. The first checks the output against its state card;
   the second checks that the example has a README coverage row and that the `.html`, `.pdf`,
   and `.png` all exist.

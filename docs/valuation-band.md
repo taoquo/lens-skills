@@ -10,7 +10,7 @@ The method is defined in
 [`equity-research/references/valuation-band.md`](../equity-research/references/valuation-band.md).
 This guide covers the data contract, the dependency-free chart utility in this repository, and
 how to read the result. The NVIDIA worked case is
-[`examples/lens-v017-chain-nvda.html`](../examples/lens-v017-chain-nvda.html), and its series is
+[`examples/lens-v018-chain-nvda.html`](../examples/lens-v018-chain-nvda.html), and its series is
 `examples/data/chain-nvda-band.csv`.
 
 ## 1. When to use it
@@ -470,7 +470,7 @@ middle, and upper band values, the effective sample, the pinned interval, and th
 
 ## 10. Worked NVIDIA example
 
-The tracked case is `examples/lens-v017-chain-nvda.html` and its series is
+The tracked case is `examples/lens-v018-chain-nvda.html` and its series is
 `examples/data/chain-nvda-band.csv`. The earnings side of the series is filed data:
 trailing-twelve-month net income and the cover-page share count come from the EDGAR company facts
 that were public on each date, through `scripts/lens_data.py pit`. The price side is not: it is a

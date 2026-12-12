@@ -158,7 +158,7 @@ Release-by-release changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
 ## Examples
 
-The `examples/` folder contains one English Folio-typeset case: the v0.17 full-chain run on NVIDIA, reconstructed as of 2026-08-27. It replaces the seven pre-v0.15 cases.
+The `examples/` folder contains one English Folio-typeset case: the v0.18 full-chain run on NVIDIA, reconstructed as of 2026-08-27. It replaces the seven pre-v0.15 cases.
 
 The preview is collapsed because the continuous PNG is tall. Open the PDF for A4 pagination or the HTML for the source.
 
@@ -168,21 +168,21 @@ Coverage is at least one case per skill: six skills, one case, six rows.
 
 | Skill | Case | Pages | Files |
 |---|---|---:|---|
-| `equity-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `market-regime-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `sector-industry-research` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `catalyst-event-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `portfolio-risk-monitor` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
-| `trade-plan-risk-manager` | `lens-v017-chain-nvda` | 26 | [HTML](examples/lens-v017-chain-nvda.html) · [PDF](examples/lens-v017-chain-nvda.pdf) · [PNG](examples/lens-v017-chain-nvda.png) |
+| `equity-research` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `market-regime-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `sector-industry-research` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `catalyst-event-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `portfolio-risk-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `trade-plan-risk-manager` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
 
 ### Case Preview
 
 <details>
-<summary><strong>full chain · NVIDIA full-chain research case</strong> — 26 pages</summary>
+<summary><strong>full chain · NVIDIA full-chain research case</strong> — 28 pages</summary>
 
 One full-mode run on NVIDIA reconstructed as of 2026-08-27: regime, sector, company and valuation, catalyst, portfolio, trade plan, and the research label `hold` / `low` conviction / `gap` evidence / `standing` contingency, bound by the earnings-quality red flag. The valuation band runs on an illustrative price path and supports no conclusion. Every figure traces to the research state card in `examples/data/chain-nvda-state.json`.
 
-![Full-chain case](examples/lens-v017-chain-nvda.png)
+![Full-chain case](examples/lens-v018-chain-nvda.png)
 
 </details>
 
@@ -190,7 +190,7 @@ One full-mode run on NVIDIA reconstructed as of 2026-08-27: regime, sector, comp
 
 The case carries the six mandatory blocks as the sections of its closing chapter: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. Its `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound is traceable to a named missing or lagged input. The core figure check lists the decisive figures with their publisher, locator, cross-check, and treatment. Scored layers add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. The case is an output-format preview and does not constitute investment advice.
 
-v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log; v0.16 added the feed registry, the fetching tool, the point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the base-rate table requirement; v0.17 replaced the seven earlier cases with the full-chain case, which is generated from a research state card, put the example's numbers and release label in CI, and demonstrated the calibration loop on the case's card.
+v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log; v0.16 added the feed registry, the fetching tool, the point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the base-rate table requirement; v0.17 replaced the seven earlier cases with the full-chain case, which is generated from a research state card, put the example's numbers and release label in CI, and demonstrated the calibration loop on the case's card; v0.18 closed the corrections the v0.17 matrix re-run left open and renamed the case.
 
 ### Rebuilding The Example
 
@@ -235,7 +235,7 @@ python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
 
 # the example as CI checks it: the output against its state card, and the card as a
 # research-log record
-python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v017-chain-nvda.html
+python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html
 python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # list the feed registry, check the enabled feeds, fetch one feed, replay a snapshot

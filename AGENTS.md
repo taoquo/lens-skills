@@ -37,7 +37,7 @@ python3 scripts/validate_output.py <card.json> <output.md>
 
 # The example as CI checks it: the output against its state card, and the card as a
 # research-log record
-python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v017-chain-nvda.html
+python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html
 python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # Research log: write a state card, derive its calibration row, list reviews due, report
@@ -75,7 +75,7 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 python3 tools/examples/build_chain_case.py
 
 # Re-render one example (writes .pdf and .png beside the .html)
-bash scripts/render-examples.sh examples/lens-v017-chain-nvda.html
+bash scripts/render-examples.sh examples/lens-v018-chain-nvda.html
 
 # Render a point-in-time PE band from a CSV (standard library only)
 python3 scripts/pe_band_chart.py \
@@ -279,7 +279,7 @@ A rule is added when a real drift was found, not to pad the list. The checker re
 
 - **Version is repo-wide and single-sourced.** Bump `VERSION`, every `SKILL.md`
   `metadata.version`, and the top `CHANGELOG.md` heading together. The current release is
-  0.17; the example is the full-chain case `examples/lens-v017-chain-nvda`, with NVIDIA as
+  0.18; the example is the full-chain case `examples/lens-v018-chain-nvda`, with NVIDIA as
   the core case.
   v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable
   triggers, silent-failure checks, and a behavioral verification record; v0.13 added the
@@ -291,7 +291,8 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the
   base-rate table requirement; v0.17 replaced the seven earlier cases with the full-chain
   case, put the example's numbers and release label in CI, demonstrated the calibration loop
-  on the case's card, and split the valuation framework into the four-test read and the band.
+  on the case's card, and split the valuation framework into the four-test read and the band;
+  v0.18 closed the corrections the v0.17 matrix re-run left open and renamed the example.
   The full-chain case carries the four-test table, the core
   figure check, and the six mandatory blocks as sections of its closing chapter; its release
   label is read from `VERSION`, so it is rebuilt after the bump.

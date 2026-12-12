@@ -8,7 +8,7 @@
 方法定义在
 [`equity-research/references/valuation-band.md`](../equity-research/references/valuation-band.md)。
 本教程覆盖数据口径、仓库内的零依赖绘图脚本，以及如何读图。NVIDIA 完整案例见
-[`examples/lens-v017-chain-nvda.html`](../examples/lens-v017-chain-nvda.html)，对应序列是
+[`examples/lens-v018-chain-nvda.html`](../examples/lens-v018-chain-nvda.html)，对应序列是
 `examples/data/chain-nvda-band.csv`。
 
 ## 1. 什么时候用
@@ -397,7 +397,7 @@ signal`——图下的表格承担读数和窗口诊断：当前 PE、百分位�
 
 ## 10. NVIDIA 示例
 
-仓库跟踪的案例是 `examples/lens-v017-chain-nvda.html`，对应序列是
+仓库跟踪的案例是 `examples/lens-v018-chain-nvda.html`，对应序列是
 `examples/data/chain-nvda-band.csv`。序列的盈利一侧是已披露数据：TTM 净利润和封面股本来自每个日期
 当时已公开的 EDGAR company facts，经 `scripts/lens_data.py pit` 生成。价格一侧不是：它是带种子的
 几何随机游走（种子 19，拆股后口径起点 22.00，漂移 0.68，波动率 0.35，按 Cboe 交易日历共 1,255

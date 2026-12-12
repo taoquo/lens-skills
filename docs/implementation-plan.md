@@ -1,10 +1,11 @@
 # lens 实施规划：P0–P7 一次性实施方案（v0.15 → v0.17）
 
-> **状态：已实施（v0.15 → v0.17），后续批次见 round 2026-12-12。** 本文件是规划，不是实施记录；
-> 实施结果记录在 `docs/verification.md` 的各 round 与 `CHANGELOG.md`。规划内的改动都在
-> `feat/v015-labels-contract` 的本地提交里（至 `8ef3e6a`），没有推送，`main` 未动。
-> round 2026-12-12 处理了 round 2026-12-06k 留下的规则矛盾和附录 B 的机检项（B-08、B-12、
-> B-36、B-37）；它没有关闭的项记在该 round 的 `Review findings` 与 `Not verified` 里。
+> **状态：已实施（v0.15 → v0.17），后续批次见 round 2026-12-12 与 round 2026-12-13。** 本文件是
+> 规划，不是实施记录；实施结果记录在 `docs/verification.md` 的各 round 与 `CHANGELOG.md`。规划内的
+> 改动在 `feat/v015-labels-contract` 上：v0.17 是 `8ef3e6a`，v0.18 是 round 2026-12-12 的修正批次，
+> 已推送，`main` 未动。round 2026-12-12 处理了 round 2026-12-06k 留下的规则矛盾和附录 B 的机检项
+> （B-08、B-12、B-36、B-37）；它没有关闭的项记在该 round 的 `Review findings` 与 `Not verified` 里。
+> v0.18 把示例文件改名为 `lens-v018-chain-nvda`；本文件正文里的 `lens-v017-chain-nvda` 是规划时的写法。
 >
 > **怎么读。** 第 1 节是你的四个决定各自带来的后果；第 2 节是终态；第 3–11 节是规范本身
 > （标签、状态卡、输出契约、研究日志、数据层、方法、链路、示例、上下文、校验器）；

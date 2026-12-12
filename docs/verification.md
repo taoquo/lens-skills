@@ -31,7 +31,7 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 Render one example after changing it:
 
 ```bash
-bash scripts/render-examples.sh examples/lens-v017-chain-nvda.html
+bash scripts/render-examples.sh examples/lens-v018-chain-nvda.html
 ```
 
 Behavioral scenarios: run in a fresh session, paste the prompt or fixture, and inspect the
@@ -182,6 +182,57 @@ scenario has been run against the gate, and the scenarios that would exercise it
 `Not run`.
 
 ## Rounds
+
+### Round 2026-12-13 — v0.18: the corrections after v0.17 as a release, the example renamed, and the branch published
+
+**Goal.** Release the corrections of round 2026-12-12 as v0.18 and publish the branch.
+`VERSION`, every `SKILL.md` `metadata.version`, and the top `CHANGELOG.md` heading move
+together, the example is rebuilt under the new label, and the first push of
+`feat/v015-labels-contract` carries the result.
+
+**Method.**
+
+- `VERSION` and the six `SKILL.md` versions moved to 0.18. The entries the previous round
+  wrote under the v0.17 heading moved to a v0.18 section at the top of `CHANGELOG.md`, and
+  the v0.17 section is the text of its own commit again.
+- `examples/lens-v017-chain-nvda.html`, `.pdf`, and `.png` were renamed to
+  `lens-v018-chain-nvda.*`. The HTML was rebuilt by `tools/examples/build_chain_case.py`,
+  whose cover label is read from `VERSION`, and re-rendered. The card, the band series, and
+  the document's body are unchanged; the PDF is 28 pages.
+- Every current-state reference to the old name moved with it: `AGENTS.md`, both READMEs,
+  `docs/valuation-band.md` and its Chinese mirror, `tools/examples/README.md`,
+  `.github/workflows/validate.yml`, and the `How To Run` block of this file. The body of
+  `docs/implementation-plan.md` keeps the planned name; its status line says so.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Structural validation | `bash scripts/validate-skills.sh`; `bash scripts/build-skills.sh`; `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass |
+| Wording | `bash scripts/check-consistency.sh` | `0 drift across 20 rules` |
+| Script tests | `bash scripts/test.sh` | 685 tests, all pass |
+| Example against its card | `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html` | `0 failed of 43 checks` |
+| Card as a log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | exit 0 |
+| Clean clone of the release commit | `git clone` into a temporary directory, then the same commands | Pass |
+
+**Failures and what fixed them.**
+
+- Structural validation run before the rebuild: 6 problems, `package copy of
+  <skill>/SKILL.md is out of date` for each of the six skills. The version bump changed every
+  `SKILL.md`, and `dist/` still held the v0.17 packages. `bash scripts/build-skills.sh`
+  rebuilt the six packages, after which the validation passed on its own and with
+  `REQUIRE_DIST=1`.
+
+**Review findings, not test failures.**
+
+- The two READMEs still said 26 pages for the example, the count of the v0.17 PDF. The PDF
+  has had 28 pages since the previous round rebuilt it; both READMEs now say 28.
+
+**Not verified.** No behavioural scenario was re-run for the rename: the scenarios were run
+against the same card and the same document body in round 2026-12-12, and the release label
+on the cover is the only printed change. CI on the remote is not part of this round, because
+the push follows the commit. The saved pairs of round 2026-12-06k were not re-run. No person
+ran any of it.
 
 ### Round 2026-12-12 — the corrections after v0.17: share splits, the filing-document feed, the validator's rule ids, and the scenarios they touch
 
