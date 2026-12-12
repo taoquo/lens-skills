@@ -972,11 +972,23 @@ def rule_bilingual_parity() -> list[str]:
 # `examples/data/<case>-state.json` and, when the case has a band, from
 # `examples/data/<case>-band.csv`.
 EXAMPLE_STEM_RE = re.compile(r"^lens-v\d+-(?P<case>.+)$")
+# a language edition of a case carries the language after the case name and reads the same
+# state card and band series: `lens-v018-chain-nvda.zh-CN.html` is `chain-nvda` in Chinese
+EXAMPLE_LANGUAGE_RE = re.compile(r"\.(?:zh-CN|zh-TW|en-US|en-GB)$")
 
 # A printed number is not glued to a letter, a dot, or an underscore on the left, and on
 # the right only an ordinal or a unit suffix may follow. `FY2026`, `T1`, `S3`, `424B5`,
 # `12b-25`, `CIK0001045810`, and `regime.real_10y` are identifiers the card carries too.
-NUMBER_TOKEN_RE = re.compile(r"(?<![\w.])[−+-]?\d[\d,]*(?:\.\d+)?(?:st|nd|rd|th|pp|bps|x)?(?![\w])")
+# A Han character does not count as a letter: a Chinese edition writes a number next to
+# the word it counts (`18 个单季度`, `第89百分位`), so the classes below are word characters
+# that are not Han ideographs, `[^\W一-鿿]`, with a dot on the left.
+NUMBER_TOKEN_RE = re.compile(
+    r"(?<![^\W一-鿿.])[−+-]?\d[\d,]*(?:\.\d+)?(?:st|nd|rd|th|pp|bps|x)?(?![^\W一-鿿])"
+)
+# the header of a value column, and the series labels a Chinese edition prints for the same
+# band columns as the English ones
+VALUE_HEADERS = ("Value", "值")
+BAND_COLUMN_ALIASES = {"市盈率ttm": "pe", "下轨p20": "lower", "上轨p80": "upper"}
 NUMBER_SUFFIX_RE = re.compile(r"(?:st|nd|rd|th|pp|bps|x)$")
 # the whitelisted forms: an ISO date, a version label, a section number, a page reference
 ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -1047,8 +1059,12 @@ def band_series(path: Path) -> tuple[dict[str, dict[str, str]], list[str]]:
 
 
 def band_column(label: str, names: list[str]) -> str | None:
-    """The band column a chart series label reads: `PE(TTM)` -> `pe`, `Lower band P20` -> `lower`."""
-    key = re.sub(r"[^a-z0-9]", "", label.lower())
+    """The band column a chart series label reads: `PE(TTM)` -> `pe`, `Lower band P20` -> `lower`,
+    `市盈率(TTM)` -> `pe`, `下轨 P20` -> `lower`."""
+    key = re.sub(r"[\W_]+", "", label.lower())
+    alias = BAND_COLUMN_ALIASES.get(key)
+    if alias is not None and alias in names:
+        return alias
     exact = [name for name in names if name.replace("_", "") == key]
     if exact:
         return exact[0]
@@ -1106,13 +1122,14 @@ def rule_example_numbers_traceable() -> list[str]:
     A chart's accessible data table is checked against the band series at the same date and
     series. A row keyed by a card figure must print that figure's own value, not merely a
     number the card happens to carry somewhere else, so that changing the card without
-    rebuilding the example is caught.
+    rebuilding the example is caught. A language edition of a case is checked against the
+    same card and band series as the case it translates.
     """
     findings = []
     for path in sorted((ROOT / "examples").glob("*.html")):
         rel = path.relative_to(ROOT)
         stem = EXAMPLE_STEM_RE.match(path.stem)
-        case = stem.group("case") if stem else path.stem
+        case = EXAMPLE_LANGUAGE_RE.sub("", stem.group("case") if stem else path.stem)
         card_rel = Path("examples") / "data" / f"{case}-state.json"
         card_path = ROOT / card_rel
         if not card_path.is_file():
@@ -1147,7 +1164,9 @@ def rule_example_numbers_traceable() -> list[str]:
                 continue
             header = [text for _, text in rows[0]]
             label = " | ".join(header)[:60]
-            value_column = header.index("Value") if "Value" in header else None
+            value_column = next(
+                (header.index(name) for name in VALUE_HEADERS if name in header), None
+            )
             unnamed: set[int] = set()
             for row in rows[1:]:
                 if not row:

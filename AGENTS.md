@@ -38,6 +38,7 @@ python3 scripts/validate_output.py <card.json> <output.md>
 # The example as CI checks it: the output against its state card, and the card as a
 # research-log record
 python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html
+python3 scripts/validate_output.py --lang zh-CN examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.zh-CN.html
 python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # Research log: write a state card, derive its calibration row, list reviews due, report
@@ -262,8 +263,9 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
     be in that example's state card, or, in a chart's accessible data table, in the band
     series at the same date and series; a row keyed by a card figure must print that
     figure's own value. `examples/lens-vNNN-<case>.html` is checked against
-    `examples/data/<case>-state.json` and `examples/data/<case>-band.csv`. ISO dates,
-    version labels, section numbers, and page references are whitelisted.
+    `examples/data/<case>-state.json` and `examples/data/<case>-band.csv`, and so is a
+    language edition, `examples/lens-vNNN-<case>.<lang>.html`. ISO dates, version labels,
+    section numbers, and page references are whitelisted.
 20. **Example release label** — the release label an example prints in its cover's meta
     block equals `VERSION`, so a version bump without a rebuild is drift.
 
@@ -378,9 +380,13 @@ A rule is added when a real drift was found, not to pad the list. The checker re
 - **Examples are generated deliverables.** The source of record is `tools/examples/`
   (`build_chain_case.py`, with the shared helpers in `folio_helpers.py`); the HTML, PDF, and
   PNG in `examples/` are exports. Do not hand-edit `examples/*.html` — change the builder,
-  regenerate, then re-render with `scripts/render-examples.sh`. Output is inline-CSS English
-  HTML in the Folio visual language (parchment ground, cinnabar accent, Charter), and the
-  case must still exercise the current release's gates and carry the six mandatory blocks.
+  regenerate, then re-render with `scripts/render-examples.sh`. Output is inline-CSS HTML
+  in the Folio visual language (parchment ground, cinnabar accent, Charter for the English
+  edition and LXGW WenKai for the Chinese one), and the case must still exercise the
+  current release's gates and carry the six mandatory blocks. One run of the builder writes
+  both editions: the English one and the Chinese one, which translates the wording through
+  the memory in `tools/examples/chain_case_zh.py` and keeps the closed vocabularies in
+  English. The output validator reads the Chinese edition with `--lang zh-CN`.
   The builder takes every figure from `examples/data/chain-nvda-state.json` and
   `examples/data/chain-nvda-band.csv`: a financial number typed into the builder is drift.
   The checker enforces that, and enforces that the cover's release label equals `VERSION`.

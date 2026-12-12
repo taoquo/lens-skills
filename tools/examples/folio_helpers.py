@@ -11,6 +11,7 @@ under `python3.12` (override with `FOLIO_PYTHON`).
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 import subprocess
@@ -45,6 +46,11 @@ NUMERIC_CELL_RE = re.compile(
 )
 # A table with at most this many rows is kept on one page; a longer one may break between rows.
 KEEP_ROWS = 12
+# the manifest a figure embeds, and the figure that carries one slot
+MANIFEST_RE = re.compile(
+    r'(<script\s+type="application/json"\s+class="folio-diagram-manifest">)(.*?)(</script>)', re.S
+)
+FIGURE_RE = r'<figure\b(?=[^>]*data-folio-diagram-slot="{slot}")[^>]*>(.*?)</figure>'
 
 
 def version_label() -> str:
@@ -53,19 +59,28 @@ def version_label() -> str:
 
 
 def load(name: str) -> str:
-    """A Folio template with its local `@font-face` lines removed."""
+    """A Folio template with its `@font-face` rules removed.
+
+    The rules name fonts that ship beside the templates or live on a CDN, so an example keeps
+    none of them and renders with the system fonts the template's own stack falls back to:
+    Charter for English, a system CJK serif for Chinese.
+    """
     text = (FOLIO / name).read_text(encoding="utf-8")
-    return re.sub(r"^\s*@font-face .*\n", "", text, flags=re.M)
+    return re.sub(r"[ \t]*@font-face\s*\{[^}]*\}[ \t]*\n?", "", text)
 
 
 def fill_head(text: str, title: str, description: str, keywords: str, author: str = "lens") -> str:
-    """Fill the template's head placeholders."""
+    """Fill the template's head placeholders: the English set or the Chinese one."""
     return (
         text.replace("{{DOC_TITLE}}", html.escape(title))
+        .replace("{{文档标题}}", html.escape(title))
         .replace("{{COMPANY_NAME}}", "NVIDIA")
         .replace("{{AUTHOR}}", html.escape(author))
+        .replace("{{作者}}", html.escape(author))
         .replace("{{DESCRIPTION}}", html.escape(description))
+        .replace("{{摘要}}", html.escape(description))
         .replace("{{KEYWORDS}}", html.escape(keywords))
+        .replace("{{关键词}}", html.escape(keywords))
     )
 
 
@@ -200,3 +215,41 @@ def embed_drawing(fixture: Path, host: Path, slot: str, caption: str, artifact_d
     )
     os.replace(filled, host)
     folio("verify-drawing-host", str(host), "--format", "json")
+
+
+def localize_data_table(host: Path, slot: str, translate) -> None:
+    """Write the accessible data table of the chart in `slot` in the host's language.
+
+    The compiler writes the table's summary sentence and its first column header in English
+    and repeats both in the figure's manifest, which the host check reads back. The manifest
+    is therefore where they change: it is rewritten, the visible table is rewritten from it,
+    and the caller verifies the host again.
+    """
+    text = host.read_text(encoding="utf-8")
+    figure = re.search(FIGURE_RE.format(slot=re.escape(slot)), text, re.S)
+    if not figure:
+        raise ValueError(f"{host.name} has no figure slot {slot}")
+    block = figure.group(1)
+    found = MANIFEST_RE.search(block)
+    if not found:
+        raise ValueError(f"the figure in slot {slot} has no manifest")
+    manifest = json.loads(html.unescape(found.group(2)))
+    data = manifest.get("data")
+    if not data:
+        return
+    summary, first = data["summary"], data["headers"][0]
+    data["summary"] = translate(summary)
+    data["headers"][0] = translate(first)
+    encoded = html.escape(json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    block = block[: found.start(2)] + encoded + block[found.end(2) :]
+    block = block.replace(
+        f'<p class="folio-data-summary">{html.escape(summary)}</p>',
+        f'<p class="folio-data-summary">{html.escape(data["summary"])}</p>',
+        1,
+    )
+    block = block.replace(
+        f'<th scope="col">{html.escape(first)}</th>',
+        f'<th scope="col">{html.escape(data["headers"][0])}</th>',
+        1,
+    )
+    host.write_text(text[: figure.start(1)] + block + text[figure.end(1) :], encoding="utf-8")

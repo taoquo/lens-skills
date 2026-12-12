@@ -183,6 +183,98 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-13b — the band production process in the case, the case's Chinese edition, and the two validators that read it
+
+**Goal.** Rebuild the full-chain case on the band production process, add a Simplified
+Chinese edition of the case, and make the output validator, the consistency checker, CI, and
+the documents read both editions. No version bump: the work is unreleased.
+
+**Method.**
+
+- The band method in `equity-research/references/valuation-band.md` was reorganised as a
+  seven-stage production process with a collection-density table, after a video walkthrough
+  of an index and industry PE trend chart. `docs/valuation-band.md` and its Chinese mirror
+  follow it.
+- 18 `band.*` figures for the process and the density were computed from
+  `examples/data/chain-nvda-band.csv` with `scripts/lens_calc.py` (`rolling_band`,
+  `method="mean"`, `k=1.0`) and added to the state card, which now carries 389 core figures.
+- `tools/examples/build_chain_case.py` gained the band-process and density sections, three
+  realised-coverage diagnostics, and a language layer. One run writes the English edition
+  and the Chinese one. The Chinese wording is `tools/examples/chain_case_zh.py`, 707
+  entries keyed on the English string with its numbers lifted out; a missing key, a dropped
+  or extra number, or a changed code token stops the build. The Chinese edition uses the
+  Folio Chinese template without its remote `@font-face` rules, its own chart slot and
+  artifact, and a localized data-table summary and first header written back into the chart
+  manifest before `verify-drawing-host` runs again.
+- `scripts/check_consistency.py` drops a language suffix from an example's stem, reads a
+  number written next to a Han character as a number, accepts `值` as a value header, and
+  maps the Chinese chart labels to their band columns. `scripts/validate_output.py` takes
+  `--lang zh-CN`.
+- Both READMEs list the two editions in the coverage table. `AGENTS.md`,
+  `tools/examples/README.md`, both band guides, `CHANGELOG.md`, and
+  `.github/workflows/validate.yml` name the Chinese edition.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Packages | `bash scripts/build-skills.sh` | 6 packages rebuilt |
+| Structural validation | `bash scripts/validate-skills.sh`; `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass |
+| Wording | `bash scripts/check-consistency.sh` | `0 drift across 20 rules; 99 files scanned` |
+| Script tests | `bash scripts/test.sh` | 709 tests, all pass (66 checker, 259 output validator) |
+| English edition against its card | `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html` | `0 failed of 43 checks` |
+| Chinese edition against its card | the same command with `--lang zh-CN` and `examples/lens-v018-chain-nvda.zh-CN.html` | `0 failed of 43 checks` |
+| Card as a log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | exit 0 |
+| Chinese edition against the checker, mutated | a temporary copy with one change each: a figure value, a chart value, an unknown chart column, a number next to a Han character | one finding each |
+| Rendered pages | `pdftoppm` on the two PDFs; 3 English pages and 7 Chinese pages viewed | Chinese fonts, chart labels, and tables render; English 30 pages, Chinese 32 |
+
+**Failures and what fixed them.**
+
+- The checker reported `no state card at examples/data/chain-nvda.zh-CN-state.json` for the
+  Chinese edition: the example's stem carried the language. The stem now drops a `.zh-CN`,
+  `.zh-TW`, `.en-US`, or `.en-GB` suffix.
+- With the stem fixed, the chart's three Chinese column labels did not name a band column.
+  The label key removed every character outside `a-z0-9`, Han characters included, so
+  `市盈率(TTM)` became `ttm`. The key now keeps word characters.
+- The output validator failed five checks on the Chinese edition with the English words:
+  STR-1, STR-2, E8, D2, and C6. That is the expected result without a language, and it is
+  why `--lang` exists. With the Chinese words the first run failed L4 with `KeyError:
+  'rule'`, because one bounds-table cell still read the English header name; it now reads
+  the language's own header.
+- The first generator of the translation memory rejected its own entries: it validated them
+  by putting the numbers back and running the builder's lookup, which changed the mask. It
+  now compares the placeholder sets and the code spans of the key and the value.
+- The first Chinese build stopped on a missing key, the chart's source line, which the key
+  dump did not carry. It was added, for 707 entries in all.
+- The first crops of the rendered pages were cut wrong, because they divided the continuous
+  PNG by the A4 page count. The pages were exported from the PDF instead.
+
+**Review findings, not test failures.**
+
+- `## Not Verified` in this file still named `examples/lens-v017-chain-nvda` as the only
+  case, two names after the v0.18 rename. It now names the two editions of
+  `examples/lens-v018-chain-nvda`.
+- No table cell of the Chinese edition writes a number next to a Han character, so the
+  tokenizer change is covered by a test and not by the document. It is there for the next
+  edit that does.
+
+**Not verified.**
+
+- No behavioural scenario was run for either change. The scenario matrix was run against
+  the English output in earlier rounds; the Chinese edition is a translation of the same
+  content, and the validator checks its structure, not the quality of the Chinese prose.
+- The Chinese wording was written by the same pass that wrote the English content and was
+  not read by a second reviewer.
+- The rendered pages were inspected on 10 of 62 pages. The other pages were read by the
+  validators, which check structure and numbers, not layout.
+- A condensed output has no Chinese wording; STR-4 reports that and does not check. A
+  layer table with `Layer` and `Bounds` columns has none either, because the Chinese
+  edition prints no such table.
+- The seven stages of the band process came from one video walkthrough and were not
+  compared with a second source.
+- CI on the remote is not part of this round, because nothing is pushed. No person ran any
+  of it.
+
 ### Round 2026-12-13 — v0.18: the corrections after v0.17 as a release, the example renamed, and the branch published
 
 **Goal.** Release the corrections of round 2026-12-12 as v0.18 and publish the branch.
@@ -2342,8 +2434,8 @@ file changed format.
   close are dated records, point-in-time as of 2026-08-27; its equity price path is a seeded
   random walk, so its valuation band is illustrative and carries treatment `Exclude`.
 - The seven pre-v0.15 cases, their builders, and the illustrative PE series were deleted in
-  round 2026-12-06h. `examples/lens-v017-chain-nvda` is the only case; its PDF and PNG are
-  renders of the HTML the builder exports.
+  round 2026-12-06h. The English and Chinese editions of `examples/lens-v018-chain-nvda`
+  are the only cases; their PDF and PNG are renders of the HTML the builder exports.
 - The validator and the consistency checker read structure and wording, not whether a
   conclusion is correct.
 - A full multi-skill run has not been exercised against every host or model. The protocol

@@ -1036,6 +1036,144 @@ class ExampleNumbersTraceableTest(TreeCase):
         self.assertTrue(findings[0].startswith(f"{EXAMPLE_CARD_REL}:1: is not readable:"), findings)
 
 
+# The Chinese edition of the same case. It reads the same state card and band series: the
+# record columns (the figure key, its value, the cross-check) are quoted, the headers and
+# the wording around them are translated, and the closed vocabularies stay in English.
+EXAMPLE_ZH_REL = "examples/lens-v017-demo.zh-CN.html"
+EXAMPLE_ZH_COVER_META = (
+    '<div class="cover-meta"><strong>lens</strong><br>v0.16 案例<br>基准日 2026-08-27</div>'
+)
+EXAMPLE_ZH_VIX_ROW = (
+    "<tr><td>regime.vix_close</td><td>—</td><td>14.51</td><td>点</td>"
+    "<td>2026-08-27</td><td>2026-08-26 前收盘 15.21</td></tr>"
+)
+EXAMPLE_ZH_PE_ROW = (
+    "<tr><td>band.pe_latest</td><td>—</td><td>43.55</td><td>倍</td>"
+    "<td>2026-08-27</td><td>价格 348.58，滚动十二个月净利润 192,879,000,000</td></tr>"
+)
+EXAMPLE_ZH_DECOMP_ROW = (
+    "<tr><td>band.decomp_pe_change_pct</td><td>—</td><td>−59.5</td><td>%</td>"
+    "<td>2023-10-02 至 2026-08-27</td><td>市盈率 107.60 至 43.55</td></tr>"
+)
+EXAMPLE_ZH_SLOPE_ROW = (
+    "<tr><td>band.slope</td><td>—</td><td>rising</td><td>方向</td>"
+    "<td>2026-08-27</td><td>窗口的第89百分位</td></tr>"
+)
+EXAMPLE_ZH_CHART_LAST_ROW = EXAMPLE_CHART_LAST_ROW
+EXAMPLE_ZH_DATA_ROW = "<tr><td>Cboe VIX 收盘价</td><td>14.51</td><td>2026-08-27</td></tr>"
+
+EXAMPLE_ZH_HTML = "\n".join(
+    [
+        "<!doctype html>",
+        '<html lang="zh-CN"><body>',
+        '<section class="cover">',
+        EXAMPLE_ZH_COVER_META,
+        "</section>",
+        '<section class="chapter">',
+        "<h2>核心数字校验</h2>",
+        "<table><thead><tr><th>指标</th><th>原文措词</th><th>值</th><th>单位</th>"
+        "<th>期间</th><th>交叉核对</th></tr></thead>",
+        "<tbody>",
+        EXAMPLE_ZH_VIX_ROW,
+        EXAMPLE_ZH_PE_ROW,
+        EXAMPLE_ZH_DECOMP_ROW,
+        EXAMPLE_ZH_SLOPE_ROW,
+        "</tbody></table>",
+        '<table class="folio-table compact" data-folio-data-table="true"><thead><tr>'
+        '<th scope="col">日期</th><th scope="col">市盈率(TTM)</th><th scope="col">下轨 P20</th></tr></thead>',
+        "<tbody>",
+        EXAMPLE_CHART_FIRST_ROW,
+        EXAMPLE_ZH_CHART_LAST_ROW,
+        "</tbody></table>",
+        "<table><thead><tr><th>数据</th><th>值</th><th>基准日</th></tr></thead>",
+        "<tbody>",
+        EXAMPLE_ZH_DATA_ROW,
+        "</tbody></table>",
+        "<table><thead><tr><th>参照</th><th>值</th></tr></thead>",
+        "<tbody>",
+        EXAMPLE_REFERENCE_ROW,
+        "</tbody></table>",
+        "</section>",
+        "</body></html>",
+        "",
+    ]
+)
+
+
+def zh_example_files(card=example_card(), band=EXAMPLE_BAND, html=EXAMPLE_ZH_HTML) -> dict:
+    """The fixture tree with the Chinese edition in place of the English one."""
+    files = example_files(card=card, band=band)
+    del files[EXAMPLE_REL]
+    files[EXAMPLE_ZH_REL] = html
+    return files
+
+
+class ExampleLanguageEditionTest(TreeCase):
+    def test_a_language_edition_reads_the_case_card_and_band(self):
+        self.assertEqual(self.run_rule(cc.rule_example_numbers_traceable, zh_example_files()), [])
+
+    def test_flags_a_number_glued_to_han_characters(self):
+        html = EXAMPLE_ZH_HTML.replace("第89百分位", "第45百分位")
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, zh_example_files(html=html)),
+            [
+                f"{EXAMPLE_ZH_REL}:{line_of(EXAMPLE_ZH_HTML, EXAMPLE_ZH_SLOPE_ROW)}: 45 in table 1 "
+                f"(指标 | 原文措词 | 值 | 单位 | 期间 | 交叉核对) is not in {EXAMPLE_CARD_REL}"
+            ],
+        )
+
+    def test_flags_a_chinese_edition_value_the_figure_does_not_carry(self):
+        html = EXAMPLE_ZH_HTML.replace(
+            EXAMPLE_ZH_VIX_ROW, EXAMPLE_ZH_VIX_ROW.replace(">14.51<", ">14.52<")
+        )
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, zh_example_files(html=html)),
+            [
+                f"{EXAMPLE_ZH_REL}:{line_of(EXAMPLE_ZH_HTML, EXAMPLE_ZH_VIX_ROW)}: regime.vix_close "
+                "prints 14.52 but the card's figure is 14.51"
+            ],
+        )
+
+    def test_flags_a_chinese_chart_value_the_band_series_does_not_carry(self):
+        html = EXAMPLE_ZH_HTML.replace(
+            EXAMPLE_ZH_CHART_LAST_ROW, EXAMPLE_ZH_CHART_LAST_ROW.replace(">43.6<", ">43.7<")
+        )
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, zh_example_files(html=html)),
+            [
+                f"{EXAMPLE_ZH_REL}:{line_of(EXAMPLE_ZH_HTML, EXAMPLE_ZH_CHART_LAST_ROW)}: chart value "
+                f"43.7 for '市盈率(TTM)' on 2026-08-27 is not '43.55465344' in {EXAMPLE_BAND_REL}"
+            ],
+        )
+
+    def test_flags_a_chinese_chart_column_the_band_series_does_not_carry(self):
+        html = EXAMPLE_ZH_HTML.replace("下轨 P20", "中轨 P50")
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, zh_example_files(html=html)),
+            [
+                f"{EXAMPLE_ZH_REL}:{line_of(EXAMPLE_ZH_HTML, EXAMPLE_CHART_FIRST_ROW)}: chart column "
+                f"'中轨 P50' does not name a column of {EXAMPLE_BAND_REL}"
+            ],
+        )
+
+    def test_flags_a_language_edition_without_the_case_card(self):
+        self.assertEqual(
+            self.run_rule(cc.rule_example_numbers_traceable, zh_example_files(card=None)),
+            [f"{EXAMPLE_ZH_REL}:1: no state card at {EXAMPLE_CARD_REL}"],
+        )
+
+    def test_the_language_edition_carries_the_release_label(self):
+        self.assertEqual(self.run_rule(cc.rule_example_version_label, zh_example_files()), [])
+        html = EXAMPLE_ZH_HTML.replace("v0.16 案例", "v0.15 案例")
+        self.assertEqual(
+            self.run_rule(cc.rule_example_version_label, zh_example_files(html=html)),
+            [
+                f"{EXAMPLE_ZH_REL}:{line_of(EXAMPLE_ZH_HTML, EXAMPLE_ZH_COVER_META)}: the cover's "
+                "release label is ['v0.15'], not v0.16"
+            ],
+        )
+
+
 class ExampleVersionLabelTest(TreeCase):
     def test_clean_tree_reports_nothing(self):
         self.assertEqual(self.run_rule(cc.rule_example_version_label, example_files()), [])

@@ -5523,6 +5523,240 @@
       "estimate_method": "parameters of the illustrative price-path generator as run for this example"
     },
     {
+      "figure": "band.rows",
+      "value": 1255,
+      "unit": "sessions",
+      "period": "2021-10-13 to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "the row count of the stitch output",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "count of sessions with a status of ok in the stitch output"
+    },
+    {
+      "figure": "band.quarters",
+      "value": 18,
+      "unit": "quarters",
+      "period": "2020-07-27 to 2026-07-26",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "distinct single quarters in the stitch output's fact_ids",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "count of distinct 80-100 day net-income periods used across the series"
+    },
+    {
+      "figure": "band.first_quarter_end",
+      "value": "2020-10-25",
+      "unit": "date",
+      "period": "2020-07-27 to 2020-10-25",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "the earliest single quarter in the stitch output",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "period end of the earliest single quarter used"
+    },
+    {
+      "figure": "band.latest_quarter_end",
+      "value": "2026-07-26",
+      "unit": "date",
+      "period": "2026-04-27 to 2026-07-26",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "the latest single quarter in the stitch output",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "period end of the latest single quarter used"
+    },
+    {
+      "figure": "band.share_count_filings",
+      "value": 21,
+      "unit": "filings",
+      "period": "2021-10-13 to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "distinct cover-page share-count facts in the stitch output's fact_ids",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "count of distinct cover-page share-count facts used across the series"
+    },
+    {
+      "figure": "band.known_at_steps",
+      "value": 22,
+      "unit": "dates",
+      "period": "2021-10-13 to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "distinct known_at values, 2021-08-20 to 2026-08-26",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "count of distinct knowledge dates in the stitch output"
+    },
+    {
+      "figure": "band.first_known_at",
+      "value": "2021-08-20",
+      "unit": "date",
+      "period": "2021-10-13",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "the knowledge date of the first row",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "latest filed date among the facts the first row uses"
+    },
+    {
+      "figure": "band.last_known_at",
+      "value": "2026-08-26",
+      "unit": "date",
+      "period": "2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "the knowledge date of the last row, the filing date of the latest quarter",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "latest filed date among the facts the last row uses"
+    },
+    {
+      "figure": "band.provisional_sessions",
+      "value": 22,
+      "unit": "sessions",
+      "period": "2026-07-27 to 2026-08-25",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "sessions between the latest quarter end and its filing date",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "count of sessions that still ran on the previous trailing-twelve-month profit"
+    },
+    {
+      "figure": "band.tail_days",
+      "value": 32,
+      "unit": "calendar days",
+      "period": "2026-07-26 to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "2026-08-27 less 2026-07-26",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "calendar days from the latest quarter end to the as-of date"
+    },
+    {
+      "figure": "band.mean",
+      "value": 49.22918955,
+      "unit": "times",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "mean 49.23 against median 45.17",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "mean of the trailing window at the as-of date"
+    },
+    {
+      "figure": "band.stdev",
+      "value": 17.20214725,
+      "unit": "times",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "(66.43 less 32.03) / 2",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "sample standard deviation of the trailing window at the as-of date"
+    },
+    {
+      "figure": "band.mean_lower",
+      "value": 32.02704231,
+      "unit": "times",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "mean 49.23 less stdev 17.20",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "mean less one standard deviation at the as-of date"
+    },
+    {
+      "figure": "band.mean_upper",
+      "value": 66.4313368,
+      "unit": "times",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "mean 49.23 plus stdev 17.20",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "mean plus one standard deviation at the as-of date"
+    },
+    {
+      "figure": "band.mean_coverage",
+      "value": 83.46666667,
+      "unit": "percent",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "626 of 750 observations lie between 32.03 and 66.43",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "share of the window's observations inside mean plus or minus one standard deviation, times 100"
+    },
+    {
+      "figure": "band.mean_above_share",
+      "value": 8.26666667,
+      "unit": "percent",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "62 of 750 observations lie above 66.43",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "share of the window's observations above mean plus one standard deviation, times 100"
+    },
+    {
+      "figure": "band.mean_below_share",
+      "value": 8.26666667,
+      "unit": "percent",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "62 of 750 observations lie below 32.03",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "share of the window's observations below mean less one standard deviation, times 100"
+    },
+    {
+      "figure": "band.percentile_coverage",
+      "value": 60.0,
+      "unit": "percent",
+      "period": "750 sessions to 2026-08-27",
+      "source_ids": [
+        "S4"
+      ],
+      "cross_check": "450 of 750 observations lie between 36.01 and 59.63",
+      "treatment": "Exclude",
+      "provenance": "illustrative",
+      "estimate_method": "share of the window's observations inside the P20/P80 edges, times 100"
+    },
+    {
       "figure": "catalyst.next_10q_expected",
       "value": "2026-11-18",
       "unit": "date (cadence estimate)",

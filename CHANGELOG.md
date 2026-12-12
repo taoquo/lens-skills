@@ -3,6 +3,50 @@
 Release history for MarketLens Skills. Versions match `metadata.version` in each
 `SKILL.md` and the top-level `VERSION` file.
 
+## Unreleased
+
+The band production process, the case rebuilt on it, and the case's Chinese edition. No
+version bump, no new skill, no runtime, no third-party dependency, and no new mandatory
+output block.
+
+- `equity-research/references/valuation-band.md`, `docs/valuation-band.md`, and
+  `docs/valuation-band.zh-CN.md`: the band method is organised as a seven-stage production
+  process (subject and comparability, earnings, market cap, pairing, window and lines,
+  aggregation, reading), each stage with one input, one rule, and one thing to record, and a
+  collection-density table states how often each series is collected. One construction serves
+  three subjects: a company's own PE(TTM) as T1, an industry basket, and an index. Stage 5
+  adds the distribution check and states the realised coverage of the mean lines; the
+  reading states that a position is a rank in one window, can persist, and has two
+  variables.
+- `examples/data/chain-nvda-state.json`: 18 `band.*` figures for the production process and
+  the collection density, each with its cross-check and estimate method. The card carries
+  389 core figures.
+- `examples/lens-v018-chain-nvda.html`, `.pdf`, and `.png`: rebuilt. The valuation band
+  section carries the realised coverage of the mean lines and of the percentile band, the
+  Band Production Process table, and the Collection Density table. The PDF is 30 pages.
+- `examples/lens-v018-chain-nvda.zh-CN.html`, `.pdf`, and `.png` (new): the Simplified
+  Chinese edition of the same case, 32 pages, with its own chart artifact
+  `examples/assets/folio/line-chart-chain-band-zh-edbcc6e96d-7df42bf18ec8.svg`. It reads the
+  same state card and band series as the English edition.
+- `tools/examples/build_chain_case.py`, `tools/examples/folio_helpers.py`, and
+  `tools/examples/chain_case_zh.py` (new): one run of the builder writes both editions. The
+  Chinese wording lives in a translation memory keyed on the English string with its numbers
+  lifted out and its code spans kept; a string with no entry, a dropped or extra number, or a
+  changed code token stops the build. Record columns are quoted, and the closed vocabularies
+  stay in English.
+- `scripts/validate_output.py`: `--lang zh-CN` reads a Chinese output with the Chinese words
+  for the six blocks, the disclaimer, the score headings, the core-figure and bounds table
+  headers, and the layer names. The closed vocabularies stay in English in every language. A
+  condensed output has no Chinese wording yet, and STR-4 says so instead of passing without
+  looking. The check count stays 43.
+- `scripts/check_consistency.py`: a language edition of an example,
+  `examples/lens-vNNN-<case>.<lang>.html`, is checked against the case's own state card and
+  band series; a number written next to a Han character is read as a number; `值` is a value
+  header; and the Chinese chart labels name their band columns.
+- `scripts/test.sh`: eight suites, 709 tests.
+- Both READMEs carry the two editions in the coverage table; `AGENTS.md`,
+  `tools/examples/README.md`, both band guides, and CI name the Chinese edition.
+
 ## v0.18 The Corrections After The Matrix: Share Splits, The Filing-Document Feed, And The Rule Ids The Runs Asked For
 
 v0.17 put the example's numbers in CI. This release closes what its matrix re-run left open:

@@ -44,21 +44,21 @@ def load_output(name):
 class CheckCase(unittest.TestCase):
     """Helpers shared by the per-check test classes."""
 
-    def results(self, card, text, skill=None):
-        return vo.run_checks(card, text, skill=skill, repo=REPO)
+    def results(self, card, text, skill=None, lang="en"):
+        return vo.run_checks(card, text, skill=skill, repo=REPO, lang=lang)
 
-    def result_for(self, check_id, card, text, skill=None):
-        for result in self.results(card, text, skill=skill):
+    def result_for(self, check_id, card, text, skill=None, lang="en"):
+        for result in self.results(card, text, skill=skill, lang=lang):
             if result.id == check_id:
                 return result
         self.fail("the run produced no result for " + check_id)
 
-    def assertPasses(self, check_id, card, text, skill=None):
-        result = self.result_for(check_id, card, text, skill=skill)
+    def assertPasses(self, check_id, card, text, skill=None, lang="en"):
+        result = self.result_for(check_id, card, text, skill=skill, lang=lang)
         self.assertTrue(result.ok, check_id + " failed: " + result.message)
 
-    def assertFails(self, check_id, card, text, skill=None):
-        result = self.result_for(check_id, card, text, skill=skill)
+    def assertFails(self, check_id, card, text, skill=None, lang="en"):
+        result = self.result_for(check_id, card, text, skill=skill, lang=lang)
         self.assertFalse(result.ok, check_id + " passed when it should have failed")
         self.assertTrue(result.message, check_id + " failed without a message")
 
@@ -1301,6 +1301,131 @@ class ChainTests(CheckCase):
         self.assertFails("C5", card, text)
 
 
+# The Chinese wording of a fixture output: the document-facing words are translated and the
+# closed vocabularies (label values, freshness grades, test statuses, rule ids, source ids)
+# stay in English, the way the Chinese edition of the full-chain case is produced.
+ZH_WORDS = (
+    ("## Red Flags", "## 风险信号"),
+    ("## Decision Impact", "## 决策影响"),
+    ("## What Would Change The View", "## 什么会改变观点"),
+    ("## Data Freshness", "## 数据时效性"),
+    ("## Evidence Sources", "## 证据来源"),
+    ("## Disclaimer", "## 免责声明"),
+    ("## Score Summary", "## 评分汇总"),
+    ("| Cross-check |", "| 交叉核对 |"),
+    ("| Treatment |", "| 处理 |"),
+    ("| Score |", "| 评分 |"),
+    ("Illustrative fixture, not a real observation", "说明性夹具，不是真实观测"),
+    (vo.DISCLAIMER, vo.WORDS["zh-CN"].disclaimer),
+)
+ZH_BOUNDS_TABLE = """## 上限
+
+| 规则 | 上限 | 来源层 |
+|---|---|---|
+| CC-12 | evidence<=partial | 估值 |
+| CC-13 | evidence<=partial | 估值 |
+
+"""
+
+
+def zh(text: str, *extra) -> str:
+    """A fixture output in the Chinese wording; a word only some fixtures print is left alone."""
+    for old, new in ZH_WORDS:
+        text = text.replace(old, new)
+    for old, new in extra:
+        assert old in text, old
+        text = text.replace(old, new)
+    return text
+
+
+class ChineseOutputTests(CheckCase):
+    """`--lang zh-CN` reads the output with the Chinese words, check by check."""
+
+    def zh_full(self):
+        card, text = self.full()
+        return card, zh(text).replace("## 风险信号", ZH_BOUNDS_TABLE + "## 风险信号", 1)
+
+    def zh_gap(self):
+        card, text = self.gap()
+        return card, zh(
+            text,
+            ("| Sector capacity utilisation |", "| 行业产能利用率 |"),
+            ("| Valuation read |", "| 估值判读 |"),
+        )
+
+    def failures(self, card, text, lang="zh-CN"):
+        return [result.line() for result in self.results(card, text, lang=lang) if not result.ok]
+
+    def test_the_chinese_wording_of_the_full_fixture_passes_every_check(self):
+        card, text = self.zh_full()
+        self.assertEqual(self.failures(card, text), [])
+
+    def test_the_chinese_wording_of_the_gap_fixture_passes_every_check(self):
+        card, text = self.zh_gap()
+        self.assertEqual(self.failures(card, text), [])
+
+    def test_the_chinese_output_is_not_read_with_the_english_words(self):
+        card, text = self.zh_full()
+        failed = {result.id for result in self.results(card, text) if not result.ok}
+        self.assertLessEqual({"STR-1", "STR-2", "D2", "E8"}, failed)
+
+    def test_an_unknown_language_is_refused(self):
+        card, text = self.full()
+        with self.assertRaises(vo.InputError):
+            self.results(card, text, lang="fr")
+
+    def test_a_missing_block_fails(self):
+        card, text = self.zh_full()
+        self.assertFails("STR-1", card, text.replace("## 决策影响", "## 影响"), lang="zh-CN")
+
+    def test_blocks_out_of_order_fail(self):
+        card, text = self.zh_full()
+        self.assertFails("STR-1", card, "## 证据来源\n\n重复\n\n" + text, lang="zh-CN")
+
+    def test_the_disclaimer_must_be_verbatim(self):
+        card, text = self.zh_full()
+        self.assertFails("STR-2", card, text.replace(vo.WORDS["zh-CN"].disclaimer, "不构成投资建议。"), lang="zh-CN")
+
+    def test_a_score_header_needs_a_score_heading(self):
+        card, text = self.zh_full()
+        self.assertFails("STR-3", card, text.replace("## 评分汇总", "## 评分表"), lang="zh-CN")
+
+    def test_the_bounds_table_must_carry_the_card_bounds(self):
+        card, text = self.zh_full()
+        self.assertPasses("L4", card, text, lang="zh-CN")
+        self.assertFails("L4", card, text.replace("| CC-13 | evidence<=partial | 估值 |", "| CC-13 | evidence<=partial | 行业 |"), lang="zh-CN")
+        self.assertFails("L4", card, text.replace("| CC-13 | evidence<=partial | 估值 |\n", ""), lang="zh-CN")
+        self.assertFails("L4", card, text.replace("| CC-13 | evidence<=partial | 估值 |", "| CC-13 | evidence<=gap | 估值 |"), lang="zh-CN")
+
+    def test_a_cited_source_outside_the_pool_fails(self):
+        card, text = self.zh_full()
+        self.assertFails("E2", card, text.replace("- S6 —", "- S99 —"), lang="zh-CN")
+
+    def test_an_illustrative_card_needs_the_banner(self):
+        card, text = self.zh_full()
+        self.assertFails("E8", card, text.replace("说明性夹具，不是真实观测", "夹具，不是真实观测"), lang="zh-CN")
+
+    def test_the_core_figure_table_needs_its_headers(self):
+        card, text = self.zh_full()
+        self.assertFails("D2", card, text.replace("| 交叉核对 |", "| 核对 |"), lang="zh-CN")
+
+    def test_a_gap_layer_must_be_named_unavailable(self):
+        card, text = self.zh_gap()
+        self.assertPasses("C6", card, text, lang="zh-CN")
+        result = self.result_for("C6", card, text.replace("| 行业产能利用率 |", "| 产能利用率 |"), lang="zh-CN")
+        self.assertFalse(result.ok)
+        self.assertIn("required layer sector is a gap", result.message)
+        self.assertIn("数据时效性", result.message)
+        self.assertNotIn("valuation is a gap", result.message)
+
+    def test_a_condensed_output_is_reported_as_not_validated(self):
+        card, text = self.event()
+        result = self.result_for("STR-4", card, zh(text), lang="zh-CN")
+        self.assertFalse(result.ok)
+        self.assertIn("not validated in zh-CN", result.message)
+        self.assertPasses("STR-4", card, text)
+
+
 class CommandLineTests(unittest.TestCase):
     def run_tool(self, *args):
         return subprocess.run(
@@ -1370,6 +1495,38 @@ class CommandLineTests(unittest.TestCase):
         report = json.loads(result.stdout)
         self.assertIsNone(report["skill"])
         self.assertEqual(report["owning_skill"], "equity-research")
+
+    def test_the_language_flag_selects_the_words(self):
+        card, text = load_card(FULL), zh(load_output(FULL)).replace(
+            "## 风险信号", ZH_BOUNDS_TABLE + "## 风险信号", 1
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "output.md"
+            path.write_text(text, encoding="utf-8")
+            result = self.run_tool("--lang", "zh-CN", str(CARDS / (FULL + ".json")), str(path))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            report = self.run_tool(
+                "--json", "--lang", "zh-CN", str(CARDS / (FULL + ".json")), str(path)
+            )
+        self.assertEqual(json.loads(report.stdout)["lang"], "zh-CN")
+        self.assertEqual(report.returncode, 0, report.stdout + report.stderr)
+
+    def test_the_chinese_output_fails_without_the_language_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "output.md"
+            path.write_text(zh(load_output(FULL)), encoding="utf-8")
+            result = self.run_tool(str(CARDS / (FULL + ".json")), str(path))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAIL [STR-1]", result.stdout)
+
+    def test_an_unknown_language_exits_two(self):
+        result = self.run_tool(
+            "--lang",
+            "fr",
+            str(CARDS / (FULL + ".json")),
+            str(OUTPUTS / (FULL + ".md")),
+        )
+        self.assertEqual(result.returncode, 2)
 
     def test_an_unknown_skill_exits_two(self):
         result = self.run_tool(

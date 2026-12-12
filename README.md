@@ -158,27 +158,33 @@ Release-by-release changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
 ## Examples
 
-The `examples/` folder contains one English Folio-typeset case: the v0.18 full-chain run on NVIDIA, reconstructed as of 2026-08-27. It replaces the seven pre-v0.15 cases.
+The `examples/` folder contains one Folio-typeset case in two editions: the v0.18 full-chain run on NVIDIA, reconstructed as of 2026-08-27, in English and in Simplified Chinese. The Chinese edition translates the wording around the figures, keeps the closed vocabularies in English, and reads the same state card and band series. The case replaces the seven pre-v0.15 cases.
 
 The preview is collapsed because the continuous PNG is tall. Open the PDF for A4 pagination or the HTML for the source.
 
 ### Case Index
 
-Coverage is at least one case per skill: six skills, one case, six rows.
+Coverage is at least one case per skill: six skills, one case in two editions, twelve rows.
 
 | Skill | Case | Pages | Files |
 |---|---|---:|---|
-| `equity-research` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
-| `market-regime-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
-| `sector-industry-research` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
-| `catalyst-event-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
-| `portfolio-risk-monitor` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
-| `trade-plan-risk-manager` | `lens-v018-chain-nvda` | 28 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `equity-research` | `lens-v018-chain-nvda` | 30 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `equity-research` | `lens-v018-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v018-chain-nvda.zh-CN.html) · [PDF](examples/lens-v018-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v018-chain-nvda.zh-CN.png) |
+| `market-regime-monitor` | `lens-v018-chain-nvda` | 30 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `market-regime-monitor` | `lens-v018-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v018-chain-nvda.zh-CN.html) · [PDF](examples/lens-v018-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v018-chain-nvda.zh-CN.png) |
+| `sector-industry-research` | `lens-v018-chain-nvda` | 30 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `sector-industry-research` | `lens-v018-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v018-chain-nvda.zh-CN.html) · [PDF](examples/lens-v018-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v018-chain-nvda.zh-CN.png) |
+| `catalyst-event-monitor` | `lens-v018-chain-nvda` | 30 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `catalyst-event-monitor` | `lens-v018-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v018-chain-nvda.zh-CN.html) · [PDF](examples/lens-v018-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v018-chain-nvda.zh-CN.png) |
+| `portfolio-risk-monitor` | `lens-v018-chain-nvda` | 30 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `portfolio-risk-monitor` | `lens-v018-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v018-chain-nvda.zh-CN.html) · [PDF](examples/lens-v018-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v018-chain-nvda.zh-CN.png) |
+| `trade-plan-risk-manager` | `lens-v018-chain-nvda` | 30 | [HTML](examples/lens-v018-chain-nvda.html) · [PDF](examples/lens-v018-chain-nvda.pdf) · [PNG](examples/lens-v018-chain-nvda.png) |
+| `trade-plan-risk-manager` | `lens-v018-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v018-chain-nvda.zh-CN.html) · [PDF](examples/lens-v018-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v018-chain-nvda.zh-CN.png) |
 
 ### Case Preview
 
 <details>
-<summary><strong>full chain · NVIDIA full-chain research case</strong> — 28 pages</summary>
+<summary><strong>full chain · NVIDIA full-chain research case</strong> — 30 pages</summary>
 
 One full-mode run on NVIDIA reconstructed as of 2026-08-27: regime, sector, company and valuation, catalyst, portfolio, trade plan, and the research label `hold` / `low` conviction / `gap` evidence / `standing` contingency, bound by the earnings-quality red flag. The valuation band runs on an illustrative price path and supports no conclusion. Every figure traces to the research state card in `examples/data/chain-nvda-state.json`.
 
@@ -186,15 +192,24 @@ One full-mode run on NVIDIA reconstructed as of 2026-08-27: regime, sector, comp
 
 </details>
 
+<details>
+<summary><strong>full chain · NVIDIA full-chain research case, Chinese edition</strong> — 32 pages</summary>
+
+The same run in Simplified Chinese. The chapters, the tables, and the chart's series labels are translated; the label values, freshness grades, test statuses, rule ids, and source ids stay in English, and every figure is the one the state card carries.
+
+![Full-chain case, Chinese edition](examples/lens-v018-chain-nvda.zh-CN.png)
+
+</details>
+
 ### Output And Coverage
 
-The case carries the six mandatory blocks as the sections of its closing chapter: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. Its `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound is traceable to a named missing or lagged input. The core figure check lists the decisive figures with their publisher, locator, cross-check, and treatment. Scored layers add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. The case is an output-format preview and does not constitute investment advice.
+The case carries the six mandatory blocks as the sections of its closing chapter: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. Its `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound is traceable to a named missing or lagged input. The core figure check lists the decisive figures with their publisher, locator, cross-check, and treatment. Scored layers add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. The Chinese edition prints the same six blocks as 风险信号 / 决策影响 / 什么会改变观点 / 数据时效性 / 证据来源 / 免责声明, with the disclaimer 本报告为公开市场研究，仅供参考，不构成投资建议。 `scripts/validate_output.py --lang zh-CN` reads that wording; without the flag it looks for the English blocks and fails. The case is an output-format preview and does not constitute investment advice.
 
 v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log; v0.16 added the feed registry, the fetching tool, the point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the base-rate table requirement; v0.17 replaced the seven earlier cases with the full-chain case, which is generated from a research state card, put the example's numbers and release label in CI, and demonstrated the calibration loop on the case's card; v0.18 closed the corrections the v0.17 matrix re-run left open and renamed the case.
 
 ### Rebuilding The Example
 
-The case is generated, not hand-edited. `tools/examples/` holds the builder; `examples/` holds the export and its rendered PDF and PNG. The builder reads `examples/data/chain-nvda-state.json` and `examples/data/chain-nvda-band.csv`, so the document's numbers have no source other than the card. The consistency checker fails when a number the document prints is not in the card or the band series, or when the cover's release label is not `VERSION`, so the case is rebuilt after a version bump. Rebuilding the HTML needs the Folio templates and CLI under `~/.claude/skills/folio`, plus the render toolchain listed in [tools/examples/README.md](tools/examples/README.md).
+The case is generated, not hand-edited. `tools/examples/` holds the builder; `examples/` holds the exports and their rendered PDF and PNG. One run of the builder writes both editions: the English one and, through the translation memory in `tools/examples/chain_case_zh.py`, the Chinese one. The builder reads `examples/data/chain-nvda-state.json` and `examples/data/chain-nvda-band.csv`, so the document's numbers have no source other than the card. The consistency checker fails when a number the document prints is not in the card or the band series, or when the cover's release label is not `VERSION`, so the case is rebuilt after a version bump. Rebuilding the HTML needs the Folio templates and CLI under `~/.claude/skills/folio`, plus the render toolchain listed in [tools/examples/README.md](tools/examples/README.md).
 
 ```bash
 python3 tools/examples/build_chain_case.py
@@ -236,6 +251,7 @@ python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
 # the example as CI checks it: the output against its state card, and the card as a
 # research-log record
 python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html
+python3 scripts/validate_output.py --lang zh-CN examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.zh-CN.html
 python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # list the feed registry, check the enabled feeds, fetch one feed, replay a snapshot

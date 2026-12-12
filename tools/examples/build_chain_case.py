@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""Build the chain example: `examples/lens-v018-chain-nvda.html` from the research state card.
+"""Build the chain example in English and in Chinese from the research state card.
 
 Usage: python3 tools/examples/build_chain_case.py
 
-The document is one full-chain run on one name: regime, sector, company and valuation, catalyst,
-portfolio, trade plan, and the research label. Every number it prints is read from
+Writes `examples/lens-v018-chain-nvda.html` and `examples/lens-v018-chain-nvda.zh-CN.html`.
+Each document is one full-chain run on one name: regime, sector, company and valuation,
+catalyst, portfolio, trade plan, and the research label. Every number it prints is read from
 `examples/data/chain-nvda-state.json`, the state card of the run, or from
 `examples/data/chain-nvda-band.csv`, the point-in-time band the valuation calculator produced;
 the builder types no financial figure. The band chart is a Folio line chart built from the last
 `band.window` rows of that CSV, embedded with `embed-drawing` and checked with
-`verify-drawing-host`. Standard library only; the Folio CLI runs under `python3.12`.
+`verify-drawing-host`.
+
+The two editions are one content model: the Chinese edition is the English block list put
+through the translation memory in `chain_case_zh.py`, which keys on the English string with its
+numbers lifted out, so a number is carried over rather than retyped and an English change with
+no Chinese update stops the build. A record's own wording (a publisher, a filing title, a
+locator, an identifier, a figure's value) is quoted, not translated. Standard library only;
+the Folio CLI runs under `python3.12`.
 """
 
 from __future__ import annotations
@@ -23,6 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chain_case_zh  # noqa: E402
 import folio_helpers as folio  # noqa: E402
 
 CARD = ROOT / "examples" / "data" / "chain-nvda-state.json"
@@ -30,7 +39,9 @@ BAND = ROOT / "examples" / "data" / "chain-nvda-band.csv"
 CASE = ROOT / "examples" / "lens-v018-chain-nvda.html"
 ARTIFACTS = ROOT / "examples" / "assets" / "folio"
 FIXTURE = ROOT / "reports" / "chain-nvda-band-folio.json"
-TEMPLATE = "long-doc-en.html"
+# the Folio template of each edition, and the figure slot each one embeds its band chart in
+TEMPLATES = {"en": "long-doc-en.html", "zh-CN": "long-doc.html"}
+SLOTS = {"en": "chain-band", "zh-CN": "chain-band-zh"}
 
 MINUS = "−"
 # The most categories a Folio line chart takes; twelve dates are spaced evenly over the window.
@@ -85,10 +96,18 @@ def p(text):
     return {"kind": "para", "text": text}
 
 
-def table(header, rows, widths=None):
+def table(header, rows, widths=None, keep=()):
+    """One table; `keep` names the columns that carry a record's own wording.
+
+    A publisher, a filing title, a locator, an identifier, or a figure's own value is
+    quoted, not translated, so the Chinese edition prints those cells as the card writes
+    them and the document's language layer leaves them alone.
+    """
     block = {"kind": "table", "header": header, "rows": [[str(cell) for cell in row] for row in rows]}
     if widths:
         block["widths"] = widths
+    if keep:
+        block["keep"] = tuple(keep)
     return block
 
 
@@ -134,7 +153,8 @@ def ordinal(value):
 
 INTEGER_UNITS = {
     "score", "screens", "filings", "names", "dimensions", "points", "quarter ends",
-    "observations", "sessions", "filers", "dates", "million shares",
+    "observations", "sessions", "filers", "dates", "million shares", "quarters",
+    "calendar days",
 }
 
 
@@ -373,7 +393,13 @@ def build(c, band_rows):
             n1(c.v("sector.peer_median_operating_margin")),
         ]
     )
-    out.append(table(["Company", "Fiscal year end", "Revenue (USD mn)", "Revenue growth (%)", "Gross margin (%)", "Operating margin (%)"], peer_table))
+    out.append(
+        table(
+            ["Company", "Fiscal year end", "Revenue (USD mn)", "Revenue growth (%)", "Gross margin (%)", "Operating margin (%)"],
+            peer_table,
+            keep=(0,),
+        )
+    )
     out.append(
         p(
             f"Company names are the registrant names as EDGAR records them. Prior fiscal years total {money(c.v('sector.peer_revenue_prior_total'))} USD million. The prior-year median gross "
@@ -603,6 +629,20 @@ def build(c, band_rows):
                 ],
                 ["Effective sample", f"{c.f('band.effective_sample')} of {c.f('band.window')} observations"],
                 [
+                    "Reference lines (cross-check)",
+                    f"mean {c.f('band.mean')} times, one standard deviation {c.f('band.stdev')} times: "
+                    f"{c.f('band.mean_lower')} to {c.f('band.mean_upper')} times",
+                ],
+                [
+                    "Realised coverage of the mean lines",
+                    f"{c.f('band.mean_coverage')} percent inside, {c.f('band.mean_above_share')} percent above, "
+                    f"{c.f('band.mean_below_share')} percent below",
+                ],
+                [
+                    "Realised coverage of the percentile band",
+                    f"{c.f('band.percentile_coverage')} percent inside, by construction",
+                ],
+                [
                     "Pinned segment",
                     f"lower edge at {c.f('band.pinned_value')} times for {c.f('band.pinned_observations')} observations, {c.period('band.pinned_observations')}",
                 ],
@@ -613,6 +653,15 @@ def build(c, band_rows):
                 ["Multiple range", f"{c.f('band.pe_min')} to {c.f('band.pe_max')} times; first observation {c.f('band.pe_first')} times"],
                 ["Path parameters", c.s("band.path_parameters")],
             ],
+        )
+    )
+    out.append(
+        p(
+            f"The mean lines are a visual cross-check on the percentile band, not the band of record. They hold "
+            f"{c.f('band.mean_coverage')} percent of the window, far more than the share a normal sample puts inside one "
+            f"standard deviation, because a PE sample is right-skewed: the mean sits above the {c.f('band.middle')} median and "
+            f"the upper tail is long. The percentile band is primary: it holds {c.f('band.percentile_coverage')} percent of the "
+            f"window by construction and needs no distributional assumption."
         )
     )
     out.append(
@@ -633,6 +682,125 @@ def build(c, band_rows):
             f"{c.f('band.eps_last')}, PE {c.f('band.pe_latest')}) on the post-split basis. The move is earnings-led. The whole "
             f"exhibit carries treatment Exclude: it is shown to exercise the band method, and it supports no conclusion, no "
             f"level and no probability of reversion."
+        )
+    )
+
+    out.append(h(3, "Band Production Process"))
+    out.append(
+        p(
+            "The band is produced in seven stages. Each stage fixes one thing that would otherwise make two dates "
+            "incomparable, and the case's own record shows what each one costs in data."
+        )
+    )
+    out.append(
+        table(
+            ["Stage", "What the stage fixes", "In this case"],
+            [
+                [
+                    "Subject and comparability",
+                    "one subject, one denominator convention, one market",
+                    "one company; reported-basis trailing-twelve-month net income",
+                ],
+                [
+                    "Earnings, one value per quarter",
+                    "the trailing twelve months are four consecutive single quarters",
+                    f"{c.f('band.quarters')} single quarters, {c.period('band.quarters')}",
+                ],
+                [
+                    "Market cap, one value per trading day",
+                    "unadjusted close times the total shares known on that date",
+                    f"{c.f('band.rows')} sessions; {c.f('band.share_count_filings')} share-count filings",
+                ],
+                [
+                    "Pairing, as known on each date",
+                    "a quarter enters the series on the date it was filed",
+                    f"{c.f('band.known_at_steps')} knowledge dates, {c.s('band.first_known_at')} to {c.s('band.last_known_at')}",
+                ],
+                [
+                    "Window, distribution check, and reference lines",
+                    "a trailing window that ends at each date, and lines that state their own coverage",
+                    f"{c.f('band.window')} sessions; P{int(c.v('band.lower_percentile'))}/P{int(c.v('band.upper_percentile'))} primary, "
+                    f"mean plus or minus one standard deviation as the cross-check",
+                ],
+                [
+                    "Aggregation",
+                    "only an industry or an index sums market cap and profit across members",
+                    "not applicable: one company is one member",
+                ],
+                [
+                    "Reading",
+                    "position, percentile, slope, regime, and the decomposition of the move",
+                    "the diagnostics and the window decomposition above",
+                ],
+            ],
+        )
+    )
+    out.append(h(3, "Collection Density"))
+    first_session = band_rows[0]["date"]
+    out.append(
+        table(
+            ["Input", "Density", "In this case", "Span"],
+            [
+                [
+                    "Single-quarter net profit",
+                    "one value per quarter",
+                    f"{c.f('band.quarters')} quarters",
+                    c.period("band.quarters"),
+                ],
+                [
+                    "Restatement",
+                    "a second fact, as known on its own filing date",
+                    "not separately recorded; every row uses the facts known on its date",
+                    "—",
+                ],
+                [
+                    "Trailing-twelve-month net profit",
+                    "recomputed at every market-cap date",
+                    f"{c.f('band.known_at_steps')} knowledge dates",
+                    f"{c.s('band.first_known_at')} to {c.s('band.last_known_at')}",
+                ],
+                [
+                    "Closing price",
+                    "one per trading day, unadjusted",
+                    f"{c.f('band.rows')} sessions",
+                    f"{first_session} to {as_of}",
+                ],
+                [
+                    "Total shares",
+                    "one per disclosure",
+                    f"{c.f('band.share_count_filings')} filings",
+                    f"{first_session} to {as_of}",
+                ],
+                [
+                    "Total market cap",
+                    "one per trading day",
+                    f"{c.f('band.rows')} sessions",
+                    f"{first_session} to {as_of}",
+                ],
+                [
+                    "Knowledge lag at the as-of date",
+                    "latest quarter end to the as-of date",
+                    f"{c.f('band.tail_days')} calendar days",
+                    c.period("band.tail_days"),
+                ],
+                [
+                    "Provisional sessions",
+                    "sessions that still ran on the previous trailing twelve months",
+                    f"{c.f('band.provisional_sessions')} sessions",
+                    c.period("band.provisional_sessions"),
+                ],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"The pairing is as known on each date: a quarter enters the series on the day it was filed. At the as-of "
+            f"date the latest quarter had ended {c.f('band.tail_days')} calendar days earlier, on "
+            f"{c.s('band.latest_quarter_end')}, and its profit reached the series on {c.s('band.last_known_at')}; the "
+            f"{c.f('band.provisional_sessions')} sessions from {c.period('band.provisional_sessions')} still ran on the previous "
+            f"trailing twelve months. A period-aligned view would pair each quarter's market cap with that quarter's own profit "
+            f"and restate the whole series when a report arrives; it is labelled {code('restated, not point-in-time')}, kept "
+            f"beside the as-known series, and no percentile, band position or backtest is read from it."
         )
     )
 
@@ -955,6 +1123,8 @@ def build(c, band_rows):
         "screen.breaches_latest", "screen.breaches_fiscal_only", "screen.count", "screen.unavailable_count",
         "capital.sources_total", "capital.uses_total", "capital.buybacks", "capital.roiic_5y_incl", "capital.shareholder_return_rate", "capital.aggregate_read_status",
         "band.pe_latest", "band.lower", "band.middle", "band.upper", "band.effective_sample", "band.pinned_observations", "band.band_width_percentile",
+        "band.rows", "band.quarters", "band.share_count_filings", "band.known_at_steps", "band.provisional_sessions", "band.tail_days",
+        "band.mean", "band.stdev", "band.mean_lower", "band.mean_upper", "band.mean_coverage", "band.percentile_coverage",
         "band.decomp_price_change_pct", "band.decomp_eps_change_pct", "band.decomp_pe_change_pct",
         "catalyst.next_10q_expected", "catalyst.score_total_partial", "catalyst.base_rate_sample", "catalyst.base_rate_ocf_ni_below_half",
         "portfolio.top3_weight_pct", "portfolio.largest_cluster_pct",
@@ -979,6 +1149,7 @@ def build(c, band_rows):
                 for key in decisive
             ],
             widths=CORE_WIDTHS,
+            keep=(0, 1, 2, 5, 6),
         )
     )
     out.append(
@@ -994,6 +1165,7 @@ def build(c, band_rows):
                 [entry["id"], entry["tier"], entry["publisher"], entry["title"], entry["as_of"] or "—", date_part(entry["retrieved_at"]), entry["locator"], ", ".join(entry["used_in"])]
                 for entry in raw["source_pool"]
             ],
+            keep=(0, 2, 6),
         )
     )
     out.append(
@@ -1010,11 +1182,98 @@ def build(c, band_rows):
 
 
 # --------------------------------------------------------------------------------------
+# the document's language
+# --------------------------------------------------------------------------------------
+
+# a number is never translated: it is lifted out of a string, looked up, and put back
+NUMBER_RE = re.compile(r"[−+-]?\d[\d,]*(?:\.\d+)?")
+PLACEHOLDER_RE = re.compile(r"\{(\d+)\}")
+
+
+def _mask_numbers(text, values):
+    def replace(match):
+        values.append(match.group(0))
+        return "{" + str(len(values) - 1) + "}"
+
+    return NUMBER_RE.sub(replace, text)
+
+
+def mask(text):
+    """`text` as a translation key: numbers become `{0}`, `{1}`, …, code spans backticks."""
+    values = []
+    parts = []
+    position = 0
+    for match in folio.CODE_RE.finditer(text):
+        parts.append(_mask_numbers(text[position : match.start()], values))
+        parts.append("`" + match.group(1) + "`")
+        position = match.end()
+    parts.append(_mask_numbers(text[position:], values))
+    return "".join(parts), values
+
+
+class Words:
+    """The language one edition is written in: English as built, or the Chinese memory."""
+
+    def __init__(self, lang):
+        if lang not in TEMPLATES:
+            raise SystemExit(f"unknown language {lang!r}")
+        self.lang = lang
+        self.memory = chain_case_zh.STRINGS if lang == "zh-CN" else None
+
+    def __call__(self, text):
+        """`text` in the edition's language."""
+        if self.memory is None or not text:
+            return text
+        key, values = mask(text)
+        template = self.memory.get(key)
+        if template is None:
+            raise SystemExit(f"no {self.lang} translation for: {key}")
+        template = re.sub(r"`([^`]*)`", lambda match: folio.CODE_OPEN + match.group(1) + folio.CODE_CLOSE, template)
+        used = set()
+
+        def restore(match):
+            index = int(match.group(1))
+            if index >= len(values):
+                raise SystemExit(f"the {self.lang} translation of {key!r} names a number the English does not")
+            used.add(index)
+            return values[index]
+
+        translated = PLACEHOLDER_RE.sub(restore, template)
+        if used != set(range(len(values))):
+            raise SystemExit(f"the {self.lang} translation of {key!r} drops a number")
+        if sorted(folio.CODE_RE.findall(translated)) != sorted(folio.CODE_RE.findall(text)):
+            raise SystemExit(f"the {self.lang} translation of {key!r} changes a code token")
+        return translated
+
+
+def translate(block, words):
+    """One block in the edition's language; a record column keeps the card's own wording."""
+    kind = block["kind"]
+    if kind in ("heading", "para"):
+        return {**block, "text": words(block["text"])}
+    if kind == "list":
+        return {**block, "items": [words(item) for item in block["items"]]}
+    if kind == "table":
+        keep = block.get("keep", ())
+        return {
+            **block,
+            "header": [words(cell) for cell in block["header"]],
+            "rows": [
+                [cell if index in keep else words(cell) for index, cell in enumerate(row)]
+                for row in block["rows"]
+            ],
+        }
+    if kind == "figure":
+        return {**block, "id": SLOTS[words.lang], "caption": words(block["caption"])}
+    raise SystemExit(f"unknown block {kind!r}")
+
+
+# --------------------------------------------------------------------------------------
 # the band chart
 # --------------------------------------------------------------------------------------
 
 
-def band_fixture(c, band_rows):
+def band_fixture(c, band_rows, words):
     """The Folio line-chart fixture: the PE line against the two edges of its rolling band.
 
     Only the last `band.window` rows are plotted, the window the caption names, so every
@@ -1035,23 +1294,24 @@ def band_fixture(c, band_rows):
             values[name].append(round(float(row[name]), 1))
     lower = int(c.v("band.lower_percentile"))
     upper = int(c.v("band.upper_percentile"))
+    locale = "zh-CN" if words.lang == "zh-CN" else "en-US"
     return {
         "schema_version": "3.0",
         "kind": "line-chart",
-        "title": "NVIDIA PE(TTM) Band",
+        "title": words("NVIDIA PE(TTM) Band"),
         "unit": "x",
-        "locale": "en-US",
-        "language": "en-US",
-        "source": (
+        "locale": locale,
+        "language": locale,
+        "source": words(
             f"Illustrative seeded price path; PE(TTM) and the rolling {ordinal(lower)} and "
             f"{ordinal(upper)} percentiles of the {c.f('band.window')} observations ending at each date"
         ),
         "value_format": {"precision": 1, "compact": False, "grouping": False, "unit_position": "suffix"},
         "categories": categories,
         "series": [
-            {"id": "pe", "label": "PE(TTM)", "values": values["pe"]},
-            {"id": "lower", "label": f"Lower band P{lower}", "values": values["lower"]},
-            {"id": "upper", "label": f"Upper band P{upper}", "values": values["upper"]},
+            {"id": "pe", "label": words("PE(TTM)"), "values": values["pe"]},
+            {"id": "lower", "label": words(f"Lower band P{lower}"), "values": values["lower"]},
+            {"id": "upper", "label": words(f"Upper band P{upper}"), "values": values["upper"]},
         ],
         "focus_series": "pe",
         "x_scale": "time",
@@ -1082,9 +1342,9 @@ table.fixed th { padding-left: 2pt; padding-right: 2pt; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.url { overflow-wrap: anywhere; word-break: break-all; }
 code { font-size: 0.92em; overflow-wrap: anywhere; }
-figure[data-folio-diagram-slot="chain-band"] { margin: 10pt 0 12pt; }
-figure[data-folio-diagram-slot="chain-band"] svg { width: 100%; height: auto; display: block; }
-figure[data-folio-diagram-slot="chain-band"] figcaption { font-size: 8pt; line-height: 1.4; }
+figure[data-folio-diagram-slot^="chain-band"] { margin: 10pt 0 12pt; }
+figure[data-folio-diagram-slot^="chain-band"] svg { width: 100%; height: auto; display: block; }
+figure[data-folio-diagram-slot^="chain-band"] figcaption { font-size: 8pt; line-height: 1.4; }
 .folio-data-summary { font-size: 7pt !important; margin: 4pt 0 2pt !important; }
 .folio-data-fallback { margin-top: 4pt !important; }
 .folio-data-fallback table { font-size: 6.8pt !important; }
@@ -1092,26 +1352,34 @@ figure[data-folio-diagram-slot="chain-band"] figcaption { font-size: 8pt; line-h
 """
 
 
-def chapters(blocks):
+def chapters(blocks, words):
     """Group the flat block list into the chapters of the typeset document.
 
     The first three blocks are the title, the banner, and the summary table: they become the
     cover and the first chapter. Each layer section then opens a chapter of its own, and the
     six required blocks share the closing chapter.
     """
-    grouped = [{"title": SUMMARY_TITLE, "lead": SUMMARY_LEAD, "parts": [folio.table(blocks[2]["header"], blocks[2]["rows"])]}]
+    opening = words(CONCLUSION_SECTIONS[0])
+    layers = {words(name) for name in LAYER_CHAPTERS}
+    grouped = [
+        {
+            "title": words(SUMMARY_TITLE),
+            "lead": words(SUMMARY_LEAD),
+            "parts": [folio.table(blocks[2]["header"], blocks[2]["rows"])],
+        }
+    ]
     current = grouped[0]
     closing = False
     for block in blocks[3:]:
         kind = block["kind"]
         if kind == "heading" and block["level"] == 2:
             name = block["text"]
-            if name == CONCLUSION_SECTIONS[0]:
+            if name == opening:
                 # the first required block opens the closing chapter and keeps its own heading
-                current = {"title": CONCLUSION_TITLE, "lead": CONCLUSION_LEAD, "parts": []}
+                current = {"title": words(CONCLUSION_TITLE), "lead": words(CONCLUSION_LEAD), "parts": []}
                 grouped.append(current)
                 closing = True
-            elif name in LAYER_CHAPTERS:
+            elif name in layers:
                 # a layer section becomes the chapter's own title
                 current = {"title": name, "lead": None, "parts": []}
                 grouped.append(current)
@@ -1137,11 +1405,11 @@ def chapters(blocks):
     return grouped
 
 
-def render_body(c, blocks, version):
+def render_body(c, blocks, version, words):
     """The document body: cover, contents, and one section per chapter."""
     as_of = c.raw["as_of"]
     retrieved = " and ".join(sorted({date_part(entry["retrieved_at"]) for entry in c.raw["source_pool"]}))
-    grouped = chapters(blocks)
+    grouped = chapters(blocks, words)
     toc = "".join(
         f'<div class="toc-item"><span class="toc-num">{index:02d}</span>'
         f'<span class="toc-title">{folio.inline(chapter["title"])}</span></div>'
@@ -1150,16 +1418,17 @@ def render_body(c, blocks, version):
     body = [
         '<section class="cover">',
         "<div>",
-        f'<div class="cover-eyebrow">{folio.inline(EYEBROW)}</div>',
+        f'<div class="cover-eyebrow">{folio.inline(words(EYEBROW))}</div>',
         f'<div class="cover-title">{folio.inline(blocks[0]["text"])}</div>',
         f'<div class="cover-sub">{folio.inline(blocks[1]["text"])}</div>',
         "</div>",
         '<div class="cover-meta">',
-        f"<strong>lens</strong><br>{version} case<br>As of {as_of} · snapshots retrieved {retrieved}",
+        f"<strong>lens</strong><br>{words(f'{version} case')}<br>"
+        f"{words(f'As of {as_of} · snapshots retrieved {retrieved}')}",
         "</div>",
         "</section>",
         '<section class="toc">',
-        "<h2>Contents</h2>",
+        f"<h2>{folio.inline(words('Contents'))}</h2>",
         toc,
         "</section>",
     ]
@@ -1176,31 +1445,48 @@ def render_body(c, blocks, version):
     return "\n".join(body)
 
 
+def write_case(c, band_rows, blocks, version, words):
+    """One edition: the typeset document with its band chart embedded and verified."""
+    lang = words.lang
+    local = [translate(block, words) for block in blocks]
+    case = CASE if lang == "en" else CASE.with_suffix(f".{lang}.html")
+    text = folio.fill_head(
+        folio.load(TEMPLATES[lang]),
+        local[0]["text"],
+        words(
+            f"A full-chain lens research case on NVIDIA reconstructed as of {c.raw['as_of']}: regime, sector, "
+            "company and valuation, catalyst, portfolio, trade plan, and the research label."
+        ),
+        words("NVIDIA,NVDA,full-chain research,research state card,research label,valuation band,earnings quality"),
+    )
+    text = folio.with_body(text, render_body(c, local, version, words), EXTRA_CSS)
+    case.write_text(text, encoding="utf-8")
+
+    fixture_path = FIXTURE if lang == "en" else FIXTURE.with_suffix(f".{lang}.json")
+    fixture_path.parent.mkdir(parents=True, exist_ok=True)
+    fixture_path.write_text(
+        json.dumps(band_fixture(c, band_rows, words), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    folio.folio("validate-drawing", str(fixture_path))
+    chart = next(block for block in local if block["kind"] == "figure")
+    folio.embed_drawing(fixture_path, case, chart["id"], chart["caption"], ARTIFACTS)
+    if lang != "en":
+        # the compiler writes the data table's summary and first header in English
+        folio.localize_data_table(case, chart["id"], words)
+        folio.folio("verify-drawing-host", str(case), "--format", "json")
+
+    kinds = {}
+    for block in local:
+        kinds[block["kind"]] = kinds.get(block["kind"], 0) + 1
+    print(f"wrote {case.relative_to(ROOT)}: {version} label, {len(local)} blocks {kinds}")
+
+
 def main():
     c, band_rows = load(CARD, BAND)
     blocks = build(c, band_rows)
     version = folio.version_label()
-    text = folio.fill_head(
-        folio.load(TEMPLATE),
-        blocks[0]["text"],
-        f"A full-chain lens research case on NVIDIA reconstructed as of {c.raw['as_of']}: regime, sector, "
-        "company and valuation, catalyst, portfolio, trade plan, and the research label.",
-        "NVIDIA,NVDA,full-chain research,research state card,research label,valuation band,earnings quality",
-    )
-    text = folio.with_body(text, render_body(c, blocks, version), EXTRA_CSS)
-    CASE.write_text(text, encoding="utf-8")
-
-    fixture = band_fixture(c, band_rows)
-    FIXTURE.parent.mkdir(parents=True, exist_ok=True)
-    FIXTURE.write_text(json.dumps(fixture, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    folio.folio("validate-drawing", str(FIXTURE))
-    chart = next(block for block in blocks if block["kind"] == "figure")
-    folio.embed_drawing(FIXTURE, CASE, chart["id"], chart["caption"], ARTIFACTS)
-
-    kinds = {}
-    for block in blocks:
-        kinds[block["kind"]] = kinds.get(block["kind"], 0) + 1
-    print(f"wrote {CASE.relative_to(ROOT)}: {version} label, {len(blocks)} blocks {kinds}")
+    for lang in TEMPLATES:
+        write_case(c, band_rows, blocks, version, Words(lang))
 
 
 if __name__ == "__main__":

@@ -7,10 +7,12 @@ company's own trailing history?** It is a context exhibit and a cross-check on t
 layer. It is not a forecast, a target price, a probability of reversion, or a buy/sell signal.
 
 The method is defined in
-[`equity-research/references/valuation-band.md`](../equity-research/references/valuation-band.md).
-This guide covers the data contract, the dependency-free chart utility in this repository, and
-how to read the result. The NVIDIA worked case is
-[`examples/lens-v018-chain-nvda.html`](../examples/lens-v018-chain-nvda.html), and its series is
+[`equity-research/references/valuation-band.md`](../equity-research/references/valuation-band.md)
+as a seven-stage production process: subject and comparability, earnings, market cap, pairing,
+window and lines, aggregation, reading. This guide covers the data contract, the collection
+density, the dependency-free chart utility in this repository, and how to read the result. The NVIDIA worked case is
+[`examples/lens-v018-chain-nvda.html`](../examples/lens-v018-chain-nvda.html) (Chinese edition:
+[`examples/lens-v018-chain-nvda.zh-CN.html`](../examples/lens-v018-chain-nvda.zh-CN.html)), and its series is
 `examples/data/chain-nvda-band.csv`.
 
 ## 1. When to use it
@@ -32,6 +34,13 @@ A band is also not a standalone label. It can support `undemanding`, `reasonable
 `demanding` as a cross-check. It cannot produce `priced for perfection` or `not solvable`
 without the implied-variable solve and the earnings-quality screens, and it cannot support
 `add-candidate`, `trim-review`, or any action stance on its own.
+
+The same construction serves three subjects. A company's own PE(TTM) on total market cap is T1
+of the four-test read, owned by `equity-research`. An industry basket (sum of member market caps
+over sum of member TTM profit) is context for `sector-industry-research`, and an index built the
+same way is valuation-crowding context for `market-regime-monitor`. An industry or index band is
+not a company's T1 and is not the T4 cross-section: T4 compares a company with a named peer set,
+and a sector ETF or index multiple never stands in for it. Section 2.5 covers the aggregation.
 
 ## 2. Data contract
 
@@ -174,6 +183,53 @@ is `us-gaap:NetIncomeLoss`. `us-gaap:ProfitLoss` includes noncontrolling interes
 filer reports `us-gaap:NetIncomeLossAttributableToNoncontrollingInterest` and the tag is
 `ProfitLoss`, the tool warns that the denominator is not attributable to parent.
 
+### 2.3 Collection density
+
+The density of the collection decides what a window means. Each row is one series.
+
+| Item | Density | Rule | Record |
+|---|---|---|---|
+| Single-quarter net profit attributable to parent | One value per quarter per company | A disclosed single quarter, or the difference between two cumulative figures with the same start: Q1 is the first-quarter cumulative, Q2 = half-year − Q1, Q3 = nine-month − half-year, Q4 = full year − nine-month | Period start and end, `published_at`, filing identifier, figure as reported |
+| Restatement of a quarter | One value per restatement | Replaces the earlier figure from its own `published_at` | Both figures and both dates |
+| Preliminary results (a flash report, or a pre-announcement that states a figure) | One value per announcement | Not part of the TTM; a provisional series that uses one is labelled `estimated` until the report is filed | The figure, its date, and the later reported figure |
+| TTM net profit | Recomputed at every market-cap date | The latest four consecutive quarters with `published_at` on or before that date | `known_at`, the latest `published_at` among the four |
+| Adjusted (扣非) profit | One value per quarter | The same derivation on the adjusted series | The same fields |
+| Closing price | One value per trading day | The unadjusted close; no forward adjustment | Date, close, source |
+| Total shares | One value per disclosure | The cover-page or period-end count of all classes, known on that date | Count, its as-of date, its `published_at` |
+| Total market cap | One value per trading day | Close times total shares on that date, on one share basis | Date, market cap |
+| Trading calendar | Every trading day | The exchange calendar; no interpolation | The calendar used |
+| Basket members | At every index rebalance, or fixed | A point-in-time list or a fixed list, stated | Effective date, source |
+| Member sums | One value per trading day | The same members in both sums | Members included, members missing |
+
+A window is counted in observations, so the sampling frequency decides how long it is in calendar terms. About 245 trading days and about 52 weeks make a year.
+
+| Window in calendar terms | Daily observations | Weekly observations | Drawable with the 250-observation floor |
+|---|---:|---:|---|
+| One year | about 250 | about 52 | Daily at the floor; weekly no |
+| Three years | about 750 | about 156 | Daily yes; weekly no |
+| Five years | about 1,250 | about 260 | Daily yes; weekly at the floor |
+| Eight years | about 2,000 | about 416 | Daily yes; weekly yes |
+
+The 750-observation standard is a daily count. A weekly series cannot carry a three-year band: about 156 observations are below the floor, so a weekly band needs at least five years (`--window 260`) and must say so. The `--window 750` and `--slope-window 250` defaults are daily counts too; on a weekly series set the slope window to about 52, one year in each half. A longer window is not automatically better: a window that reaches back across a different earnings or rate regime compares the multiple with a different subject, so state what the window covers.
+
+### 2.4 Pairing: as known on each date, and the period-aligned view
+
+The signal-grade series pairs each date with the TTM that was public on that date. A quarter enters the TTM on its `published_at`, not on its period end. Between a quarter's end and its disclosure the multiple still runs on the previous TTM, and the step to the new TTM falls on the disclosure date. For A-shares the disclosure deadlines are 30 April for the annual report and the first quarter, 31 August for the half-year, and 31 October for the third quarter, so the provisional tail after a period end is up to four months.
+
+Some practitioners divide every date in a quarter by the TTM that ends with that quarter, and recompute the quarter once its report arrives. That period-aligned view shows the multiple against the earnings of its own quarter and removes the disclosure-date step, but it uses figures that were not public on those dates. Label it `restated, not point-in-time`, keep it beside the as-known series, and never read a percentile, a band position, or a backtest from it.
+
+The utility checks the knowledge date only in the price-with-earnings format of section 2.1. A period-aligned file in `date,pe` or `date,market_cap,ttm_net_profit` form has no knowledge date to check, so the label has to be carried by you; a period-aligned file in the price-with-earnings format has its restated rows dropped as look-ahead errors, which is the correct outcome.
+
+### 2.5 Aggregating an industry or an index
+
+`PE(t) = Σ market_cap_i(t) / Σ TTM_i(t)` over the members `i`, each member paired with its own as-known TTM. The two sums are computed member by member and then divided; member P/Es are never averaged. Feed the sums to the utility as a `date,market_cap,ttm_net_profit` file.
+
+- Members: a point-in-time list, the index as it was on each date, or a fixed list, today's members carried back. State which. A fixed list carries survivorship bias and is descriptive.
+- A member is in both sums on a date or in neither. A member whose TTM is not yet known on that date is out of both sums. If the summed profit is at or below zero, the multiple is unavailable.
+- Weights: none. The ratio of sums is not the cap-weighted average of member P/Es that an index provider publishes, which is what `market-regime-monitor` means by `Index PE(TTM)`. The two are different numbers; keep one construction per series.
+- Evidence: member earnings are Tier 1 from filings and member market caps are Tier 2. A vendor's ready-made industry or index P/E is Tier 3 and usually a different construction; use it as a cross-check only.
+- The aggregate band is context for the layer that owns the subject. It is not a company T1 and cannot support a company label.
+
 ## 3. Quick start
 
 The utility is Python 3.9+ standard library only. From the repository root:
@@ -252,6 +308,13 @@ Use P16/P84 for a 68% central band, or state the realized coverage explicitly. P
 coverage, and treat the raw μ ± kσ band as a visual cross-check only. A log-PE band is the
 preferred cross-check.
 
+`--method mean --k 1` draws the three reference lines many practitioners use: the mean, the mean
+plus one standard deviation, and the mean minus one standard deviation of the trailing window.
+They are the rolling form of the fixed lines in a full-sample chart; a fixed full-sample version
+is `all-history descriptive` (section 5). State `k` and the realised coverage; the
+normal-distribution figures 68.27 percent (one standard deviation) and 95.45 percent (two)
+describe a normal sample, not a PE sample.
+
 These flags apply to `scripts/pe_band_chart.py`. A Folio chart fixture fixes the canvas width at
 960 and accepts a height of 400–720 in steps of 4; both the line and bar types also cap categories
 at 12 and series at 3. Section 9 explains how the case fits the band into that budget.
@@ -278,6 +341,14 @@ A full-sample band drawn across the whole history uses future information. It ma
 an all-history descriptive reference, clearly labelled, but it cannot be used for the percentile
 or as a signal.
 
+Two checks decide how much weight the mean lines can carry. The distribution check tabulates the
+window's multiples into equal-width bins and compares the counts with the normal curve of the
+same mean and standard deviation; a long right tail, a second hump, or a long flat stretch says
+the sample is not normal. The realised coverage is the share of the latest window's rows whose
+`pe` lies between the `lower` and `upper` of the last row in the `--table-output` CSV. It is
+about 60 percent for P20/P80 by construction, and it is whatever the sample gives for the mean
+method.
+
 ## 6. How to read it
 
 Report five reads, not one:
@@ -291,7 +362,14 @@ Report five reads, not one:
 | Decomposition | Split the price move into the EPS(TTM) and multiple contributions | A rising price on flat EPS is a re-rating; a falling multiple on rising EPS is a de-rating |
 | Sample quality | The window's effective sample, and the longest run on which a band edge did not move | A band whose edge is pinned by one historical cluster, or a window with far fewer distinct values than rows, is thinner than its observation count suggests |
 
-The decomposition is exact on a log basis: `log(price) = log(EPS) + log(PE)`. Report which
+Three rules keep the position read honest:
+
+- Inside the band is in line with the subject's own window. Above the upper line or below the lower line says how rare that position is in the window; it is a statement about the sample, not a forecast and not a probability of reversion.
+- A position can persist. A multiple can sit at its lower line for years while the window turns over, so the band does not time the turn.
+- The multiple has two variables. A low multiple on falling profit can be a falling price at a constant multiple, so check the denominator before reading a low position as cheap.
+
+The decomposition is exact on a log basis:
+ `log(price) = log(EPS) + log(PE)`. Report which
 contribution dominated over the same window as the band. If the multiple dominated, the move
 is about the discount rate, positioning, or sentiment; if EPS dominated, run the earnings-quality
 screens before crediting it. With price and earnings in the input, `--diagnostics` carries the
@@ -413,8 +491,9 @@ Use $equity-research to put Microsoft's current multiple in a rolling five-year 
 The skill enters `valuation-band` mode and returns:
 
 - The multiple and denominator convention.
-- The window, observation count, and whether it covers a full cycle.
-- The band method and coverage (P20/P80, P16/P84, or log-PE μ ± kσ).
+- The sampling frequency, the window, the observation count, and whether it covers a full cycle.
+- Whether the series is as known on each date or period-aligned.
+- The band method and coverage (P20/P80, P16/P84, log-PE μ ± kσ, or raw mean ± kσ).
 - Current position, percentile, and slope.
 - The EPS(TTM) and multiple contribution to the price move.
 - The failure checks and any that are unavailable.
@@ -431,7 +510,7 @@ compact table fallback instead of describing a chart that was not produced.
 
 A `Valuation Band` figure must include:
 
-- Title: `[Company] PE(TTM) Band`.
+- Title: `[Company] PE(TTM) Band`. For a basket, `[Basket] PE(TTM) Band`.
 - Subtitle: ticker, window, observation count, last update, and reported versus adjusted
   denominator.
 - x-axis: date. y-axis: PE(TTM). The latest point is the current value.
@@ -470,7 +549,7 @@ middle, and upper band values, the effective sample, the pinned interval, and th
 
 ## 10. Worked NVIDIA example
 
-The tracked case is `examples/lens-v018-chain-nvda.html` and its series is
+The tracked case is `examples/lens-v018-chain-nvda.html` (Chinese edition `examples/lens-v018-chain-nvda.zh-CN.html`) and its series is
 `examples/data/chain-nvda-band.csv`. The earnings side of the series is filed data:
 trailing-twelve-month net income and the cover-page share count come from the EDGAR company facts
 that were public on each date, through `scripts/lens_data.py pit`. The price side is not: it is a
@@ -520,7 +599,8 @@ occupied the P20 rank for the whole run. The band is descriptive either way; the
 how much of the window is moving.
 
 The case itself takes the Folio path. `tools/examples/build_chain_case.py` builds the `line-chart`
-fixture from the tracked series and writes it to `reports/chain-nvda-band-folio.json` (gitignored):
+fixture from the tracked series and writes it to `reports/chain-nvda-band-folio.json`
+(`reports/chain-nvda-band-folio.zh-CN.json` for the Chinese edition, both gitignored):
 the PE(TTM) line over twelve evenly spaced dates from 2023-10-02, with the lower (P20) and upper
 (P80) band edges at each date, on a time scale. The DSL cap is 12 categories and 3 series, which is
 why the case samples dates rather than plotting 1,255 daily points and carries the rolling middle
@@ -564,9 +644,12 @@ needs the full daily series rather than the chart's twelve dated samples.
 - [ ] Positive, comparable TTM earnings for the whole window.
 - [ ] At least 750 observations in the window; prefer 1,250 or a full cycle.
 - [ ] At least 250 valid observations in the latest window.
+- [ ] Collection density stated: earnings per quarter with disclosure dates, market cap per trading day, or weekly with the window consequence.
+- [ ] Series labelled as known on each date, or period-aligned and descriptive.
 - [ ] TTM denominator reconciled to filings, or conviction bounded at `medium`.
 - [ ] Reported versus adjusted convention stated and not mixed.
 - [ ] Total market cap and all share classes; share count changes handled.
+- [ ] For a basket: member rule, the same members in both sums, and no weights.
 - [ ] Rolling, point-in-time band; no full-sample signal.
 - [ ] Knowledge date checked: no row uses earnings published after its price date.
 - [ ] Diagnostics read: effective sample and any pinned interval reported beside the position.

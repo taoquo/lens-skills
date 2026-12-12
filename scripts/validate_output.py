@@ -3,7 +3,7 @@
 
 Usage:
 
-    python3 scripts/validate_output.py <state-card.json> <output.md|output.html> [--skill NAME] [--json]
+    python3 scripts/validate_output.py <state-card.json> <output.md|output.html> [--skill NAME] [--lang LANG] [--json]
 
 Exit codes: 0 when every check passes, 1 when any check fails (one
 `FAIL [ID] message` line per failed check on stdout), 2 when an input cannot be read
@@ -35,6 +35,12 @@ Inputs
   turned into line breaks, `<br>` turned into a space, entities unescaped. Headings
   and header cells are compared case-insensitively after whitespace is collapsed and
   emphasis markers are stripped.
+* `--lang` names the language the output is written in: `en` (the default) or `zh-CN`.
+  The closed vocabularies stay in English in every language (a label value, a freshness
+  grade, a valuation test status, a rule id, a source id), so a translation carries them
+  unchanged and only the words around them differ. A check that reads the output looks
+  for that language's words; what a language has no wording for yet is reported, not
+  skipped.
 
 Structure
 ---------
@@ -56,7 +62,9 @@ Structure
   `valuation.tests.T3.status` is not `Missing`; the denominator grade and the word
   `bridge` when the grade is not `Clean`; a breach count (`breach` or `breaches`); a
   table whose header has `Cross-check` and `Treatment`; a table whose header has `ID`,
-  `Tier`, `Locator`, and `Used in`; and 2-4 triggers counted on the card.
+  `Tier`, `Locator`, and `Used in`; and 2-4 triggers counted on the card. Its wording
+  is defined for English only, so a condensed output in another language fails with
+  that reason.
 
 Label
 -----
@@ -86,9 +94,10 @@ Label
   as unenforceable. Every string in a layer's `bounds` must also appear in the
   top-level `bounds` with that layer as `from_layer`, and a top-level bound a layer's
   own list does not carry fails on its own. A table the output prints must carry the
-  card's bounds and nothing else: a `Rule | Bound | From layer` table is compared with
-  `bounds`, and the `Bounds` cell of a layer row with the bounds the card attributes
-  to that layer. An output that prints no such table is not compared.
+  card's bounds and nothing else: a `Rule | Bound | From layer` table (`规则 | 上限 |
+  来源层` in Chinese) is compared with `bounds`, and the `Bounds` cell of a layer row
+  with the bounds the card attributes to that layer. An output that prints no such
+  table is not compared.
 * L5: `label.evidence` is not stronger than the weakest status among the layers that
   are not `skipped`. A bound may tighten it further, because a bound never loosens a
   layer, so a label weaker than every layer passes. A card whose every layer is
@@ -125,7 +134,8 @@ Evidence
   row that has no source to carry a provenance.
 * E8: a freshness row with provenance `illustrative` may not be graded `Fresh` or
   `Lagged`, and an output whose card carries any `illustrative` freshness row or core
-  figure must show the word `illustrative` within its first 400 characters.
+  figure must show the word `illustrative` (`说明性` in Chinese) within its first 400
+  characters.
 
 Data
 ----
@@ -136,7 +146,7 @@ Data
   leave all three null, and a row graded `Unavailable` may leave every date null but
   must carry a `reason`: the grade is for a search that found nothing.
 * D2: a card with core figures requires a table whose header has `Cross-check` and
-  `Treatment`.
+  `Treatment` (`交叉核对` and `处理` in Chinese).
 * D3: `treatment` is in its closed enum.
 * D4: a core figure that carries a `consensus` object must have `consensus_date` and
   `contributors`, and the output must state the consensus date.
@@ -203,9 +213,11 @@ Chain
 * C3: a required layer with status `gap` requires `label.evidence` `gap`, and an
   `add-candidate` stance with `conviction` `low`.
 * C6: a required layer with status `gap` is named `Unavailable` on a line of the
-  output's `## Data Freshness` or `## Confidence And Limits` block. The layer name is
-  matched on the words a layer is written with (`trade_plan` as `trade plan`); a line
-  that names only the layer's missing inputs does not satisfy the clause.
+  output's `## Data Freshness` or `## Confidence And Limits` block (`## 数据时效性` in
+  Chinese, the only one of the two that language defines). The layer name is matched on
+  the words a layer is written with (`trade_plan` as `trade plan`, `交易计划` in
+  Chinese); a line that names only the layer's missing inputs does not satisfy the
+  clause.
 * C4: a portfolio read of `risk-concentrated` requires a stance of `trim-review`,
   `exit-review`, or `avoid`.
 * C5: a trade plan read of `tradable setup` requires the stance `add-candidate`.
@@ -221,7 +233,7 @@ from datetime import date
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:  # so the helper imports when this file is imported
@@ -297,6 +309,18 @@ LAYER_WORDS = {
     "catalyst": ("catalyst",),
     "portfolio": ("portfolio",),
     "trade_plan": ("trade plan",),
+}
+# the row names a layer table prints, as the layer key the card uses
+LAYER_ROW_NAMES = {
+    "regime": "regime",
+    "marketregime": "regime",
+    "sector": "sector",
+    "sector/industry": "sector",
+    "company": "company",
+    "valuation": "valuation",
+    "catalyst": "catalyst",
+    "portfolio": "portfolio",
+    "tradeplan": "trade_plan",
 }
 # the words a condensed output must carry for the WACC component line
 WACC_COMPONENTS = (
@@ -807,7 +831,12 @@ class Context:
         text: str,
         skill: Optional[str] = None,
         repo: Optional[RepoInputs] = None,
+        lang: str = "en",
     ) -> None:
+        if lang not in WORDS:
+            raise InputError("lang " + repr(lang) + " is not one of " + ", ".join(sorted(WORDS)))
+        self.lang = lang
+        self.words = WORDS[lang]
         self.raw_card = card
         self.card: Dict[str, Any] = card if isinstance(card, dict) else {}
         self.text = text
@@ -825,57 +854,80 @@ class Context:
 
 
 def check_str1(ctx: Context) -> List[str]:
+    words = ctx.words
     problems: List[str] = []
     found: List[Tuple[int, str]] = []
-    for block in REQUIRED_BLOCKS:
+    for block in words.blocks:
         position = first_heading_position(ctx.headings, block)
         if position is None:
             problems.append("missing required block heading " + repr(block))
         else:
             found.append((position, block))
-    if len(found) == len(REQUIRED_BLOCKS):
+    if len(found) == len(words.blocks):
         order = [block for _, block in sorted(found, key=lambda item: item[0])]
-        if order != list(REQUIRED_BLOCKS):
+        if order != list(words.blocks):
             problems.append("required blocks are out of order: " + " -> ".join(order))
         else:
             positions = {block: position for position, block in found}
-            start, end = positions["Data Freshness"], positions["Disclaimer"]
+            start, end = positions[words.blocks[3]], positions[words.blocks[5]]
+            allowed = {normalize_heading(name) for name in (words.blocks[3], words.blocks[4])}
             for offset, heading in _top_level_headings(ctx.text):
-                if start < offset < end and heading not in ("data freshness", "evidence sources"):
+                if start < offset < end and heading not in allowed:
                     problems.append(
                         "block "
                         + repr(heading)
-                        + " sits between Data Freshness and Disclaimer; a domain block belongs before Red Flags or between What Would Change The View and Data Freshness"
+                        + " sits between "
+                        + words.blocks[3]
+                        + " and "
+                        + words.blocks[5]
+                        + "; a domain block belongs before "
+                        + words.blocks[0]
+                        + " or between "
+                        + words.blocks[2]
+                        + " and "
+                        + words.blocks[3]
                     )
     return problems
 
 
 def check_str2(ctx: Context) -> List[str]:
-    if DISCLAIMER in ctx.text:
+    if ctx.words.disclaimer in ctx.text:
         return []
     squeezed = " ".join(ctx.plain.split())
-    if " ".join(DISCLAIMER.split()) in squeezed:
+    if " ".join(ctx.words.disclaimer.split()) in squeezed:
         return []
     return ["the exact disclaimer sentence is missing"]
 
 
 def check_str3(ctx: Context) -> List[str]:
     scored = any(
-        normalize_cell(cell) == "score" for table in ctx.tables for cell in table["header"]
+        normalize_cell(cell) == ctx.words.score_header
+        for table in ctx.tables
+        for cell in table["header"]
     )
     if not scored:
         return []
-    for name in SCORE_SUBSTITUTES:
+    for name in ctx.words.score_headings:
         if first_heading_position(ctx.headings, name) is not None:
             return []
     return [
-        "a table has a Score header cell but no Score Summary, Setup Quality, or Regime Axes heading"
+        "a table has a "
+        + ctx.words.score_header
+        + " header cell but no "
+        + ", ".join(ctx.words.score_headings)
+        + " heading"
     ]
 
 
 def check_str4(ctx: Context) -> List[str]:
     if ctx.card.get("profile") != "condensed":
         return []
+    if not ctx.words.condensed:
+        return [
+            "a condensed output is not validated in "
+            + ctx.lang
+            + "; the condensed wording is defined for en only"
+        ]
     problems: List[str] = []
 
     label_line = False
@@ -914,8 +966,10 @@ def check_str4(ctx: Context) -> List[str]:
     if not has_word(ctx.search, "breach", "breaches"):
         problems.append("no breach count")
 
-    if not any_table_has_headers(ctx.tables, ("Cross-check", "Treatment")):
-        problems.append("no core figure table whose header has Cross-check and Treatment")
+    if not any_table_has_headers(ctx.tables, ctx.words.core_figure_headers):
+        problems.append(
+            "no core figure table whose header has " + " and ".join(ctx.words.core_figure_headers)
+        )
 
     if not any_table_has_headers(ctx.tables, ("ID", "Tier", "Locator", "Used in")):
         problems.append("no source pool table whose header has ID, Tier, Locator, and Used in")
@@ -1062,16 +1116,76 @@ def check_l3(ctx: Context) -> List[str]:
     return ["binding_constraint " + token + " is not a recognised rule id"]
 
 
-LAYER_ROW_NAMES = {
-    "regime": "regime",
-    "marketregime": "regime",
-    "sector": "sector",
-    "sector/industry": "sector",
-    "company": "company",
-    "valuation": "valuation",
-    "catalyst": "catalyst",
-    "portfolio": "portfolio",
-    "tradeplan": "trade_plan",
+class Words(NamedTuple):
+    """The words one language prints in an output.
+
+    A label value, a freshness grade, a valuation test status, a rule id, and a source id
+    are closed vocabularies that stay in English in every language, so only the words
+    around them are translated. A field is None, or False for `condensed`, when the
+    language has no wording for it yet; the check that needs it then says so instead of
+    passing without looking.
+    """
+
+    blocks: Tuple[str, ...]
+    disclaimer: str
+    score_header: str
+    score_headings: Tuple[str, ...]
+    core_figure_headers: Tuple[str, ...]
+    bounds_headers: Tuple[str, ...]
+    layer_bounds_headers: Optional[Tuple[str, ...]]
+    layer_names: Dict[str, str]
+    layer_words: Dict[str, Tuple[str, ...]]
+    freshness_blocks: Tuple[str, ...]
+    gap_word: str
+    illustrative: str
+    condensed: bool
+
+
+# The Chinese wording is the one the Chinese edition of the full-chain case prints.
+ZH_LAYER_NAMES = {
+    "市场环境": "regime",
+    "行业": "sector",
+    "公司": "company",
+    "估值": "valuation",
+    "催化剂": "catalyst",
+    "组合": "portfolio",
+    "交易计划": "trade_plan",
+    "标签": "label",
+}
+
+WORDS: Dict[str, Words] = {
+    "en": Words(
+        blocks=REQUIRED_BLOCKS,
+        disclaimer=DISCLAIMER,
+        score_header="score",
+        score_headings=SCORE_SUBSTITUTES,
+        core_figure_headers=("Cross-check", "Treatment"),
+        bounds_headers=("rule", "bound", "from layer"),
+        layer_bounds_headers=("layer", "bounds"),
+        layer_names=LAYER_ROW_NAMES,
+        layer_words=LAYER_WORDS,
+        freshness_blocks=("Data Freshness", "Confidence And Limits"),
+        gap_word="unavailable",
+        illustrative="illustrative",
+        condensed=True,
+    ),
+    "zh-CN": Words(
+        blocks=("风险信号", "决策影响", "什么会改变观点", "数据时效性", "证据来源", "免责声明"),
+        disclaimer="本报告为公开市场研究，仅供参考，不构成投资建议。",
+        score_header="评分",
+        score_headings=("评分汇总", "设定质量", "市场环境轴"),
+        core_figure_headers=("交叉核对", "处理"),
+        bounds_headers=("规则", "上限", "来源层"),
+        layer_bounds_headers=None,
+        layer_names=ZH_LAYER_NAMES,
+        layer_words={
+            key: (name,) for name, key in ZH_LAYER_NAMES.items() if key != "label"
+        },
+        freshness_blocks=("数据时效性",),
+        gap_word="unavailable",
+        illustrative="说明性",
+        condensed=False,
+    ),
 }
 
 
@@ -1082,8 +1196,10 @@ def _bound_key(text: Any) -> str:
     return "".join(text.split()).strip("`*_").replace("≤", "<=").replace("≠", "!=")
 
 
-def _layer_key(text: Any) -> str:
-    return str(text).strip().strip("`*_").lower().replace(" ", "_").replace("-", "_")
+def _layer_key(text: Any, words: Optional[Words] = None) -> str:
+    """A layer as the card names it, whatever the output calls it."""
+    key = str(text).strip().strip("`*_").lower().replace(" ", "_").replace("-", "_")
+    return words.layer_names.get(key, key) if words is not None else key
 
 
 PRINTED_BOUND_RE = re.compile(r"(stance|conviction|evidence|contingency)\s*(<=|!=|=|≤|≠)\s*([a-z-]+)")
@@ -1101,7 +1217,7 @@ def _document_bounds_problems(ctx: Context, bounds: List[Any]) -> List[str]:
         (
             str(_dict(entry).get("rule", "")).strip().strip("`*_"),
             _bound_key(_dict(entry).get("bound")),
-            _layer_key(_dict(entry).get("from_layer")),
+            _layer_key(_dict(entry).get("from_layer"), ctx.words),
         )
         for entry in bounds
     }
@@ -1110,7 +1226,7 @@ def _document_bounds_problems(ctx: Context, bounds: List[Any]) -> List[str]:
     for entry in bounds:
         key = _bound_key(_dict(entry).get("bound"))
         if key:
-            by_layer.setdefault(_layer_key(_dict(entry).get("from_layer")), set()).add(key)
+            by_layer.setdefault(_layer_key(_dict(entry).get("from_layer"), ctx.words), set()).add(key)
     for name, layer in sorted(layers.items()):
         own = {
             _bound_key(text)
@@ -1123,17 +1239,18 @@ def _document_bounds_problems(ctx: Context, bounds: List[Any]) -> List[str]:
             )
     for table in ctx.tables:
         header = [normalize_cell(cell) for cell in table["header"]]
-        if {"rule", "bound", "from layer"} <= set(header):
-            at = {name: header.index(name) for name in ("rule", "bound", "from layer")}
+        names = ctx.words.bounds_headers
+        if set(names) <= set(header):
+            at = {name: header.index(name) for name in names}
             printed = set()
             for row in table["rows"]:
                 if len(row) <= max(at.values()):
                     continue
                 printed.add(
                     (
-                        row[at["rule"]].strip().strip("`*_"),
-                        _bound_key(row[at["bound"]]),
-                        _layer_key(row[at["from layer"]]),
+                        row[at[names[0]]].strip().strip("`*_"),
+                        _bound_key(row[at[names[1]]]),
+                        _layer_key(row[at[names[2]]], ctx.words),
                     )
                 )
             for key in sorted(printed - card_rows):
@@ -1144,12 +1261,13 @@ def _document_bounds_problems(ctx: Context, bounds: List[Any]) -> List[str]:
                 problems.append(
                     "the card's bounds carry " + " | ".join(key) + ", which the document's bounds table does not list"
                 )
-        elif "layer" in header and "bounds" in header:
-            layer_at, bounds_at = header.index("layer"), header.index("bounds")
+        elif ctx.words.layer_bounds_headers and set(ctx.words.layer_bounds_headers) <= set(header):
+            layer_name, bounds_name = ctx.words.layer_bounds_headers
+            layer_at, bounds_at = header.index(layer_name), header.index(bounds_name)
             for row in table["rows"]:
                 if len(row) <= max(layer_at, bounds_at):
                     continue
-                name = LAYER_ROW_NAMES.get(normalize_cell(row[layer_at]).replace(" ", ""))
+                name = ctx.words.layer_names.get(normalize_cell(row[layer_at]).replace(" ", ""))
                 if name is None:
                     continue
                 printed = _printed_bounds(row[bounds_at])
@@ -1355,7 +1473,7 @@ def check_e2(ctx: Context) -> List[str]:
         if source_id not in pool_ids:
             problems.append(where + " cites " + repr(source_id) + ", which is not in source_pool")
     # inside the Evidence Sources block every token is a citation; elsewhere a range is not
-    block = "\n".join(_block_lines(ctx, "Evidence Sources"))
+    block = "\n".join(_block_lines(ctx, ctx.words.blocks[4]))
     cited = set(SOURCE_TOKEN_RE.findall(block))
     cited.update(SOURCE_TOKEN_RE.findall(SOURCE_RANGE_RE.sub(" ", ctx.plain)))
     for token in sorted(cited):
@@ -1500,7 +1618,7 @@ def check_e8(ctx: Context) -> List[str]:
     for figure in _list(ctx.card, "core_figures"):
         if _dict(figure).get("provenance") == "illustrative":
             illustrative = True
-    if illustrative and "illustrative" not in ctx.plain[:400].lower():
+    if illustrative and ctx.words.illustrative not in ctx.plain[:400].lower():
         problems.append("the card carries illustrative data but the output has no illustrative banner in its first 400 characters")
     return problems
 
@@ -1538,9 +1656,12 @@ def check_d1(ctx: Context) -> List[str]:
 def check_d2(ctx: Context) -> List[str]:
     if not _list(ctx.card, "core_figures"):
         return []
-    if any_table_has_headers(ctx.tables, ("Cross-check", "Treatment")):
+    if any_table_has_headers(ctx.tables, ctx.words.core_figure_headers):
         return []
-    return ["core_figures is not empty but no table header carries Cross-check and Treatment"]
+    return [
+        "core_figures is not empty but no table header carries "
+        + " and ".join(ctx.words.core_figure_headers)
+    ]
 
 
 def check_d3(ctx: Context) -> List[str]:
@@ -1928,15 +2049,21 @@ def check_c6(ctx: Context) -> List[str]:
         return []
     lines = [
         search_text(line)
-        for line in _block_lines(ctx, "Data Freshness") + _block_lines(ctx, "Confidence And Limits")
+        for block in ctx.words.freshness_blocks
+        for line in _block_lines(ctx, block)
     ]
     problems: List[str] = []
     for name in gapped:
-        if not any(has_word(line, *LAYER_WORDS[name]) and has_word(line, "unavailable") for line in lines):
+        if not any(
+            has_word(line, *ctx.words.layer_words[name]) and has_word(line, ctx.words.gap_word)
+            for line in lines
+        ):
             problems.append(
                 "required layer "
                 + name
-                + " is a gap, but no line in Data Freshness or Confidence And Limits names it Unavailable; "
+                + " is a gap, but no line in "
+                + " or ".join(ctx.words.freshness_blocks)
+                + " names it Unavailable; "
                 + "the line must carry the layer's name, so naming only its missing inputs does not count"
             )
     return problems
@@ -1996,13 +2123,14 @@ def run_checks(
     text: str,
     skill: Optional[str] = None,
     repo: Optional[RepoInputs] = None,
+    lang: str = "en",
 ) -> List[Result]:
     """Run the schema check and every semantic check; one result per check id."""
     repo = repo if repo is not None else load_repo_inputs()
     results: List[Result] = []
     for message in mini_schema.validate(card, repo.schema):
         results.append(Result("SCHEMA", False, message))
-    ctx = Context(card, text, skill=skill, repo=repo)
+    ctx = Context(card, text, skill=skill, repo=repo, lang=lang)
     for check_id, function in CHECKS:
         try:
             problems = function(ctx)
@@ -2028,6 +2156,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--lang",
+        choices=sorted(WORDS),
+        default="en",
+        help=(
+            "the language the output is written in; the closed vocabularies (label values, "
+            "freshness grades, test statuses, rule ids, source ids) stay in English in every language"
+        ),
+    )
+    parser.add_argument(
         "--json",
         dest="as_json",
         action="store_true",
@@ -2049,7 +2186,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
 
     try:
-        results = run_checks(card, text, skill=args.skill, repo=repo)
+        results = run_checks(card, text, skill=args.skill, repo=repo, lang=args.lang)
     except mini_schema.UnsupportedSchema as exc:
         print("ERROR: the state card schema cannot be used: " + str(exc), file=sys.stderr)
         return 2
@@ -2066,6 +2203,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "card": args.card,
             "output": args.output,
             "skill": args.skill,
+            "lang": args.lang,
             "owning_skill": owning,
             "ok": not failures,
             "exit_code": exit_code,
