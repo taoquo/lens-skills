@@ -30,7 +30,7 @@ Write the label on one line with its three companions:
 
 ```text
 <stance> · conviction <high|medium|low> · evidence <complete|partial|gap> · <standing|event-dated>[ · event <name> on <YYYY-MM-DD>][ · short-candidate]
-  | horizon <N>d | review <YYYY-MM-DD> | binding constraint: <rule ID or test>
+  | horizon <N>d | review <YYYY-MM-DD> | binding constraint: <rule ID, test, or NONE>
 ```
 
 `horizon` is calendar days. The binding constraint is defined under `Adjudication`.
@@ -57,7 +57,8 @@ These are hard constraints, and the output validator checks each one.
 - An upstream layer can only add a bound, never remove one. Each dimension takes its tightest bound. Bounds are never averaged, traded off, or cancelled.
 - A bound on stance does not change conviction, and the reverse.
 - A missing upstream layer is `Unavailable`, not neutral: it contributes `evidence = gap`, and G2 then sets conviction to `low`. A skipped layer is not evidence.
-- State where an upstream input came from: a prior lens output with its date, a user-provided view, or an assumption made in this run. An assumed layer is CC-21.
+- State where an upstream input came from: `prior-lens-output` with its date, `user-provided`, or `assumed` (CC-21).
+- A bound from a domain-read effect, a degradation table, or a skill's own gate that has no chain row takes the ID `GATE:<name>` and is named in the output.
 
 ### Domain Reads And Their Effects
 
@@ -89,7 +90,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 | CC-04 | Company valuation is rich against the fair value range | `stance ≠ add-candidate`; use `hold` or `trim-review` |
 | CC-05 | The catalyst is fully priced, crowded, or has a demanding implied move | That catalyst cannot support `add-candidate`; `contingency = event-dated` |
 | CC-06 | The portfolio already holds the same risk driver at high concentration | A new name in the same cluster: `stance ≠ add-candidate`, overlap stated, and `conviction ≤ low` or `evidence = gap` |
-| CC-07 | Any required layer is `gap` | `evidence = gap`; a constructive stance has `conviction = low`; name the gap as `Unavailable` in `Data Freshness` or `Confidence And Limits` |
+| CC-07 | Any required layer is `gap` | `evidence = gap`; a constructive stance has `conviction = low`; name the layer as `Unavailable` in `Data Freshness` or `Confidence And Limits`; naming only its missing inputs does not count |
 | CC-08 | A maturity, covenant test, or cash-runway limit falls inside the horizon | `conviction ≤ low` until the funding path is sourced. See `credit-and-cross-asset.md` |
 | CC-09 | Credit is weakening while the equity holds | Red flag; `conviction ≤ medium`; name the divergence |
 | CC-10 | A probability is stated without a reference class | Replace the number with directional language; `conviction ≤ medium` |
@@ -107,7 +108,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 
 ### Adjudication
 
-- The label names its binding constraint: the chain row, red flag, or evidence gap that set the tightest bound. A label without one is incomplete. When rules bind different dimensions, name the one that bounds the most dimensions.
+- The label names its binding constraint: the chain row, valuation test, red flag, evidence gap, or skill gate that set the tightest bound. A label without one is incomplete. When rules bind different dimensions, name the one that bounds the most dimensions. A label the grammar alone bound names the constraint that rule rests on; a label no rule bound writes `NONE`.
 - When layers point in different directions, take the tighter bound on each dimension. Do not average scores, split the difference, or default to the middle.
 - `hold` is a substantive read: state what remains intact, what is missing, and the single dated evidence that would move the label.
 - If the strongest support and the binding constraint cannot be reconciled on the available evidence, set evidence to `gap` and name the missing input.
@@ -115,7 +116,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 
 ### Red-Team Trigger
 
-A label runs the `Red-Team Pass` in `review-and-calibration.md` when the stance is anything other than `hold`, when contingency is `event-dated`, or when `short-candidate` is present; a negative stance runs the symmetric bull case. If the opposing case cannot be answered, tighten the label or set evidence to `gap`. Thesis decay and calibration outcome are defined in `calibration.md`.
+A label runs the `Red-Team Pass` in `review-and-calibration.md` when the stance is anything other than `hold`, when contingency is `event-dated`, when `short-candidate` is present, or when a `hold` names a binding constraint, which makes it the product of a cap. A negative stance runs the symmetric bull case; a capped `hold` runs the strongest case for a different stance. If the opposing case cannot be answered, tighten the label or set evidence to `gap`. Thesis decay and calibration outcome are defined in `calibration.md`.
 
 ## Conviction And Data Quality
 
@@ -137,7 +138,7 @@ Red flags cannot be averaged away by a high total score. State each one in `Red 
 Market Regime -> Sector / Industry -> Company Quality And Valuation -> Catalyst / Timing -> Portfolio Role And Risk -> Research Label
 ```
 
-The chain keeps one attractive score from overpowering the decision context. The modes in `skill-routing.md` select how much of it to run; they do not change the constraints.
+The modes in `skill-routing.md` select how much of the chain to run; they do not change the constraints.
 
 ## Standard Output Blocks
 

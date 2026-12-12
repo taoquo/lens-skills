@@ -27,7 +27,7 @@ Choose the lightest mode that answers the user:
 | Long-term quality, Buffett-style, "worth holding" | `quick-value-score` | Ticker or company name, plus the latest annual or interim report | Six-dimension score plus key risks |
 | Latest earnings, quarterly/annual report, guidance | `earnings-deepdive` | Ticker, reporting period, and the filing or release for that period | Key forces plus focused module analysis |
 | "Is the valuation high or low?" / "Is it expensive now?" | `valuation-read` | Ticker, dated price, normalized earnings, a real 10-year yield, an ERP, and a named peer set | Four-test read with each test status, the denominator grade, WACC range, binding test, and caps |
-| "Is it cheap versus its own history?" / PE or PB band | `valuation-band` | Ticker, dated price, TTM earnings, and at least 3 years of trading history | Band position, percentile, slope, failure checks, and a valuation-band figure or table fallback; test T1 of `valuation-read`; it only bounds the label |
+| "Is it cheap versus its own history?" / PE or PB band | `valuation-band` | Ticker, dated price, TTM earnings, and at least 750 daily observations (about three years) | Band position, percentile, slope, failure checks, and a valuation-band figure or table fallback; test T1 of `valuation-read`; it only bounds the label |
 | "Can I buy/sell/add/trim now?" | `decision-framework` | Ticker, dated current price, share count, net debt, and the latest cash flow statement | Research label, implied expectations, margin of safety, triggers |
 | Broad or ambiguous stock analysis | Hybrid | Ticker or company name | Start with conclusion, then combine the needed modes |
 
@@ -50,7 +50,7 @@ Read only the references needed:
 - For any multiple, fair value range, cheap-or-expensive judgement, or margin-of-safety claim, read `../references/implied-expectations.md` and solve for what the price requires.
 - For any conclusion resting on reported profit, margin, growth, or cash conversion, read `../references/earnings-quality-screens.md` and compute the screens.
 - For long-term holding quality, management assessment, M&A or issuance history, or any conclusion that credits future reinvestment, read `../references/capital-allocation-record.md` and build the sources-and-uses ledger before judging the record.
-- For the step-by-step of each mode (`quick-value-score`, `earnings-deepdive`, `valuation-read`, `valuation-band`, `decision-framework`), read `references/modes.md`.
+- For the step-by-step of each mode, read `references/modes.md`.
 - For regional details, read `references/regional-market-guide.md`.
 - For source priority, freshness TTL, and query patterns, read `references/data-sources.md`; for public endpoints, their traps, and the point-in-time rule behind a historical multiple, read `../references/market-data-feeds.md`.
 - For valuation methods, a high-or-low question, or a four-test read, read `references/valuation-read.md`; for a historical PE or PB band or a percentile read, read `references/valuation-band.md`.
@@ -95,7 +95,7 @@ Apply the timestamp, freshness, and core-figure rules in `../references/data-dis
 - For trigger-price, add-candidate, trim-review, exit-review, or valuation-sensitive conclusions, verify the current price and at least one core valuation input from two sources.
 - Price data older than the latest completed trading session is `Stale` for any price-sensitive conclusion, even if it sits inside a generic TTL.
 - Run every figure that carries the valuation or rating through the core figure check in `../references/data-discipline.md` before stating a strong label.
-- Build the TTM denominator from filed reports, not a vendor series; a vendor PE/PB history is Tier 3, so reconcile the price to a second source or bound conviction at `medium`. Run the bridge in `references/earnings-normalization.md` when a one-off, SBC, or cycle extreme is material.
+- Build the TTM denominator from filed reports, not a vendor series; a vendor's computed PE/PB history is Tier 3, so reconcile the price to a second source or bound conviction at `medium`. Run the bridge in `references/earnings-normalization.md` when a one-off, SBC, or cycle extreme is material.
 - A forward multiple, implied growth rate, or beat/miss comparison states its `consensus_date`, contributor count, and 90-day revision per `Consensus Estimates` in `../references/consensus-record.md`. A snapshot with no date is `Undated`.
 
 Degrade conclusions as follows:

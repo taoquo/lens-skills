@@ -95,7 +95,7 @@ class FixtureTests(CheckCase):
     def test_every_check_reports_exactly_one_result(self):
         card, text = self.full()
         ids = [result.id for result in self.results(card, text)]
-        self.assertEqual(ids.count("S1"), 1)
+        self.assertEqual(ids.count("STR-1"), 1)
         self.assertEqual(sorted(set(ids) - {"SCHEMA"}), sorted(vo.CHECK_IDS))
 
     def test_a_broken_card_never_crashes_a_check(self):
@@ -231,6 +231,46 @@ class SchemaValidatorTests(unittest.TestCase):
         errors = mini_schema.validate(card, REPO.schema)
         self.assertTrue(any("label" in message for message in errors))
 
+    def test_the_shipped_schema_accepts_a_gap_id_with_a_digit(self):
+        card = load_card(FULL)
+        card["bounds"][0]["rule"] = "GAP:tier1_source"
+        self.assertEqual(mini_schema.validate(card, REPO.schema), [])
+
+    def test_the_shipped_schema_rejects_an_uppercase_gap_id(self):
+        card = load_card(FULL)
+        card["bounds"][0]["rule"] = "GAP:Tier1"
+        self.assertTrue(mini_schema.validate(card, REPO.schema))
+
+    def test_the_shipped_schema_does_not_require_a_valuation_currency(self):
+        card = load_card(FULL)
+        del card["valuation"]["currency"]
+        self.assertEqual(mini_schema.validate(card, REPO.schema), [])
+
+    def test_the_shipped_schema_accepts_a_gate_id(self):
+        card = load_card(FULL)
+        card["bounds"][0]["rule"] = "GATE:two-method"
+        self.assertEqual(mini_schema.validate(card, REPO.schema), [])
+
+    def test_the_shipped_schema_rejects_a_bare_none_rule_id(self):
+        card = load_card(FULL)
+        card["bounds"][0]["rule"] = "NONE"
+        self.assertTrue(mini_schema.validate(card, REPO.schema))
+
+    def test_the_shipped_schema_accepts_none_as_a_binding_id(self):
+        card = load_card(FULL)
+        card["label"]["binding_constraint"] = "NONE"
+        self.assertEqual(mini_schema.validate(card, REPO.schema), [])
+
+    def test_the_shipped_schema_requires_a_published_at(self):
+        card = load_card(FULL)
+        del card["source_pool"][0]["published_at"]
+        self.assertTrue(mini_schema.validate(card, REPO.schema))
+
+    def test_the_shipped_schema_accepts_a_freshness_reason(self):
+        card = load_card(GAP)
+        card["freshness"][0]["reason"] = "not published by the fixture source"
+        self.assertEqual(mini_schema.validate(card, REPO.schema), [])
+
 
 class SchemaResultTests(CheckCase):
     """How the tool reports schema errors."""
@@ -251,20 +291,20 @@ class SchemaResultTests(CheckCase):
 class StructureTests(CheckCase):
     def test_s1_passes(self):
         card, text = self.full()
-        self.assertPasses("S1", card, text)
+        self.assertPasses("STR-1", card, text)
 
     def test_s1_fails_when_a_block_is_missing(self):
         card, text = self.full()
-        self.assertFails("S1", card, text.replace("## Decision Impact", "## Impact"))
+        self.assertFails("STR-1", card, text.replace("## Decision Impact", "## Impact"))
 
     def test_s1_fails_when_the_blocks_are_out_of_order(self):
         card, text = self.full()
-        self.assertFails("S1", card, "## Evidence Sources\n\nduplicate\n\n" + text)
+        self.assertFails("STR-1", card, "## Evidence Sources\n\nduplicate\n\n" + text)
 
     def test_s1_fails_when_a_domain_block_follows_data_freshness(self):
         card, text = self.full()
         self.assertFails(
-            "S1", card, text.replace("## Evidence Sources", "## Core Figure Check\n\nmoved\n\n## Evidence Sources")
+            "STR-1", card, text.replace("## Evidence Sources", "## Core Figure Check\n\nmoved\n\n## Evidence Sources")
         )
 
     def test_s1_accepts_an_html_output_with_a_footer(self):
@@ -283,44 +323,44 @@ class StructureTests(CheckCase):
             + vo.DISCLAIMER
             + "</p></footer></body></html>"
         )
-        self.assertPasses("S1", card, html)
+        self.assertPasses("STR-1", card, html)
 
     def test_s2_passes(self):
         card, text = self.full()
-        self.assertPasses("S2", card, text)
+        self.assertPasses("STR-2", card, text)
 
     def test_s2_fails(self):
         card, text = self.full()
-        self.assertFails("S2", card, text.replace(vo.DISCLAIMER, "Not investment advice."))
+        self.assertFails("STR-2", card, text.replace(vo.DISCLAIMER, "Not investment advice."))
 
     def test_s3_passes_with_a_score_summary(self):
         card, text = self.full()
-        self.assertPasses("S3", card, text)
+        self.assertPasses("STR-3", card, text)
 
     def test_s3_passes_without_any_score_column(self):
         card, text = self.gap()
-        self.assertPasses("S3", card, text)
+        self.assertPasses("STR-3", card, text)
 
     def test_s3_fails_when_the_heading_is_renamed(self):
         card, text = self.full()
-        self.assertFails("S3", card, text.replace("## Score Summary", "## Score Table"))
+        self.assertFails("STR-3", card, text.replace("## Score Summary", "## Score Table"))
 
     def test_s4_passes_for_a_condensed_output(self):
         card, text = self.event()
-        self.assertPasses("S4", card, text)
+        self.assertPasses("STR-4", card, text)
 
     def test_s4_fails_when_the_wacc_line_is_missing(self):
         card, text = self.event()
         lines = [line for line in text.splitlines() if not line.startswith("WACC components:")]
-        self.assertFails("S4", card, "\n".join(lines))
+        self.assertFails("STR-4", card, "\n".join(lines))
 
     def test_s4_fails_when_the_source_pool_table_is_missing(self):
         card, text = self.event()
-        self.assertFails("S4", card, text.replace("| ID | Tier | Publisher | Locator | Used in |", "| Source |"))
+        self.assertFails("STR-4", card, text.replace("| ID | Tier | Publisher | Locator | Used in |", "| Source |"))
 
     def test_s4_is_not_applied_to_a_full_profile(self):
         card, text = self.full()
-        self.assertPasses("S4", card, text.replace("## Core Figure Check", "## Figures"))
+        self.assertPasses("STR-4", card, text.replace("## Core Figure Check", "## Figures"))
 
 
 class LabelTests(CheckCase):
@@ -358,6 +398,10 @@ class LabelTests(CheckCase):
         card["label"]["short"] = "short-candidate"
         self.assertFails("L2", card, text)
 
+    def test_e2_does_not_read_a_validator_check_id_as_a_source_id(self):
+        card, text = self.full()
+        self.assertPasses("E2", card, text + "\n\nThe structure check STR-2 failed, so the draft returns as REVISE.\n")
+
     def test_l2_fails_on_g6(self):
         card, text = self.event()
         card["label"]["review_due"] = "2026-12-24"
@@ -366,6 +410,20 @@ class LabelTests(CheckCase):
     def test_l2_passes_for_an_event_dated_label(self):
         card, text = self.event()
         self.assertPasses("L2", card, text)
+
+    def test_l2_passes_when_a_monday_holiday_pushes_the_first_trading_day_to_four_days(self):
+        # G6 admits the first trading day after the event. A Friday event whose Monday is a
+        # holiday is reviewed on the Tuesday, four calendar days later.
+        card, text = self.event()
+        card["label"]["event_date"] = "2026-12-11"
+        card["label"]["review_due"] = "2026-12-15"
+        self.assertPasses("L2", card, text)
+
+    def test_l2_fails_when_the_review_is_five_days_after_the_event(self):
+        card, text = self.event()
+        card["label"]["event_date"] = "2026-12-11"
+        card["label"]["review_due"] = "2026-12-16"
+        self.assertFails("L2", card, text)
 
     def test_l3_passes(self):
         card, text = self.full()
@@ -389,6 +447,32 @@ class LabelTests(CheckCase):
     def test_l3_passes_for_a_gap_binding_constraint(self):
         card, text = self.gap()
         self.assertPasses("L3", card, text)
+
+    def test_l3_rejects_a_grammar_id(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "G2"
+        self.assertFails("L3", card, text)
+
+    def test_l3_passes_for_a_gate_id_named_in_the_output(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "GATE:two-method"
+        self.assertPasses("L3", card, text + "\nThe two-method gate (GATE:two-method) is not satisfied.\n")
+
+    def test_l3_fails_when_a_gate_id_is_not_in_the_output(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "GATE:two-method"
+        self.assertFails("L3", card, text)
+
+    def test_l3_accepts_none_when_the_card_has_no_bounds(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "NONE"
+        card["bounds"] = []
+        self.assertPasses("L3", card, text)
+
+    def test_l3_rejects_none_when_the_card_has_bounds(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "NONE"
+        self.assertFails("L3", card, text)
 
     def test_l4_passes(self):
         card, text = self.full()
@@ -418,7 +502,56 @@ class LabelTests(CheckCase):
         card["bounds"].append(
             {"rule": "CC-01", "bound": "stance≠add-candidate", "from_layer": "regime"}
         )
+        card["layers"]["regime"]["bounds"] = ["stance≠add-candidate"]
+        text = text.replace(
+            "| Market regime | balanced | complete | this-run | none |",
+            "| Market regime | balanced | complete | this-run | stance ≠ add-candidate |",
+        )
         self.assertPasses("L4", card, text)
+
+    def bounds_table(self, card, rows):
+        body = "\n".join(
+            "| {} | {} | {} |".format(row["rule"], row["bound"], row["from_layer"]) for row in rows
+        )
+        return "\n| Rule | Bound | From layer |\n|---|---|---|\n" + body + "\n"
+
+    def test_l4_accepts_a_bounds_table_that_matches_the_card(self):
+        card, text = self.full()
+        self.assertPasses("L4", card, text + self.bounds_table(card, card["bounds"]))
+
+    def test_l4_fails_when_the_bounds_table_omits_a_bound(self):
+        card, text = self.full()
+        self.assertFails("L4", card, text + self.bounds_table(card, card["bounds"][:-1]))
+
+    def test_l4_fails_when_the_bounds_table_adds_a_bound(self):
+        card, text = self.full()
+        extra = {"rule": "CC-01", "bound": "stance <= hold", "from_layer": "regime"}
+        self.assertFails("L4", card, text + self.bounds_table(card, card["bounds"] + [extra]))
+
+    def test_l4_accepts_a_layer_bounds_column_that_matches_the_card(self):
+        card, text = self.gap()
+        self.assertPasses("L4", card, text)
+
+    def test_l4_fails_when_a_layer_bounds_column_omits_a_bound(self):
+        card, text = self.gap()
+        self.assertFails("L4", card, text.replace("evidence ≤ gap, conviction ≤ low", "evidence ≤ gap"))
+
+    def test_l4_fails_when_a_layer_bounds_column_adds_a_bound(self):
+        card, text = self.gap()
+        self.assertFails("L4", card, text.replace("| none |", "| stance ≤ hold |"))
+
+    def test_l4_reads_annotated_backticked_and_prose_layer_bounds(self):
+        card, text = self.gap()
+        annotated = text.replace(
+            "evidence ≤ gap, conviction ≤ low",
+            "`evidence ≤ gap` (GAP:sector_read); `conviction ≤ low` (CC-07)",
+        )
+        self.assertPasses("L4", card, annotated.replace("| none |", "| none; cannot raise stance above `hold` by itself |"))
+
+    def test_l4_fails_when_the_card_attributes_a_bound_the_layer_does_not_carry(self):
+        card, text = self.gap()
+        card["bounds"].append({"rule": "CC-15", "bound": "stance<=hold", "from_layer": "company"})
+        self.assertFails("L4", card, text)
 
     def test_l5_passes(self):
         card, text = self.full()
@@ -458,8 +591,20 @@ class LabelTests(CheckCase):
         card["label"]["horizon_days"] = 0
         self.assertFails("L7", card, text)
 
-    def test_l8_passes_when_no_trigger_applies(self):
+    def test_l8_passes_for_a_capped_hold(self):
         card, text = self.full()
+        self.assertPasses("L8", card, text)
+
+    def test_l8_fails_when_a_capped_hold_has_no_red_team_record(self):
+        card, text = self.full()
+        card["review"]["red_team"] = {"ran": False, "opposing_case": None, "answer": None}
+        self.assertFails("L8", card, text)
+
+    def test_l8_does_not_require_the_pass_for_an_unbound_hold(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "NONE"
+        card["bounds"] = []
+        card["review"]["red_team"] = {"ran": False, "opposing_case": None, "answer": None}
         self.assertPasses("L8", card, text)
 
     def test_l8_passes_for_an_event_dated_label(self):
@@ -469,6 +614,7 @@ class LabelTests(CheckCase):
     def test_l8_fails_when_the_red_team_did_not_run(self):
         card, text = self.full()
         card["label"]["stance"] = "trim-review"
+        card["review"]["red_team"]["ran"] = False
         self.assertFails("L8", card, text)
 
     def test_l8_fails_when_the_answer_is_empty(self):
@@ -513,6 +659,15 @@ class EvidenceTests(CheckCase):
         card, text = self.full()
         self.assertFails("E2", card, text + "\nThe claim rests on S9.\n")
 
+    def test_e2_ignores_a_range_of_ids_outside_the_evidence_block(self):
+        card, text = self.gap()
+        self.assertPasses("E2", card, text + "\nThe S1-S4 structure check is unverified.\n")
+
+    def test_e2_reads_a_range_inside_the_evidence_block(self):
+        card, text = self.gap()
+        text = text.replace("## Evidence Sources\n\n", "## Evidence Sources\n\nSources S1-S9.\n\n", 1)
+        self.assertFails("E2", card, text)
+
     def test_e3_passes(self):
         card, text = self.full()
         self.assertPasses("E3", card, text)
@@ -534,6 +689,11 @@ class EvidenceTests(CheckCase):
     def test_e3_fails_when_a_row_from_an_undated_source_is_dated(self):
         card, text = self.full()
         card["source_pool"][0]["as_of"] = None
+        self.assertFails("E3", card, text)
+
+    def test_e3_fails_when_a_pool_entry_has_no_published_at(self):
+        card, text = self.full()
+        del card["source_pool"][0]["published_at"]
         self.assertFails("E3", card, text)
 
     def test_e4_passes(self):
@@ -654,6 +814,16 @@ class DataTests(CheckCase):
         row["freshness"] = "Undated"
         self.assertPasses("D1", card, text)
 
+    def test_d1_passes_for_an_unavailable_row_with_a_reason(self):
+        card, text = self.gap()
+        self.assertPasses("D1", card, text)
+
+    def test_d1_fails_for_an_unavailable_row_without_a_reason(self):
+        card, text = self.gap()
+        row = next(item for item in card["freshness"] if item["freshness"] == "Unavailable")
+        del row["reason"]
+        self.assertFails("D1", card, text)
+
     def test_d2_passes(self):
         card, text = self.full()
         self.assertPasses("D2", card, text)
@@ -752,6 +922,11 @@ class TriggerTests(CheckCase):
             trigger["tests"] = trigger["tests"].replace("CC-13", "CC-12")
         self.assertFails("T3", card, text)
 
+    def test_t3_passes_when_the_binding_constraint_is_none(self):
+        card, text = self.full()
+        card["label"]["binding_constraint"] = "NONE"
+        self.assertPasses("T3", card, text)
+
     def test_t4_passes(self):
         card, text = self.full()
         self.assertPasses("T4", card, text)
@@ -771,6 +946,24 @@ class ValuationTests(CheckCase):
         card, text = self.full()
         card["valuation"]["tests"]["T1"]["status"] = "full"
         self.assertFails("V1", card, text)
+
+    def test_v1_fails_when_a_test_ran_without_a_currency(self):
+        card, text = self.full()
+        del card["valuation"]["currency"]
+        self.assertFails("V1", card, text)
+
+    def test_v1_allows_no_currency_when_every_test_is_missing(self):
+        card, text = self.full()
+        for test in card["valuation"]["tests"].values():
+            test["status"] = "Missing"
+        del card["valuation"]["currency"]
+        self.assertPasses("V1", card, text)
+
+    def test_v1_allows_no_currency_for_a_carried_read(self):
+        card, text = self.full()
+        card["layers"]["valuation"]["provenance"] = "prior-lens-output"
+        del card["valuation"]["currency"]
+        self.assertPasses("V1", card, text)
 
     def test_v2_passes(self):
         card, text = self.full()
@@ -831,6 +1024,12 @@ class ValuationTests(CheckCase):
         card, text = self.event()
         card["valuation"]["real_yield"]["currency"] = "EUR"
         self.assertFails("V4", card, text)
+
+    def test_v4_leaves_a_missing_valuation_currency_to_v1(self):
+        card, text = self.event()
+        del card["valuation"]["currency"]
+        self.assertPasses("V4", card, text)
+        self.assertFails("V1", card, text)
 
     def substitute(self):
         """The event fixture with T2 run on the nominal substitute."""

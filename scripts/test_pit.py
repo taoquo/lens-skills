@@ -119,6 +119,54 @@ def filed_on_or_before(entries, cutoff):
     return [entry for entry in entries if entry["filed"] <= cutoff]
 
 
+# A ten-for-one split. The cover-page count moves from 1,000,000 to 10,100,000 between the
+# count dated 2026-04-24 and the count dated 2026-07-24 (filed 2026-08-01), and the price
+# falls from 200 to 20 on 2026-06-10.
+SPLIT_COVER = [
+    fact(None, "2025-04-25", 990_000, "2025-05-01", "0001-25-0001"),
+    fact(None, "2025-07-25", 995_000, "2025-08-01", "0001-25-0002"),
+    fact(None, "2025-10-24", 998_000, "2025-11-01", "0001-25-0003"),
+    fact(None, "2026-02-10", 1_000_000, "2026-02-15", "0001-26-0001", "10-K"),
+    fact(None, "2026-04-24", 1_000_000, "2026-05-01", "0001-26-0002"),
+    fact(None, "2026-07-24", 10_100_000, "2026-08-01", "0001-26-0004"),
+    fact(None, "2026-10-23", 10_200_000, "2026-11-01", "0001-26-0005"),
+    fact(None, "2027-02-10", 10_300_000, "2027-02-15", "0001-27-0001", "10-K"),
+]
+SPLIT_PRICES = [
+    ("2026-05-15", 210.0),
+    ("2026-06-09", 200.0),
+    ("2026-06-10", 20.0),
+    ("2026-06-15", 22.0),
+    ("2026-11-15", 23.0),
+    ("2027-03-01", 24.0),
+]
+SPLIT_PRICE_DAYS = [(date.fromisoformat(day), price) for day, price in SPLIT_PRICES]
+# The same series with the price already restated for the split: the gap is gone.
+ADJUSTED_PRICES = [
+    ("2026-05-15", 21.0),
+    ("2026-06-09", 20.0),
+    ("2026-06-10", 20.0),
+    ("2026-06-15", 22.0),
+    ("2026-11-15", 23.0),
+    ("2027-03-01", 24.0),
+]
+ADJUSTED_PRICE_DAYS = [(date.fromisoformat(day), price) for day, price in ADJUSTED_PRICES]
+# EPS for the filer that split. The filings after 2026-06-10 report the post-split basis and
+# carry no restated first-quarter comparative, so the second quarter of 2026 is the
+# difference of a post-split year-to-date figure and a pre-split one.
+SPLIT_EPS_FACTS = [
+    fact("2025-01-01", "2025-03-31", 0.08, "2025-05-01", "0001-25-0001"),
+    fact("2025-01-01", "2025-06-30", 0.17, "2025-08-01", "0001-25-0002"),
+    fact("2025-01-01", "2025-09-30", 0.28, "2025-11-01", "0001-25-0003"),
+    fact("2025-01-01", "2025-12-31", 0.40, "2026-02-15", "0001-26-0001", "10-K"),
+    fact("2026-01-01", "2026-03-31", 0.10, "2026-05-01", "0001-26-0002"),
+    fact("2026-01-01", "2026-03-31", 0.12, "2026-06-01", "0001-26-0003", "10-Q/A"),
+    fact("2026-01-01", "2026-06-30", 0.025, "2026-08-01", "0001-26-0004"),
+    fact("2026-01-01", "2026-09-30", 0.045, "2026-11-01", "0001-26-0005"),
+    fact("2026-01-01", "2026-12-31", 0.070, "2027-02-15", "0001-27-0001", "10-K"),
+]
+
+
 class TempCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -389,6 +437,208 @@ class PitTests(unittest.TestCase):
             self.build(pe_method="forward")
 
 
+class SplitTests(unittest.TestCase):
+    def setUp(self):
+        self.payload = companyfacts(NI_FACTS, DILUTED_FACTS, SPLIT_EPS_FACTS, SPLIT_COVER)
+
+    def build(self, payload=None, prices=None, **kwargs):
+        rows, summary = ld.build_pit(payload or self.payload, prices or SPLIT_PRICE_DAYS, [NI], **kwargs)
+        return {row["date"]: row for row in rows}, summary
+
+    def test_a_row_before_the_split_is_untouched(self):
+        rows, _ = self.build()
+        self.assertEqual(rows["2026-05-15"]["shares"], 1_000_000)
+        self.assertAlmostEqual(rows["2026-05-15"]["pe"], 500.0)
+        self.assertNotIn("split-adjusted", rows["2026-05-15"]["basis"])
+
+    def test_a_forward_split_restates_the_earlier_count_from_the_gap_onward(self):
+        rows, _ = self.build()
+        before = rows["2026-06-09"]
+        after = rows["2026-06-10"]
+        self.assertEqual(before["shares"], 1_000_000)
+        self.assertAlmostEqual(before["pe"], 200.0 * 1_000_000 / 440_000)
+        self.assertEqual(after["shares"], 10_000_000)
+        self.assertAlmostEqual(after["pe"], before["pe"])
+        self.assertEqual(after["status"], "ok")
+        self.assertIn("split-adjusted=10@2026-06-10", after["basis"])
+        self.assertIn("|split-adjusted/10", after["fact_ids"])
+        # The row still says what was filed by its own date; the restatement is an event, not a filing.
+        self.assertEqual(after["known_at"], "2026-06-01")
+
+    def test_a_row_after_the_split_says_which_share_basis_it_is_on(self):
+        rows, _ = self.build()
+        self.assertNotIn("after-split", rows["2026-06-09"]["basis"])
+        self.assertTrue(rows["2026-06-10"]["basis"].endswith("after-split=10@2026-06-10"))
+        self.assertTrue(rows["2026-11-15"]["basis"].endswith("after-split=10@2026-06-10"))
+        adjusted, _ = self.build(prices=ADJUSTED_PRICE_DAYS, price_basis="adjusted")
+        self.assertNotIn("after-split", adjusted["2026-05-15"]["basis"])
+
+    def test_the_count_filed_after_the_split_is_used_as_filed(self):
+        rows, _ = self.build()
+        self.assertEqual(rows["2026-11-15"]["shares"], 10_200_000)
+        self.assertNotIn("split-adjusted", rows["2026-11-15"]["basis"])
+        self.assertAlmostEqual(rows["2026-11-15"]["pe"], 23.0 * 10_200_000 / 570_000)
+        self.assertNotIn("split-adjusted", rows["2027-03-01"]["basis"])
+
+    def test_the_split_is_recorded_in_the_summary(self):
+        _, summary = self.build()
+        self.assertEqual(
+            summary["splits"],
+            [
+                {
+                    "date": "2026-06-10",
+                    "ratio": 10.0,
+                    "source": "price-gap",
+                    "before": "2026-04-24",
+                    "after": "2026-07-24",
+                    "confirmed_at": "2026-08-01",
+                    "price_factor": 0.1,
+                }
+            ],
+        )
+        self.assertEqual(summary["basis_unverified"], 0)
+        self.assertEqual(summary["price_basis"], "unadjusted")
+        self.assertEqual(summary["warnings"], [])
+
+    def test_the_ratio_is_the_count_jump_snapped_to_a_simple_fraction(self):
+        # The count jump is 10.1x because the filer issued shares; the split itself is ten for one.
+        _, summary = self.build()
+        self.assertEqual(summary["splits"][0]["ratio"], 10.0)
+        self.assertEqual(ld.simple_ratio(9.855), 10.0)
+        self.assertEqual(ld.simple_ratio(1.62), 1.6)
+        self.assertEqual(ld.simple_ratio(0.101), 0.1)
+
+    def test_a_count_jump_no_price_move_confirms_is_unverified(self):
+        rows, summary = self.build(prices=ADJUSTED_PRICE_DAYS)
+        for day in ("2026-05-15", "2026-06-09", "2026-06-10", "2026-06-15"):
+            self.assertEqual(rows[day]["status"], "basis_unverified")
+            self.assertIsNone(rows[day]["pe"])
+            self.assertIsNone(rows[day]["ttm_eps"])
+            self.assertIn("basis-unverified", rows[day]["basis"])
+        self.assertEqual(rows["2026-05-15"]["shares"], 1_000_000)
+        self.assertEqual(rows["2026-11-15"]["status"], "ok")
+        self.assertEqual(summary["basis_unverified"], 4)
+        self.assertEqual(summary["splits"], [])
+        self.assertIn("no single-day price move matches it", summary["warnings"][0])
+
+    def test_a_declared_split_is_used_as_given(self):
+        rows, summary = self.build(prices=ADJUSTED_PRICE_DAYS, declared_splits=[(date(2026, 6, 10), 10.0)])
+        self.assertEqual(rows["2026-06-09"]["shares"], 1_000_000)
+        self.assertEqual(rows["2026-06-10"]["status"], "ok")
+        self.assertEqual(rows["2026-06-10"]["shares"], 10_000_000)
+        self.assertEqual(summary["splits"][0]["source"], "declared")
+        self.assertEqual(summary["splits"][0]["ratio"], 10.0)
+        self.assertEqual(summary["basis_unverified"], 0)
+        self.assertEqual(summary["warnings"], [])
+
+    def test_declaring_no_splits_turns_the_check_off(self):
+        rows, summary = self.build(prices=ADJUSTED_PRICE_DAYS, declared_splits=[])
+        self.assertEqual(rows["2026-06-10"]["status"], "ok")
+        self.assertEqual(rows["2026-06-10"]["shares"], 1_000_000)
+        self.assertEqual(summary["splits"], [])
+        self.assertEqual(summary["warnings"], [])
+
+    def test_the_eps_method_restates_earnings_filed_before_the_split(self):
+        rows, _ = self.build(pe_method="eps")
+        self.assertAlmostEqual(rows["2026-05-15"]["pe"], 500.0)
+        self.assertAlmostEqual(rows["2026-06-09"]["ttm_eps"], 0.44)
+        self.assertAlmostEqual(rows["2026-06-10"]["ttm_eps"], 0.044)
+        self.assertAlmostEqual(rows["2026-06-10"]["pe"], rows["2026-06-09"]["pe"])
+        self.assertIn("split-adjusted=10@2026-06-10", rows["2026-06-10"]["basis"])
+
+    def test_a_year_to_date_difference_across_the_split_is_taken_on_one_basis(self):
+        rows, _ = self.build(pe_method="eps")
+        # Q2 2026 is H1 (0.025, filed after the split) less Q1 (0.12, filed before it, restated to 0.012).
+        # The four quarters known on 2026-11-15 are Q4 2025 through Q3 2026, all on the post-split basis.
+        self.assertAlmostEqual(rows["2026-11-15"]["ttm_eps"], 0.012 + 0.012 + 0.013 + 0.020)
+        self.assertAlmostEqual(rows["2026-11-15"]["pe"], 23.0 / 0.057)
+        self.assertAlmostEqual(rows["2027-03-01"]["ttm_eps"], 0.012 + 0.013 + 0.020 + 0.025)
+
+    def test_the_eps_method_flags_rows_that_use_pre_jump_earnings(self):
+        rows, summary = self.build(prices=ADJUSTED_PRICE_DAYS, pe_method="eps")
+        self.assertEqual({row["status"] for row in rows.values()}, {"basis_unverified"})
+        self.assertEqual(summary["basis_unverified"], 6)
+
+    def test_a_reverse_split_is_detected(self):
+        cover = [entry for entry in SPLIT_COVER if entry["filed"] < "2026-08-01"] + [
+            fact(None, "2026-07-24", 101_000, "2026-08-01", "0001-26-0004"),
+            fact(None, "2026-10-23", 102_000, "2026-11-01", "0001-26-0005"),
+            fact(None, "2027-02-10", 103_000, "2027-02-15", "0001-27-0001", "10-K"),
+        ]
+        prices = [
+            (date(2026, 5, 15), 21.0),
+            (date(2026, 6, 9), 20.0),
+            (date(2026, 6, 10), 200.0),
+            (date(2026, 11, 15), 230.0),
+        ]
+        rows, summary = ld.build_pit(companyfacts(NI_FACTS, cover=cover), prices, [NI])
+        rows = {row["date"]: row for row in rows}
+        self.assertEqual(summary["splits"][0]["ratio"], 0.1)
+        self.assertAlmostEqual(rows["2026-06-10"]["pe"], rows["2026-06-09"]["pe"])
+        self.assertEqual(rows["2026-06-10"]["shares"], 100_000)
+        self.assertEqual(rows["2026-11-15"]["shares"], 102_000)
+
+    def test_a_price_move_of_a_different_size_does_not_confirm_a_jump(self):
+        prices = [(date(2026, 6, 9), 200.0), (date(2026, 6, 10), 140.0)]
+        window = (date(2026, 4, 24), date(2026, 8, 1))
+        self.assertIsNone(ld.matching_price_gap(prices, 10.0, *window))
+        self.assertIsNone(ld.matching_price_gap(prices, 1.6, *window))
+        self.assertEqual(ld.matching_price_gap(prices, 1.45, *window), (date(2026, 6, 10), 0.7))
+
+    def test_a_gap_outside_the_window_is_not_a_match(self):
+        prices = [(date(2026, 4, 20), 200.0), (date(2026, 4, 21), 20.0)]
+        self.assertIsNone(ld.matching_price_gap(prices, 10.0, date(2026, 4, 24), date(2026, 8, 1)))
+
+    def test_a_split_confirmed_after_the_as_of_date_still_restates_the_rows(self):
+        rows, summary = self.build(as_of=date(2026, 6, 15))
+        self.assertEqual(rows["2026-06-10"]["status"], "ok")
+        self.assertEqual(rows["2026-06-10"]["shares"], 10_000_000)
+        self.assertEqual(rows["2026-06-10"]["known_at"], "2026-06-01")
+        self.assertEqual(summary["splits"][0]["confirmed_at"], "2026-08-01")
+        self.assertIn("after the last price date", summary["warnings"][0])
+
+    def test_a_rebuild_from_a_snapshot_truncated_to_the_row_date_flags_instead_of_restating(self):
+        cutoff = "2026-06-15"
+        then = companyfacts(
+            filed_on_or_before(NI_FACTS, cutoff),
+            filed_on_or_before(DILUTED_FACTS, cutoff),
+            filed_on_or_before(SPLIT_EPS_FACTS, cutoff),
+            filed_on_or_before(SPLIT_COVER, cutoff),
+        )
+        rows, summary = self.build(payload=then)
+        self.assertEqual(rows["2026-05-15"]["status"], "ok")
+        self.assertEqual(rows["2026-06-10"]["status"], "basis_unverified")
+        self.assertIsNone(rows["2026-06-10"]["pe"])
+        self.assertEqual(summary["splits"], [])
+        self.assertIn("the price fell to 0.1x on 2026-06-10", summary["warnings"][0])
+
+    def test_adjusted_prices_are_paired_with_counts_restated_to_the_latest_basis(self):
+        rows, summary = self.build(prices=ADJUSTED_PRICE_DAYS, price_basis="adjusted")
+        self.assertEqual(rows["2026-05-15"]["shares"], 10_000_000)
+        self.assertAlmostEqual(rows["2026-05-15"]["pe"], 21.0 * 10_000_000 / 420_000)
+        self.assertEqual(rows["2026-11-15"]["shares"], 10_200_000)
+        self.assertEqual(summary["splits"][0]["source"], "count-jump")
+        self.assertEqual({row["status"] for row in rows.values()}, {"ok"})
+        self.assertIn("adjusted prices are taken to be on the basis", summary["warnings"][0])
+
+    def test_the_adjusted_mode_restates_eps_to_the_latest_basis(self):
+        rows, _ = self.build(prices=ADJUSTED_PRICE_DAYS, price_basis="adjusted", pe_method="eps")
+        self.assertAlmostEqual(rows["2026-06-09"]["ttm_eps"], 0.044)
+        self.assertAlmostEqual(rows["2026-11-15"]["ttm_eps"], 0.057)
+
+    def test_an_unknown_price_basis_is_a_usage_error(self):
+        with self.assertRaises(ld.UsageError):
+            self.build(price_basis="split-adjusted")
+
+    def test_a_split_argument_is_parsed(self):
+        self.assertEqual(ld.parse_split("2024-06-10:10"), (date(2024, 6, 10), 10.0))
+        self.assertEqual(ld.parse_split("2024-06-10=10:1"), (date(2024, 6, 10), 10.0))
+        self.assertEqual(ld.parse_split("2020-03-02=1:10"), (date(2020, 3, 2), 0.1))
+        for bad in ("2024-06-10", "10-06-2024:2", "2024-06-10:0", "2024-06-10:-2", "2024-06-10=2:0", "2024-06-10:x"):
+            with self.assertRaises(ld.UsageError):
+                ld.parse_split(bad)
+
+
 class PriceCsvTests(TempCase):
     def test_prices_are_sorted_and_deduplicated(self):
         path = self.write("prices.csv", "date,close\n2026-06-15,22\n2026-05-15,21\n2026-05-15,21.5\n")
@@ -521,6 +771,100 @@ class PitCommandTests(TempCase):
             with self.subTest(name):
                 result = self.run_pit(*args, "--ni-tag", NI, "--output", out)
                 self.assertEqual(result.returncode, 2, result.stderr)
+
+
+class SplitCommandTests(TempCase):
+    def setUp(self):
+        super().setUp()
+        self.facts = self.dir / "facts.json"
+        self.facts.write_text(
+            json.dumps(companyfacts(NI_FACTS, DILUTED_FACTS, SPLIT_EPS_FACTS, SPLIT_COVER)), encoding="utf-8"
+        )
+        self.prices = self.write(
+            "prices.csv", "date,close\n" + "".join(f"{day},{price}\n" for day, price in SPLIT_PRICES)
+        )
+        self.adjusted = self.write(
+            "adjusted.csv", "date,close\n" + "".join(f"{day},{price}\n" for day, price in ADJUSTED_PRICES)
+        )
+        self.out = self.dir / "pit.csv"
+
+    def run_split(self, prices, *args):
+        env = dict(os.environ)
+        env.update({"HTTP_PROXY": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9"})
+        return subprocess.run(
+            [sys.executable, "-I", str(SCRIPTS / "lens_data.py"), "pit",
+             "--facts", str(self.facts),
+             "--prices", str(prices),
+             "--ni-tag", NI,
+             "--output", str(self.out),
+             *args],
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=self.dir,
+        )
+
+    def rows(self):
+        with self.out.open(newline="", encoding="utf-8") as handle:
+            return {row["date"]: row for row in csv.DictReader(handle)}
+
+    def test_the_command_restates_a_confirmed_split(self):
+        result = self.run_split(self.prices)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary["splits"][0]["date"], "2026-06-10")
+        self.assertEqual(summary["splits"][0]["ratio"], 10.0)
+        self.assertEqual(summary["basis_unverified"], 0)
+        rows = self.rows()
+        self.assertEqual(rows["2026-06-09"]["shares"], "1000000")
+        self.assertEqual(rows["2026-06-10"]["shares"], "10000000")
+        self.assertEqual(rows["2026-06-10"]["status"], "ok")
+
+    def test_adjusted_prices_without_a_declared_split_are_unverified(self):
+        result = self.run_split(self.adjusted)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary["splits"], [])
+        self.assertEqual(summary["basis_unverified"], 4)
+        self.assertIn("basis_unverified", result.stderr)
+        rows = self.rows()
+        self.assertEqual(rows["2026-06-10"]["status"], "basis_unverified")
+        self.assertEqual(rows["2026-06-10"]["pe"], "")
+        self.assertEqual(rows["2026-11-15"]["status"], "ok")
+
+    def test_a_declared_split_replaces_detection(self):
+        result = self.run_split(self.adjusted, "--splits", "2026-06-10=10:1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary["splits"][0]["source"], "declared")
+        self.assertEqual(summary["basis_unverified"], 0)
+        self.assertEqual(self.rows()["2026-06-10"]["shares"], "10000000")
+
+    def test_the_adjusted_price_basis_restates_every_count(self):
+        result = self.run_split(self.adjusted, "--price-basis", "adjusted")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary["price_basis"], "adjusted")
+        self.assertEqual(summary["splits"][0]["source"], "count-jump")
+        rows = self.rows()
+        self.assertEqual(rows["2026-05-15"]["shares"], "10000000")
+        self.assertEqual(rows["2026-11-15"]["shares"], "10200000")
+
+    def test_declaring_no_splits_is_accepted(self):
+        result = self.run_split(self.adjusted, "--splits", "none")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary["splits"], [])
+        self.assertEqual(summary["basis_unverified"], 0)
+
+    def test_a_malformed_split_argument_is_a_usage_error(self):
+        for bad in ("June 2024", "2024-06-10:0"):
+            result = self.run_split(self.prices, "--splits", bad)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("--splits", result.stderr)
+        result = self.run_split(self.prices, "--splits", "none", "--splits", "2026-06-10:10")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("cannot be combined", result.stderr)
 
 
 class BandInputTests(TempCase):
@@ -672,12 +1016,77 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertEqual(mixed["dominant"], "mixed")
         self.assertAlmostEqual(mixed["residual"], 0.0, places=9)
 
+    def test_a_split_between_the_two_ends_makes_the_stored_decomposition_inconsistent(self):
+        first = pc.Point(date(2026, 1, 1), 40.0, price=200.0, eps=5.0, basis="pe=price*shares/ttm_ni")
+        last = pc.Point(
+            date(2026, 12, 1),
+            50.0,
+            price=30.0,
+            eps=0.6,
+            basis="pe=price*shares/ttm_ni;after-split=10@2026-06-10",
+        )
+        result = pc.decompose(first, last)
+        # The identity holds on the stored values, and the bases still differ.
+        self.assertAlmostEqual(result["residual"], 0.0, places=9)
+        self.assertFalse(result["consistent"])
+        self.assertEqual(result["basis_ratio"], 10.0)
+        self.assertEqual(result["dominant"], "inconsistent")
+        restated = result["restated"]
+        self.assertAlmostEqual(restated["price_change_pct"], 50.0)
+        self.assertAlmostEqual(restated["eps_change_pct"], 20.0)
+        self.assertAlmostEqual(restated["pe_change_pct"], 25.0)
+        self.assertAlmostEqual(restated["residual"], 0.0, places=9)
+        self.assertEqual(restated["dominant"], "multiple")
+
+    def test_two_ends_on_one_share_basis_are_consistent(self):
+        basis = "pe=price*shares/ttm_ni;after-split=10@2026-06-10"
+        first = pc.Point(date(2026, 1, 1), 40.0, price=20.0, eps=0.5, basis=basis)
+        last = pc.Point(date(2026, 12, 1), 50.0, price=30.0, eps=0.6, basis=basis)
+        result = pc.decompose(first, last)
+        self.assertTrue(result["consistent"])
+        self.assertIsNone(result["basis_ratio"])
+        self.assertNotIn("restated", result)
+        self.assertEqual(result["dominant"], "multiple")
+
     def test_the_decomposition_needs_price_and_earnings(self):
         day = date(2026, 1, 1)
         self.assertIsNone(pc.decompose(pc.Point(day, 40.0), pc.Point(day, 50.0)))
 
     def test_a_series_without_prices_has_no_decomposition(self):
         self.assertIsNone(self.diagnose([20 + index for index in range(60)])["eps_pe_decomposition"])
+
+
+class BandChartSplitTests(TempCase):
+    def test_a_split_inside_the_window_is_reported_and_restated(self):
+        rows = ["date,pe,price,ttm_eps,known_at,basis"]
+        for index in range(40):
+            day = (date(2026, 1, 1) + timedelta(days=index)).isoformat()
+            if index < 20:
+                rows.append(f"{day},40,200,5.0,{day},pe=price*shares/ttm_ni")
+            else:
+                rows.append(f"{day},40,20,0.5,{day},pe=price*shares/ttm_ni;after-split=10@2026-01-21")
+        source = self.write("pit.csv", "\n".join(rows) + "\n")
+        diagnostics_path = self.dir / "diagnostics.json"
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+            code = pc.main(
+                [
+                    "--input", str(source),
+                    "--output", str(self.dir / "band.svg"),
+                    "--window", "30",
+                    "--min-obs", "10",
+                    "--diagnostics", str(diagnostics_path),
+                ]
+            )
+        self.assertEqual(code, 0, errors.getvalue())
+        self.assertIn("a split falls between 2026-01-11 and 2026-02-09", errors.getvalue())
+        result = json.loads(diagnostics_path.read_text(encoding="utf-8"))["eps_pe_decomposition"]
+        self.assertFalse(result["consistent"])
+        self.assertEqual(result["basis_ratio"], 10.0)
+        self.assertEqual(result["dominant"], "inconsistent")
+        self.assertAlmostEqual(result["restated"]["price_change_pct"], 0.0)
+        self.assertAlmostEqual(result["restated"]["eps_change_pct"], 0.0)
+        self.assertEqual(result["restated"]["dominant"], "mixed")
 
 
 class BandChartTests(TempCase):

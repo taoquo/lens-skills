@@ -8,7 +8,7 @@ against the company's own history, or when the `valuation-read` mode runs T1.
 
 A historical valuation band answers one question: where does the current multiple sit in the company's own history? It does not forecast the multiple, produce a target price, or replace the implied-expectations read. Treat it as a cross-check on the valuation layer, not as a standalone signal.
 
-Use it when the company has positive, comparable TTM earnings and at least three years of trading history. Prefer five years or one full business cycle. Do not use it for pre-profit companies, negative earnings, banks and insurers (use P/B versus ROE, or P/EV), cyclicals without normalized earnings, or a company whose business, accounting, or share count has structurally changed inside the window. If the user asks for a band in one of those cases, say why the multiple is not comparable and route to the appropriate method.
+Use it when the company has positive, comparable TTM earnings and at least 750 daily observations of history (about three years of trading days). Prefer 1,250 (about five years) or one full business cycle. Do not use it for pre-profit companies, negative earnings, banks and insurers (use P/B versus ROE, or P/EV), cyclicals without normalized earnings, or a company whose business, accounting, or share count has structurally changed inside the window. If the user asks for a band in one of those cases, say why the multiple is not comparable and route to the appropriate method.
 
 ### Data Contract
 
@@ -19,11 +19,11 @@ Use it when the company has positive, comparable TTM earnings and at least three
 
 ### Rolling, Point-In-Time Construction
 
-- Choose a trailing window `W` of at least 750 trading days (about three years); prefer 1,250 days (about five years) or one full cycle. State the window and the number of observations. If a structural break falls inside the window, use only the post-break period and say so.
+- Choose a trailing window `W` of at least 750 observations (about three years of trading days on a daily series); prefer 1,250 (about five years) or one full cycle. State the window and the number of valid observations inside it. If a structural break falls inside the window, use only the post-break period and say so.
 - At each date `t`, compute the band from observations in `[t-W, t]` only. A full-sample mean and standard deviation drawn across history uses future information and cannot be used as a signal or in a backtest. A full-sample band may be shown as a descriptive all-history reference, clearly labelled and not used for the percentile or signal.
 - Primary band: percentile channel. Use P20/P80 for a 60 percent central band, or P16/P84 for a 68 percent band. State the coverage. Percentiles do not assume normality and are less distorted by a long right tail.
 - Cross-check: compute the band on log-PE with the same window. Raw PE mean ± `k` standard deviations may be shown as a visual cross-check only; state `k`, the empirical coverage, and the fact that PE is right-skewed. Do not describe a raw ±1σ band as a 68 percent band unless the realised coverage is 68 percent.
-- Require at least 250 observations. With fewer, set band evidence to `gap` or extend the window; do not draw a band from a handful of points.
+- Draw a band at a date only when its window holds at least 250 valid observations. With fewer in the latest window, set band evidence to `gap` or extend the window; do not draw a band from a handful of points.
 - Use the same denominator convention for the current multiple and the historical series. Do not mix reported and adjusted PE in one band.
 
 ### Window Diagnostics
@@ -43,6 +43,8 @@ the diagnostics with it:
   a valuation read.
 
 `eps_pe_decomposition` returns the log decomposition of the price move over the same window.
+When the input carries the `basis` column of `lens_data.py pit` and a split falls between the
+two ends, `consistent` is `false` and `restated` carries the decomposition on one basis.
 When the denominator grade is `Watch`, run `rolling_band` a second time on the normalized
 series and show the gap between the two bands.
 
@@ -95,7 +97,7 @@ When a historical band is used, state:
 - The window diagnostics: effective sample, pinned segment with its dates, band width and its percentile.
 - The EPS(TTM) and multiple contribution to the price move over the same window.
 - The failure checks and any that are unavailable.
-- The resulting valuation read and the conviction bound. If the denominator is not reconciled to filings, bound conviction at `medium`; if the history is shorter than 750 days, set evidence to `gap` rather than give a strong read.
+- The resulting valuation read and the conviction bound. If the denominator is not reconciled to filings, bound conviction at `medium`; if the history is shorter than 750 observations, set evidence to `gap` rather than give a strong read.
 
 A worked arithmetic check:
 

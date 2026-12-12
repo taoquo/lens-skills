@@ -43,6 +43,7 @@ import csv
 import html
 import json
 import math
+import re
 import sys
 from bisect import bisect_right
 from dataclasses import dataclass
@@ -65,6 +66,7 @@ PE_COLOR = "#2F5D8A"
 BAND_COLOR = "#B83D2E"
 TTM_FORMULA = "PE(TTM) = total market cap / TTM net profit attributable to parent"
 MAX_RATE_GAP_DAYS = 7
+BASIS_TOKEN = re.compile(r"(?:^|;)after-split=([0-9.eE+-]+)@\d{4}-\d{2}-\d{2}")
 
 
 @dataclass(frozen=True)
@@ -74,6 +76,7 @@ class Point:
     price: float | None = None
     eps: float | None = None
     published: date | None = None
+    basis: str | None = None
 
 
 @dataclass(frozen=True)
@@ -178,7 +181,7 @@ def read_rows(
             if not math.isfinite(pe) or pe <= 0:
                 skipped += 1
                 continue
-            points.append(Point(day, pe, price, eps, published))
+            points.append(Point(day, pe, price, eps, published, (row.get("basis") or "").strip() or None))
     if not points:
         raise SystemExit("no positive PE observations found")
     points.sort(key=lambda p: p.day)
@@ -194,12 +197,45 @@ def read_rows(
     return points, {"mode": mode, "skipped": skipped, "lookahead": lookahead, "not_ok": not_ok}
 
 
+def basis_factor(point: Point) -> float:
+    """How many times the share basis of a row is the basis of the series' first row.
+
+    The factor is read from the `after-split` token that `lens_data.py pit` writes in the
+    `basis` column of a row dated after a split. A row without the column, or without the
+    token, is on the first row's basis.
+    """
+    if not point.basis:
+        return 1.0
+    match = BASIS_TOKEN.search(point.basis)
+    return float(match.group(1)) if match else 1.0
+
+
 def decompose(first: Point, last: Point) -> dict | None:
-    """Split a price move into its earnings and multiple parts: log P = log EPS + log PE."""
+    """Split a price move into its earnings and multiple parts: log P = log EPS + log PE.
+
+    The two ends are compared as stored. When the input carries the `basis` column of
+    `lens_data.py pit` and a split falls between them, the ends are on different share
+    bases: the result is not consistent, `basis_ratio` is the factor between the bases,
+    and `restated` carries the same decomposition with the start row put on the end
+    row's basis.
+    """
     result = lc.eps_pe_decomposition(first.price, first.eps, first.pe, last.price, last.eps, last.pe)
     if result is None:
         return None
-    return {"start": first.day.isoformat(), "end": last.day.isoformat(), **result}
+    ratio = basis_factor(last) / basis_factor(first)
+    out = {
+        "start": first.day.isoformat(),
+        "end": last.day.isoformat(),
+        **result,
+        "basis_ratio": ratio if ratio != 1.0 else None,
+    }
+    if ratio != 1.0:
+        out["consistent"] = False
+        out["dominant"] = "inconsistent"
+        out["restated"] = lc.eps_pe_decomposition(
+            first.price / ratio, first.eps / ratio, first.pe, last.price, last.eps, last.pe
+        )
+    return out
 
 
 def diagnostics(
@@ -661,6 +697,22 @@ def main(argv: Iterable[str] | None = None) -> int:
         args.diagnostics.write_text(
             json.dumps(diagnostics(band, points, args, info, normalized), indent=2) + "\n", encoding="utf-8"
         )
+    decomposition = decompose(points[max(0, len(points) - args.window)], points[-1])
+    if decomposition is not None and not decomposition["consistent"]:
+        if decomposition["basis_ratio"]:
+            print(
+                f"a split falls between {decomposition['start']} and {decomposition['end']}: the two ends are on "
+                f"share bases {decomposition['basis_ratio']}x apart, so the stored price and EPS legs are not "
+                f"comparable and no dominant side is reported; `restated` carries the decomposition on one basis",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"the price and the earnings are not on one basis between {decomposition['start']} and "
+                f"{decomposition['end']}: the end price is {decomposition['implied_ratio']}x what its PE and EPS "
+                f"imply relative to the start, so no dominant side is reported",
+                file=sys.stderr,
+            )
     line = (
         f"Latest: {result['date']} PE {result['pe']:.2f} | "
         f"lower {result['lower']} | mid {result['middle']} | upper {result['upper']} | "

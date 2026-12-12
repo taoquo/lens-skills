@@ -4,11 +4,13 @@
     feeds   list the registry, filtered by market or status
     health  check the enabled feeds, record what answered, and mark the ones that did
     fetch   retrieve one feed, write a snapshot, and return the payload envelope
-    pit     pair a price series with the earnings and share count known on each date
+    pit     pair a price series with the earnings and share count known on each date,
+            restating both for the splits the price series confirms
 
 The registry is `scripts/feeds.json`; its human-readable twin is
 `references/market-data-feeds.md`. Every payload is written under `data/snapshots/` and
-is never executed: the parsers read JSON and CSV and nothing else.
+is never executed: the parsers read JSON and CSV, and a filing document is written as
+bytes and checked for emptiness, nothing more.
 
 Contract
 --------
@@ -105,6 +107,8 @@ URL_RE = re.compile(r"^https?://[^\s()]+$")
 PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 RATE_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*req(?:uests?)?\s*/\s*(s|sec|second|min|minute)$", re.IGNORECASE)
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ACCESSION_RE = re.compile(r"^\d{10}-?\d{2}-?\d{6}$")
+DOCUMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:htm|html|txt|xml)$", re.IGNORECASE)
 STAMP_RE = re.compile(r"^\d{8}T\d{6}Z")
 SIDECAR_SUFFIX = ".envelope.json"
 FEED_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9.*-]*)`\s*\|(.+)\|\s*$")
@@ -129,6 +133,7 @@ RESOURCE_KIND = {
     "sec-companyfacts": "identifier",
     "sec-submissions": "identifier",
     "sec-companyconcept": "tag",
+    "sec-filing-document": "identifier",
     "fred-series": "identifier",
     "treasury-real-yield": "identifier",
     "treasury-nominal-yield": "identifier",
@@ -137,12 +142,35 @@ RESOURCE_KIND = {
 # The control call tells them apart.
 CONTROL_FEED = {"sec-companyconcept": ("sec-submissions", ("cik",))}
 PARAM_NORMALIZERS = {"cik": lambda value: value.zfill(10) if value.isdigit() else value}
+# Feeds whose parameters take a form of their own. A filing document lives on the EDGAR
+# archive path: the CIK without leading zeros, the accession number without dashes, and
+# the primary document's file name.
+DOCUMENT_FEEDS = frozenset({"sec-filing-document"})
+
+
+def document_params(params: Dict[str, str]) -> Dict[str, str]:
+    out = dict(params)
+    cik = out.get("cik", "")
+    if cik.isdigit():
+        out["cik"] = cik.lstrip("0") or "0"
+    accession = out.get("accession", "")
+    if not ACCESSION_RE.match(accession):
+        raise UsageError(f"accession expects 10-2-6 digits, with or without dashes, got {accession!r}")
+    out["accession"] = accession.replace("-", "")
+    document = out.get("document", "")
+    if not DOCUMENT_RE.match(document):
+        raise UsageError(f"document expects a file name ending in .htm, .html, .txt, or .xml, got {document!r}")
+    return out
+
+
+FEED_PARAM_NORMALIZERS = {"sec-filing-document": document_params}
 # Known-positive probes. They are public identifiers, not credentials.
 PROBES = {
     "sec-companyfacts": {"cik": "0000320193"},
     "sec-companyconcept": {"cik": "0000320193", "taxonomy": "us-gaap", "tag": "Assets"},
     "sec-frames": {"taxonomy": "us-gaap", "tag": "Assets", "unit": "USD", "period": "CY2024Q4I"},
     "sec-submissions": {"cik": "0000320193"},
+    "sec-filing-document": {"cik": "0001045810", "accession": "0001045810-26-000021", "document": "nvda-20260125.htm"},
     "treasury-real-yield": {"year": "{year}"},
     "treasury-nominal-yield": {"year": "{year}"},
     "cboe-vix-history": {},
@@ -158,6 +186,13 @@ DILUTED_SHARES_TAG = "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding"
 EPS_TAG = "us-gaap:EarningsPerShareDiluted"
 NCI_TAG = "us-gaap:NetIncomeLossAttributableToNoncontrollingInterest"
 PIT_COLUMNS = ["date", "price", "ttm_ni", "shares", "ttm_eps", "pe", "known_at", "status", "basis", "fact_ids"]
+
+# Share-count basis changes.
+SPLIT_JUMP_FACTOR = 1.5  # a cover-page count that changes by at least this factor is a split candidate
+SPLIT_GAP_FACTOR = 1.25  # a single-day price move at least this large can be a split's gap
+SPLIT_MATCH_TOLERANCE = 0.10  # the gap's implied ratio must be within this distance of the count jump
+SPLIT_SNAP_TOLERANCE = 0.03  # a count jump within this distance of a simple fraction is that fraction
+SPLIT_UNEXPLAINED_FACTOR = 2.0  # a single-day move at least this large that no count jump explains is reported
 
 
 class LensDataError(Exception):
@@ -280,7 +315,13 @@ def update_catalogue_rows(path: Path, updates: Dict[str, Dict[str, Any]], column
 # --------------------------------------------------------------------------------------
 
 
-def parse_params(pairs: List[str]) -> Dict[str, str]:
+def feed_params(feed_id: Optional[str], params: Dict[str, str]) -> Dict[str, str]:
+    """Apply the feed's own parameter rules, when it has any."""
+    normalizer = FEED_PARAM_NORMALIZERS.get(feed_id or "")
+    return normalizer(params) if normalizer else params
+
+
+def parse_params(pairs: List[str], feed_id: Optional[str] = None) -> Dict[str, str]:
     params: Dict[str, str] = {}
     for pair in pairs or []:
         key, separator, value = pair.partition("=")
@@ -288,7 +329,7 @@ def parse_params(pairs: List[str]) -> Dict[str, str]:
         if not separator or not key or not value:
             raise UsageError(f"--param expects key=value, got {pair!r}")
         params[key] = PARAM_NORMALIZERS.get(key, lambda text: text)(value.strip())
-    return params
+    return feed_params(feed_id, params)
 
 
 def build_url(endpoint: str, params: Dict[str, str]) -> str:
@@ -426,10 +467,18 @@ def get_with_retry(
 # --------------------------------------------------------------------------------------
 
 
-def sniff_kind(body: bytes, content_type: str) -> Optional[str]:
-    """json, csv, or None when the payload is neither."""
+def sniff_kind(body: bytes, content_type: str, allow_html: bool = False) -> Optional[str]:
+    """json, csv, html, or None when the payload is none of them.
+
+    A feed that declares a document accepts an HTML or plain-text body that starts with
+    a tag, and nothing else; every other feed treats HTML as an error page.
+    """
     ctype = (content_type or "").split(";")[0].strip().lower()
     head = body.lstrip()[:1]
+    if allow_html:
+        if (ctype in HTML_TYPES or ctype in ("text/plain", "")) and (head == b"<" or not body.strip()):
+            return "html"
+        return None
     if head in (b"{", b"[") and ctype not in HTML_TYPES:
         return "json"
     if ctype in CSV_TYPES:
@@ -589,8 +638,14 @@ def parse_csv(raw: bytes) -> Parsed:
 
 
 def parse_payload(path: Path, kind: str) -> Parsed:
-    """Read a snapshot file. The file is data: it is parsed, never executed."""
+    """Read a snapshot file. The file is data: it is parsed, never executed.
+
+    A document is not parsed here. Its bytes are counted, and reading its text is a
+    separate step that treats what it says as data.
+    """
     raw = path.read_bytes()
+    if kind == "html":
+        return Parsed("html", 1 if raw.strip() else 0, None, None)
     return parse_json(raw) if kind == "json" else parse_csv(raw)
 
 
@@ -614,7 +669,7 @@ def params_digest(params: Dict[str, str]) -> str:
 
 def snapshot_name(params: Dict[str, str], moment: datetime, kind: Optional[str]) -> str:
     stamp = moment.strftime("%Y%m%dT%H%M%SZ")
-    extension = {"json": "json", "csv": "csv"}.get(kind or "", "bin")
+    extension = {"json": "json", "csv": "csv", "html": "htm"}.get(kind or "", "bin")
     if not params:
         return f"{stamp}.{extension}"
     slug = "-".join(f"{key}-{params[key]}" for key in sorted(params))
@@ -648,7 +703,7 @@ def latest_snapshot(snapshot_root: Path, feed_id: str, params: Dict[str, str]) -
         suffix = "-" + params_digest(params) + "."
         names = [name for name in candidates if suffix in name]
     else:
-        names = [name for name in candidates if re.match(r"^\d{8}T\d{6}Z\.(json|csv|bin)$", name)]
+        names = [name for name in candidates if re.match(r"^\d{8}T\d{6}Z\.(json|csv|htm|bin)$", name)]
     return directory / max(names) if names else None
 
 
@@ -749,9 +804,10 @@ def fetch_offline(
         "dataset": feed_id,
         "tier": feed.get("tier"),
     }
-    kind = sniff_kind(raw, "")
+    document = feed_id in DOCUMENT_FEEDS
+    kind = sniff_kind(raw, "", allow_html=document)
     if kind is None:
-        envelope["error"] = "the snapshot is neither JSON nor CSV"
+        envelope["error"] = "the snapshot is not an HTML document" if document else "the snapshot is neither JSON nor CSV"
         return finish(envelope, "unrecognized", EXIT_UNRECOGNIZED)
     parsed = parse_payload(snapshot, kind)
     envelope["periods"] = parsed.periods
@@ -838,7 +894,7 @@ def command_fetch(
         raise UsageError(f"unknown feed id {args.feed_id!r}; run `feeds` to list the registry")
     if args.as_of and not DATE_RE.match(args.as_of):
         raise UsageError(f"--as-of expects YYYY-MM-DD, got {args.as_of!r}")
-    params = parse_params(args.param)
+    params = parse_params(args.param, args.feed_id)
     if args.offline:
         try:
             url = build_url(feed.get("endpoint", ""), params)
@@ -890,13 +946,16 @@ def command_fetch(
 
     moment = now()
     content_type = response.headers.get("content-type", "")
-    kind = sniff_kind(response.body, content_type)
+    document = feed["feed_id"] in DOCUMENT_FEEDS
+    kind = sniff_kind(response.body, content_type, allow_html=document)
     snapshot = write_snapshot(snapshot_root, feed["feed_id"], params, moment, kind, response.body)
     envelope["snapshot"] = display_path(snapshot)
     envelope["sha256"] = hashlib.sha256(response.body).hexdigest()
     envelope["fetched_at"] = iso(moment)
     if kind is None:
-        envelope["error"] = f"the response is {content_type or 'of an unknown type'} and is neither JSON nor CSV"
+        envelope["error"] = f"the response is {content_type or 'of an unknown type'} and " + (
+            "is not an HTML document" if document else "is neither JSON nor CSV"
+        )
         result = finish(envelope, "unrecognized", EXIT_UNRECOGNIZED)
     else:
         parsed = parse_payload(snapshot, kind)
@@ -959,7 +1018,7 @@ def command_health(
         try:
             if params is None:
                 raise RefusedError(f"{feed_id} has no known-positive probe in this tool")
-            url = build_url(feed.get("endpoint", ""), params)
+            url = build_url(feed.get("endpoint", ""), feed_params(feed_id, params))
             headers = check_policy(feed, environ)
         except LensDataError as exc:
             entry["state"] = "refused" if isinstance(exc, RefusedError) else "unconfigured"
@@ -980,9 +1039,11 @@ def command_health(
             entry["error"] = "HTTP 404: the probe identifier was not resolved"
         elif response.status != 200:
             entry["error"] = f"HTTP {response.status}: {body_snippet(response.body)}".rstrip(": ")
-        elif sniff_kind(response.body, response.headers.get("content-type", "")) is None:
+        elif sniff_kind(response.body, response.headers.get("content-type", ""), allow_html=feed_id in DOCUMENT_FEEDS) is None:
             entry["state"] = "unrecognized"
-            entry["error"] = "the response is neither JSON nor CSV"
+            entry["error"] = (
+                "the response is not an HTML document" if feed_id in DOCUMENT_FEEDS else "the response is neither JSON nor CSV"
+            )
         else:
             entry["state"] = "ok"
             verified[feed_id] = {"last_checked": moment.date().isoformat(), "status": "verified"}
@@ -1136,12 +1197,254 @@ def shares_outstanding(payload: Dict[str, Any], cutoff: date) -> Optional[Tuple[
     return None
 
 
+class Split(NamedTuple):
+    """One change of share-count basis, from the older basis to the newer one."""
+
+    date: date  # the first price date on the new basis, or the filing date of the first count on it
+    ratio: float  # shares on the new basis per share on the old basis
+    source: str  # "declared", "price-gap", or "count-jump"
+    before: Optional[date]  # cover date of the last count on the old basis
+    after: Optional[date]  # cover date of the first count on the new basis
+    confirmed_at: Optional[date]  # filing date of the first count on the new basis
+    price_factor: Optional[float]  # the single-day price move that matched the jump
+
+
+class Suspect(NamedTuple):
+    """A basis change the tool could not confirm, and the dates whose rows it puts in doubt."""
+
+    since: Optional[date]  # the first row date in doubt; None when every earlier row is in doubt too
+    until: date  # a share count or EPS figure filed before this date may be on the older basis
+    reason: str
+
+
+def cover_count_series(payload: Dict[str, Any]) -> List[Dated]:
+    """The cover-page share count of each cover date, the latest filed for that date.
+
+    Unlike a row's figures this reads the whole snapshot. A split is an event a holder
+    saw on its date, and the count that confirms it is often filed after an `--as-of`
+    that falls between the two; no row uses a count filed after its own date.
+    """
+    latest: Dict[date, Dated] = {}
+    for fact in concept_facts(payload, SHARES_TAG):
+        if fact.value <= 0:
+            continue
+        current = latest.get(fact.end)
+        if current is None or (fact.filed, fact.identifier) > (current.filed, current.identifier):
+            latest[fact.end] = fact
+    return [latest[day] for day in sorted(latest)]
+
+
+def simple_ratio(value: float) -> Optional[float]:
+    """The split-like fraction n/m closest to `value`, when within the snap tolerance.
+
+    A candidate has n and m at most 20 and the smaller of the two at most 5, which covers
+    the ratios splits are declared in (2:1, 3:2, 4:3, 5:4, 8:5, 10:1, 20:1, and their
+    inverses) and leaves out fractions no filer announces, such as 13:8.
+    """
+    best: Optional[float] = None
+    for numerator in range(1, 21):
+        for denominator in range(1, 21):
+            if numerator == denominator or min(numerator, denominator) > 5:
+                continue
+            candidate = numerator / denominator
+            if abs(candidate / value - 1) > SPLIT_SNAP_TOLERANCE:
+                continue
+            if best is None or abs(candidate - value) < abs(best - value):
+                best = candidate
+    return best
+
+
+def matching_price_gap(
+    prices: List[Tuple[date, float]], jump: float, low: date, high: date
+) -> Optional[Tuple[date, float]]:
+    """The single-day price move inside (low, high] whose implied ratio is closest to a count jump.
+
+    A split moves the price by about 1/jump on one day. The day that matches best is a
+    match only inside the tolerance, so a count jump and a price move of different sizes
+    do not pair up.
+    """
+    best: Optional[Tuple[date, float]] = None
+    best_distance: Optional[float] = None
+    for (_, previous), (day, price) in zip(prices, prices[1:]):
+        if day <= low or day > high or previous <= 0 or price <= 0:
+            continue
+        factor = price / previous
+        if 1 / SPLIT_GAP_FACTOR < factor < SPLIT_GAP_FACTOR:
+            continue
+        distance = abs((1 / factor) / jump - 1)
+        if best_distance is None or distance < best_distance:
+            best, best_distance = (day, factor), distance
+    if best is None or best_distance is None or best_distance > SPLIT_MATCH_TOLERANCE:
+        return None
+    return best
+
+
+def resolve_splits(
+    payload: Dict[str, Any],
+    prices: List[Tuple[date, float]],
+    declared: Optional[List[Tuple[date, float]]],
+    price_basis: str,
+) -> Tuple[List[Split], List[Suspect], List[str]]:
+    """The splits the rows are restated for, the basis changes the tool could not confirm, and warnings.
+
+    `declared` is None when the tool detects splits, a list when the caller states them,
+    and an empty list when the caller states there are none. Detection pairs each jump
+    in the cover-page count with a single-day price move of about the inverse factor
+    between the earlier count's cover date and the later count's filing date; the ratio
+    is the count jump, snapped to a simple fraction, because the day's own return makes
+    the price gap a noisy measure of it.
+    """
+    splits: List[Split] = []
+    suspects: List[Suspect] = []
+    warnings: List[str] = []
+    if declared is not None:
+        splits = [Split(day, ratio, "declared", None, None, None, None) for day, ratio in declared]
+        splits.sort(key=lambda split: split.date)
+        return splits, suspects, warnings
+    counts = cover_count_series(payload)
+    matched: List[date] = []
+    for earlier, later in zip(counts, counts[1:]):
+        jump = later.value / earlier.value
+        if not (jump >= SPLIT_JUMP_FACTOR or jump <= 1 / SPLIT_JUMP_FACTOR):
+            continue
+        ratio = simple_ratio(jump) or jump
+        if price_basis == "adjusted":
+            splits.append(Split(later.filed, ratio, "count-jump", earlier.end, later.end, later.filed, None))
+            continue
+        gap = matching_price_gap(prices, jump, earlier.end, later.filed)
+        if gap is None:
+            suspects.append(
+                Suspect(
+                    None,
+                    later.filed,
+                    f"the cover-page share count changed {jump:.4g}x between {earlier.end} and {later.end} and no "
+                    f"single-day price move matches it, so every row that uses a share count or EPS figure filed "
+                    f"before {later.filed} is basis_unverified; pass --splits DATE:RATIO if it was a split, "
+                    f"--price-basis adjusted if the prices are adjusted, or --splits none if it was not a split",
+                )
+            )
+            continue
+        splits.append(Split(gap[0], ratio, "price-gap", earlier.end, later.end, later.filed, gap[1]))
+        matched.append(gap[0])
+    if price_basis == "adjusted":
+        warnings.append(
+            "adjusted prices are taken to be on the basis of the latest share count in the snapshot; "
+            "every earlier count and EPS figure is restated to it"
+        )
+        return splits, suspects, warnings
+    share_filings = {
+        fact.filed for tag in (SHARES_TAG, DILUTED_SHARES_TAG) for fact in concept_facts(payload, tag)
+    }
+    for (_, previous), (day, price) in zip(prices, prices[1:]):
+        if previous <= 0 or price <= 0 or day in matched:
+            continue
+        factor = price / previous
+        if 1 / SPLIT_UNEXPLAINED_FACTOR < factor < SPLIT_UNEXPLAINED_FACTOR:
+            continue
+        if factor <= 1 / SPLIT_UNEXPLAINED_FACTOR and not any(filed > day for filed in share_filings):
+            suspects.append(
+                Suspect(
+                    day,
+                    day,
+                    f"the price fell to {factor:.4g}x on {day} and the snapshot has no share count filed after "
+                    f"that date, so every row from {day} that uses a share count or EPS figure filed before "
+                    f"{day} is basis_unverified; pass --splits {day}:{1 / factor:.4g} if it was a split, or "
+                    f"--splits none if it was not",
+                )
+            )
+            continue
+        warnings.append(
+            f"a single-day price move of {factor:.4g}x on {day} is not explained by the cover-page share count; "
+            f"pass --splits {day}:{1 / factor:.4g} if it was a split"
+        )
+    return splits, suspects, warnings
+
+
+def split_record(split: Split) -> Dict[str, Any]:
+    return {
+        "date": split.date.isoformat(),
+        "ratio": split.ratio,
+        "source": split.source,
+        "before": split.before.isoformat() if split.before else None,
+        "after": split.after.isoformat() if split.after else None,
+        "confirmed_at": split.confirmed_at.isoformat() if split.confirmed_at else None,
+        "price_factor": split.price_factor,
+    }
+
+
+def restate(
+    fact: Dated, kind: str, day: date, splits: List[Split], price_basis: str
+) -> Tuple[Dated, List[Split]]:
+    """A fact on the price's basis, and the splits that were applied to it.
+
+    `kind` is "cover" for a cover-page share count, "period" for a weighted average, and
+    "eps" for an earnings-per-share figure; a share count is multiplied by the split
+    ratio and an EPS figure is divided by it. Net income is not restated: a split does
+    not change it.
+
+    With unadjusted prices a figure is restated only for a split that was filed after
+    the figure and no later than the row's date, so each row stays on the basis of its
+    own price. With adjusted prices every figure is restated to the latest basis in the
+    snapshot.
+    """
+    factor = 1.0
+    applied: List[Split] = []
+    for split in splits:
+        if price_basis == "adjusted":
+            if kind == "cover":
+                boundary = split.after if split.after is not None else split.date
+                older = fact.end < boundary
+            else:
+                older = fact.filed < split.date
+        else:
+            older = fact.filed < split.date <= day
+        if older:
+            factor *= split.ratio
+            applied.append(split)
+    if not applied:
+        return fact, applied
+    value = fact.value / factor if kind == "eps" else fact.value * factor
+    return fact._replace(value=value, identifier=f"{fact.identifier}|split-adjusted/{factor:g}"), applied
+
+
+def filed_of(identifier: str) -> date:
+    """The filing date inside a fact identifier built by `concept_facts`."""
+    return iso_date(identifier.split("|")[3])
+
+
+def parse_split(value: str) -> Tuple[date, float]:
+    """`DATE:RATIO` or `DATE=N:M`, for example 2024-06-10:10 or 2024-06-10=10:1."""
+    text = value.strip()
+    if "=" in text:
+        day_text, ratio_text = text.split("=", 1)
+    elif ":" in text:
+        day_text, ratio_text = text.split(":", 1)
+    else:
+        raise UsageError(f"--splits expects DATE:RATIO or DATE=N:M, got {value!r}")
+    if not DATE_RE.match(day_text.strip()):
+        raise UsageError(f"--splits expects a YYYY-MM-DD date, got {value!r}")
+    ratio_text = ratio_text.strip()
+    try:
+        if ":" in ratio_text:
+            numerator, denominator = ratio_text.split(":", 1)
+            ratio = float(numerator) / float(denominator)
+        else:
+            ratio = float(ratio_text)
+    except (ValueError, ZeroDivisionError):
+        raise UsageError(f"--splits expects a positive ratio, got {value!r}") from None
+    if not math.isfinite(ratio) or ratio <= 0:
+        raise UsageError(f"--splits expects a positive ratio, got {value!r}")
+    return iso_date(day_text), ratio
+
+
 def build_pit(
     payload: Dict[str, Any],
     prices: List[Tuple[date, float]],
     ni_tags: List[str],
     as_of: Optional[date] = None,
     pe_method: str = "market-cap",
+    price_basis: str = "unadjusted",
+    declared_splits: Optional[List[Tuple[date, float]]] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Pair every price date with the earnings and the share count known on that date.
 
@@ -1149,16 +1452,25 @@ def build_pit(
     column is that net income over the share count, a derived helper and not a reported
     EPS. The EPS method sums the four reported quarterly diluted EPS figures, each on its
     own weighted average, and PE = price / that sum.
+
+    Share-count basis. A split that the price series confirms restates a count or EPS
+    figure filed before it on the rows dated from the price gap onward, so the price and
+    the count are on one basis. A count jump no price move confirms, and a halved price
+    on a day the snapshot has no later count for, leave the rows that use the older
+    figures `basis_unverified` with no multiple.
     """
     if pe_method not in ("market-cap", "eps"):
         raise UsageError(f"unknown --pe-method {pe_method!r}")
+    if price_basis not in ("unadjusted", "adjusted"):
+        raise UsageError(f"unknown --price-basis {price_basis!r}")
     facts_by_tag = {tag: concept_facts(payload, tag) for tag in ni_tags}
     eps_facts = concept_facts(payload, EPS_TAG) if pe_method == "eps" else []
+    visible = [(day, price) for day, price in prices if as_of is None or day <= as_of]
+    splits, suspects, split_warnings = resolve_splits(payload, visible, declared_splits, price_basis)
     rows: List[Dict[str, Any]] = []
     counts: Dict[str, int] = {}
-    for day, price in prices:
-        if as_of is not None and day > as_of:
-            continue
+    flagged: List[Suspect] = []
+    for day, price in visible:
         cutoff = day if as_of is None else min(day, as_of)
         row: Dict[str, Any] = {
             "date": day.isoformat(),
@@ -1173,8 +1485,10 @@ def build_pit(
             "fact_ids": "",
         }
         identifiers: List[str] = []
+        basis_identifiers: List[str] = []
         known: Optional[date] = None
         basis: List[str] = []
+        active = splits if price_basis == "adjusted" else [split for split in splits if split.date <= day]
         ttm = None
         tag_used = None
         for tag in ni_tags:
@@ -1189,24 +1503,35 @@ def build_pit(
             basis.append("ni=" + str(tag_used))
         shares = shares_outstanding(payload, cutoff)
         if shares is not None:
-            row["shares"] = shares[0]
-            identifiers.append(shares[2].identifier)
-            known = shares[2].filed if known is None else max(known, shares[2].filed)
+            kind = "cover" if shares[1] == "dei-cover-page" else "period"
+            fact, applied = restate(shares[2], kind, day, active, price_basis)
+            row["shares"] = fact.value
+            identifiers.append(fact.identifier)
+            basis_identifiers.append(fact.identifier)
+            known = fact.filed if known is None else max(known, fact.filed)
             basis.append("shares=" + shares[1])
+            basis.extend(dict.fromkeys(f"split-adjusted={split.ratio:g}@{split.date.isoformat()}" for split in applied))
         if pe_method == "market-cap":
             if ttm is None:
                 row["status"] = "missing:ttm"
-            elif shares is None or shares[0] <= 0:
+            elif shares is None or row["shares"] <= 0:
                 row["status"] = "missing:shares"
             elif ttm[0] <= 0:
                 row["status"] = "non-positive-earnings"
             else:
-                row["ttm_eps"] = ttm[0] / shares[0]
-                row["pe"] = price * shares[0] / ttm[0]
+                row["ttm_eps"] = ttm[0] / row["shares"]
+                row["pe"] = price * row["shares"] / ttm[0]
                 row["status"] = "ok"
                 basis.append("pe=price*shares/ttm_ni")
         else:
-            eps = trailing_twelve(quarter_values(eps_facts, cutoff))
+            if active:
+                restated = [restate(fact, "eps", day, active, price_basis) for fact in eps_facts]
+                applied_by_id = {fact.identifier: applied for fact, applied in restated}
+                facts_for_day = [fact for fact, _ in restated]
+            else:
+                applied_by_id = {}
+                facts_for_day = eps_facts
+            eps = trailing_twelve(quarter_values(facts_for_day, cutoff))
             if eps is None:
                 row["status"] = "missing:eps"
             elif eps[0] <= 0:
@@ -1216,8 +1541,38 @@ def build_pit(
                 row["pe"] = price / eps[0]
                 row["status"] = "ok"
                 identifiers.extend(eps[1])
+                basis_identifiers.extend(eps[1])
                 known = eps[2] if known is None else max(known, eps[2])
                 basis.append("pe=price/ttm_diluted_eps;eps=" + EPS_TAG)
+                basis.extend(
+                    dict.fromkeys(
+                        f"split-adjusted={split.ratio:g}@{split.date.isoformat()}"
+                        for identifier in eps[1]
+                        for split in applied_by_id.get(identifier, [])
+                    )
+                )
+        # With unadjusted prices a row dated after a split is on a share basis that many
+        # times the basis of the series' first row; the chart reads the token to compare
+        # the two ends of a window.
+        passed = [split for split in splits if split.date <= day]
+        if passed and price_basis == "unadjusted":
+            factor = 1.0
+            for split in passed:
+                factor *= split.ratio
+            basis.append(f"after-split={factor:g}@{passed[-1].date.isoformat()}")
+        if row["status"] == "ok" and suspects:
+            filed_dates = [filed_of(identifier) for identifier in basis_identifiers]
+            for suspect in suspects:
+                if (suspect.since is None or day >= suspect.since) and any(
+                    filed < suspect.until for filed in filed_dates
+                ):
+                    row["status"] = "basis_unverified"
+                    row["pe"] = None
+                    row["ttm_eps"] = None
+                    basis.append("basis-unverified")
+                    if suspect not in flagged:
+                        flagged.append(suspect)
+                    break
         row["known_at"] = known.isoformat() if known else None
         row["basis"] = ";".join(basis)
         row["fact_ids"] = ";".join(identifiers)
@@ -1225,7 +1580,17 @@ def build_pit(
         rows.append(row)
     if not rows:
         raise UsageError("no price date is at or before --as-of")
-    warnings: List[str] = []
+    # A basis change that puts no row in doubt, such as a split before the price series
+    # starts, is not reported: the warning would describe rows that do not exist.
+    warnings: List[str] = list(split_warnings)
+    warnings.extend(suspect.reason for suspect in flagged)
+    for split in splits:
+        if split.source == "price-gap" and split.confirmed_at is not None and split.confirmed_at > visible[-1][0]:
+            warnings.append(
+                f"the split at {split.date} is confirmed by a share count filed {split.confirmed_at}, after the "
+                f"last price date {rows[-1]['date']}; the rows between the two restate the earlier count by "
+                f"{split.ratio:g}x, which a holder on those dates knew from the price, not from a filing"
+            )
     if any(tag.split(":")[-1] == "ProfitLoss" for tag in ni_tags) and any(
         fact.value for fact in concept_facts(payload, NCI_TAG)
     ):
@@ -1239,12 +1604,15 @@ def build_pit(
         "as_of": as_of.isoformat() if as_of else None,
         "ni_tags": ni_tags,
         "pe_method": pe_method,
+        "price_basis": price_basis,
+        "splits": [split_record(split) for split in splits],
         "price_dates": len(rows),
         "ok": counts.get("ok", 0),
         "missing_ttm": counts.get("missing:ttm", 0),
         "missing_shares": counts.get("missing:shares", 0),
         "missing_eps": counts.get("missing:eps", 0),
         "non_positive_earnings": counts.get("non-positive-earnings", 0),
+        "basis_unverified": counts.get("basis_unverified", 0),
         "first_date": rows[0]["date"],
         "last_date": rows[-1]["date"],
         "warnings": warnings,
@@ -1296,7 +1664,25 @@ def command_pit(args: argparse.Namespace) -> Tuple[Dict[str, Any], int]:
     if args.cik and str(payload.get("cik", "")).lstrip("0") != str(args.cik).lstrip("0"):
         raise UsageError(f"the facts file carries CIK {payload.get('cik')!r}, not {args.cik!r}")
     prices = read_prices(Path(args.prices))
-    rows, summary = build_pit(payload, prices, args.ni_tag, iso_date(args.as_of) if args.as_of else None, args.pe_method)
+    declared: Optional[List[Tuple[date, float]]] = None
+    if args.splits:
+        declared = []
+        for item in args.splits:
+            if item.strip().lower() == "none":
+                if len(args.splits) > 1:
+                    raise UsageError("--splits none cannot be combined with a declared split")
+                declared = []
+                break
+            declared.append(parse_split(item))
+    rows, summary = build_pit(
+        payload,
+        prices,
+        args.ni_tag,
+        iso_date(args.as_of) if args.as_of else None,
+        args.pe_method,
+        args.price_basis,
+        declared,
+    )
     with Path(args.output).open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=PIT_COLUMNS, lineterminator="\n")
         writer.writeheader()
@@ -1350,6 +1736,8 @@ def build_parser() -> argparse.ArgumentParser:
     pit.add_argument("--cik", help="assert the filer's CIK")
     pit.add_argument("--as-of", help="last date to rebuild, YYYY-MM-DD")
     pit.add_argument("--pe-method", choices=("market-cap", "eps"), default="market-cap")
+    pit.add_argument("--price-basis", choices=("unadjusted", "adjusted"), default="unadjusted", help="adjusted: the prices are already restated for every split in the snapshot")
+    pit.add_argument("--splits", action="append", metavar="DATE:RATIO", help="state a split, for example 2024-06-10:10 or 2024-06-10=10:1; repeatable; `none` states there is none. Stated splits replace detection")
     pit.add_argument("--output", required=True, type=Path, help="CSV for the band chart: date,price,ttm_ni,shares,ttm_eps,pe,known_at,status,basis,fact_ids")
     return parser
 

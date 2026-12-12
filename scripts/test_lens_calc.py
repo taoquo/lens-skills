@@ -620,9 +620,28 @@ class DecompositionTests(unittest.TestCase):
         self.assertEqual(lc.eps_pe_decomposition(20.0, 0.5, 40.0, 30.0, 0.5, 60.0)["dominant"], "multiple")
         self.assertEqual(lc.eps_pe_decomposition(20.0, 0.5, 40.0, 28.8, 0.6, 48.0)["dominant"], "mixed")
 
+    def test_a_consistent_decomposition_says_so(self):
+        result = lc.eps_pe_decomposition(20.0, 0.5, 40.0, 30.0, 0.6, 50.0)
+        self.assertTrue(result["consistent"])
+        self.assertIsNone(result["implied_ratio"])
+
+    def test_a_rounded_multiple_is_still_consistent(self):
+        self.assertTrue(lc.eps_pe_decomposition(20.0, 0.5, 40.0, 30.0, 0.6, 50.2)["consistent"])
+        self.assertFalse(lc.eps_pe_decomposition(20.0, 0.5, 40.0, 30.0, 0.6, 51.0)["consistent"])
+
+    def test_a_split_between_the_two_ends_is_named_as_an_implied_ratio(self):
+        # A ten-for-one split after the start: the end price is restated and the end EPS and PE are not.
+        result = lc.eps_pe_decomposition(20.0, 0.5, 40.0, 3.0, 0.6, 50.0)
+        self.assertFalse(result["consistent"])
+        self.assertAlmostEqual(result["implied_ratio"], 0.1)
+        self.assertEqual(result["dominant"], "inconsistent")
+
     def test_a_multiple_that_is_not_price_over_earnings_leaves_a_residual(self):
         result = lc.eps_pe_decomposition(20.0, 0.5, 40.0, 30.0, 0.6, 40.0)
         self.assertAlmostEqual(result["residual"], math.log(1.5) - math.log(1.2), places=9)
+        self.assertFalse(result["consistent"])
+        self.assertAlmostEqual(result["implied_ratio"], 1.25)
+        self.assertEqual(result["dominant"], "inconsistent")
 
     def test_missing_or_non_positive_inputs_give_no_decomposition(self):
         self.assertIsNone(lc.eps_pe_decomposition(None, 0.5, 40.0, 30.0, 0.6, 50.0))

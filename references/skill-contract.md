@@ -36,11 +36,11 @@ only shared context between layers. The card is a JSON object that follows
 | `question`, `as_of`, `mode`, `profile` | The user's question in one sentence, the market date, the research desk mode from `skill-routing.md`, and the output profile |
 | `layers` | `regime`, `sector`, `company`, `valuation`, `catalyst`, `portfolio`, `trade_plan`: status, read, conviction, date, provenance, source IDs, bounds |
 | `label` | Stance, conviction, evidence, contingency, short flag, horizon, review date, binding constraint |
-| `valuation` | Present when the run makes a valuation read: the four tests with their status, the aggregate read, the denominator grade and bridge, the WACC components, the real-yield series, and the band diagnostics |
+| `valuation` | Present when the run makes a valuation read: the four tests with their status, the aggregate read, the currency, the denominator grade and bridge, the WACC components, the real-yield series, and the band diagnostics |
 | `bounds` | Every bound with its rule ID and the layer it came from |
 | `source_pool` | Source IDs from `data-discipline.md`, each with tier, dates, locator, and what it supports |
 | `core_figures` | The core figure check: value, unit, period, cross-check, treatment, provenance |
-| `freshness` | One row per input: the three timestamps, the grade, and provenance |
+| `freshness` | One row per input: the three timestamps, the grade, provenance, and the reason a row is `Unavailable` |
 | `triggers` | The 2-4 falsifiable triggers |
 | `open_questions` | Evidence that would change the view |
 | `review` | Pre-publication verdict, blocking items, and the red-team record |

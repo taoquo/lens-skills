@@ -52,6 +52,7 @@ DENOMINATOR_GRADES = ("Clean", "Watch", "Unverified")
 ERP_FAMILIES = ("implied", "historical", "survey")
 MAX_FORECAST_YEARS = 200
 PINNED_MIN_OBSERVATIONS = 20
+DECOMPOSITION_RESIDUAL_TOLERANCE = 0.01
 BAND_EDGES = ("lower", "middle", "upper")
 
 
@@ -773,7 +774,10 @@ def eps_pe_decomposition(
     """Split a price move into its earnings and multiple parts: log price = log EPS + log PE.
 
     Returns None when any input is missing or not positive. The residual is zero when the
-    two multiples are exactly price over earnings.
+    two multiples are exactly price over earnings. A residual beyond the tolerance means
+    the multiple is not price over earnings at both ends, which is what a share split
+    between them looks like when one side is restated and the other is not: the result
+    names the implied factor in `implied_ratio` and has no dominant side.
     """
     names = ("price_start", "eps_start", "pe_start", "price_end", "eps_end", "pe_end")
     given = (price_start, eps_start, pe_start, price_end, eps_end, pe_end)
@@ -787,6 +791,8 @@ def eps_pe_decomposition(
     log_price = math.log(end_price / start_price)
     log_eps = math.log(end_eps / start_eps)
     log_pe = math.log(end_pe / start_pe)
+    residual = log_price - log_eps - log_pe
+    consistent = abs(residual) <= DECOMPOSITION_RESIDUAL_TOLERANCE
     if abs(log_eps) > abs(log_pe) * 1.05:
         dominant = "earnings"
     elif abs(log_pe) > abs(log_eps) * 1.05:
@@ -800,8 +806,10 @@ def eps_pe_decomposition(
         "log_price_change": round(log_price, 6),
         "log_eps_change": round(log_eps, 6),
         "log_pe_change": round(log_pe, 6),
-        "residual": round(log_price - log_eps - log_pe, 9),
-        "dominant": dominant,
+        "residual": round(residual, 9),
+        "consistent": consistent,
+        "implied_ratio": None if consistent else round(math.exp(residual), 6),
+        "dominant": dominant if consistent else "inconsistent",
     }
 
 

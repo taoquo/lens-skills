@@ -48,6 +48,7 @@ The consensus snapshot behind the forward read is dated 2026-11-18 with 12 contr
 
 - The rate-adjusted test could not be completed: the fixture real-yield series is shorter than 250 observations. Status: watch. The evidence that would clear it is a same-currency series with at least 250 observations.
 - No red flag is confirmed. The earnings quality screens returned one breach, which is below the four-breach threshold in CC-15.
+- Red-team pass. The strongest opposing case is that the company and regime layers support the name and the valuation cap limits valuation evidence rather than the stance, so a constructive stance is still open. It does not defeat the binding constraint: with two Full tests the valuation layer cannot raise the stance (CC-12), and with a Partial rate-adjusted test the valuation level cannot be the reason for add-candidate (CC-13).
 
 ## Decision Impact
 

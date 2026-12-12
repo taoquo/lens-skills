@@ -68,7 +68,7 @@ rows, and only then state one read. The tests are never averaged.
 
 | Test | Question | Inputs | If the input is missing |
 |---|---|---|---|
-| T1 Own history | Where does the multiple sit in the company own trailing distribution? | Dated PE or EV/EBITDA series, 750+ observations, prefer 1,250 or a full cycle | Run `Historical Valuation Band` in `references/valuation-band.md`; if the band is not usable, mark T1 `Missing` |
+| T1 Own history | Where does the multiple sit in the company own trailing distribution? | Dated daily PE or EV/EBITDA series, 750+ observations (about three years of trading days), prefer 1,250 or a full cycle | Run `Historical Valuation Band` in `references/valuation-band.md`; if the band is not usable, mark T1 `Missing` |
 | T2 Rate-adjusted | Does the earnings yield clear the real risk-free alternative? | Earnings yield series and a real 10-year government yield in the same currency | Compute the level if possible and mark T2 `Partial`, unless the denominator is `Unverified`; the read becomes history-relative only. Where no real curve exists, the nominal substitute below gives `Substitute` |
 | T3 Implied requirement | How much growth or return does the price require, against the company own record? | Reverse DCF or the business-type implied variable, a WACC range, a terminal assumption | No `undemanding` or `priced for perfection`; the test is `Missing` |
 | T4 Cross-sectional | Is the multiple low against comparable companies and the market? | Peer set of five or more names on the same accounting basis and calendar; market median | No cross-sectional claim; never substitute a sector ETF or index multiple |
@@ -303,7 +303,7 @@ may claim; `Substitute` counts as `Partial`.
 |---:|---|---|
 | 4 | One of the five reads, with the binding test named | None beyond the input tiers |
 | 3 | One of the five reads, with the missing test named | `conviction ≤ medium` |
-| 2 | A partial read: name the tests that ran and the tests that did not | `conviction ≤ medium`; the valuation may not justify an action stance |
+| 2 | Two tests only: name the tests that ran and the tests that did not | `conviction ≤ medium`; the valuation may not justify an action stance |
 | 1 or 0 | `not solvable` for the valuation layer; directional language only | Valuation evidence is `gap` |
 
 - When the tests disagree, report all four rows and take the most conservative available
@@ -359,16 +359,7 @@ The numbers above are an arithmetic illustration, not a live data point.
 
 Give precise action-price ranges only when current price, share count, valuation inputs, and primary filings are dated and cross-checked. Otherwise use directional ranges such as materially below fair value, near fair value, or above fair value.
 
-Express the margin of safety as the distance between the implied assumption and
-the historical record, not as a discount to a computed fair value. A 40 percent
-discount to a fair value built on a guessed WACC is not a margin of safety. Use the
-five reads in `../../references/implied-expectations.md`: undemanding, reasonable,
-demanding, priced for perfection, or not solvable. Map the read to bounds
-through the `Domain Reads And Their Effects` table in `../../references/scoring-standard.md`.
-
-Required in any output that states a valuation conclusion:
-
-- The solved implied variable, its WACC range, and its terminal assumption.
-- The absolute quantity it translates to, such as terminal-year revenue, volume, or implied market share.
-- The company own historical rate for that variable, and the industry distribution where available.
-- The earnings quality read, because a multiple is only as good as the earnings under it.
+The margin of safety is the distance between the implied assumption and the historical
+record, not a discount to a computed fair value. The five reads, their effects on the
+label, and the rows an output that states a valuation conclusion must carry are in
+`../../references/implied-expectations.md`.

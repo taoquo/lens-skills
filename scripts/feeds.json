@@ -70,6 +70,19 @@
       "status": "verified"
     },
     {
+      "feed_id": "sec-filing-document",
+      "market": "us",
+      "endpoint": "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}",
+      "carries": "A document of one filing as filed, named by its archive path: the primary document's cover page, financial statements, notes, and the text the XBRL facts omit, an exhibit, or the filing's index page",
+      "tier": "Tier 1",
+      "auth": "user-agent-contact",
+      "rate_limit": "10 req/s",
+      "licence": "US government public record",
+      "traps": "The path takes the CIK without leading zeros, the accession number without dashes, and a file name: `primaryDocument` from `sec-submissions` for the primary document, or a name the filing's index page lists for an exhibit; a document is the filer's own HTML, written as bytes and never executed; an exhibit is a separate document, and an index page is a navigation aid, not the filing",
+      "last_checked": "2026-12-12",
+      "status": "verified"
+    },
+    {
       "feed_id": "sec-fulltext",
       "market": "us",
       "endpoint": "efts.sec.gov (EDGAR full-text search; path not verified)",

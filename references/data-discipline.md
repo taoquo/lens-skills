@@ -9,12 +9,12 @@ Record three timestamps for every data point. Never collapse them into one date.
 
 | Field | Meaning |
 |---|---|
-| `as_of` | The period, market date, or portfolio date the value describes; never in the future |
+| `as_of` | Calendar date the value describes: a period's end date, a market date, or a portfolio date; never in the future |
 | `event_date` | The scheduled date of an event that has not happened yet; may be in the future |
 | `published_at` | When the source published it, if available |
 | `retrieved_at` | When you fetched or viewed it |
 
-A data point with no `as_of` is undated. Do not score it. Its pool entry has `as_of` null and its row is `Undated`.
+A data point with no `as_of` is undated: its pool entry has `as_of` null and its row is `Undated`.
 
 An upcoming event is dated by `event_date`, not by `as_of`. Grade the freshness of the
 source that establishes the `event_date`, not the date itself.
@@ -30,9 +30,7 @@ five values. Do not invent alternative wording.
 | `Lagged` | Published on schedule but delayed by design, such as a weekly survey, monthly release, quarterly filing, or prime-broker report | Usable; state the lag; never present it as current positioning |
 | `Stale` | Past the TTL, and a newer value should already exist | Half weight; bound conviction at `medium`; avoid precise level language |
 | `Undated` | No `as_of` can be established | Do not score; list as unavailable |
-| `Unavailable` | Searched and not found, paywalled, or not disclosed | Do not score; state the effect on conviction and evidence |
-
-Missing data is never bullish or bearish. It is a limit on conviction and evidence.
+| `Unavailable` | Searched and not found, paywalled, or not disclosed | Do not score; state the reason and the effect on conviction and evidence |
 
 ## Provenance
 
@@ -53,32 +51,27 @@ interpolated between two dated anchors is `derived`: its freshness is the grade 
 anchors, the row says it is interpolated, and it is never presented as a vendor record.
 
 TTLs are per skill, set in that skill's own data reference. When a skill defines no
-TTL for a data type, use the shortest defensible one for that class of data and
+TTL for a data type, use the shortest defensible one for that class and
 state it in the output.
 
 ## Evidence Tiers
 
-All skills use the same three tiers. A skill's own `Evidence Standard` section
-only names which concrete sources fill each tier for its domain.
+All skills use the same three tiers.
 
 | Tier | Definition | Use |
 |---|---|---|
 | Tier 1 | The original record from the issuer, exchange, regulator, court, or official publisher | Core facts, dated events, financials, terms, legal status |
-| Tier 2 | Official market, macro, rates, FX, or index data, plus issuer IR material | Prices, flows, market structure, context |
-| Tier 3 | Financial platforms, media, broker notes, consensus datasets, vendor estimates | Context and proxy only |
+| Tier 2 | Official market, macro, rates, FX, or index-provider data, plus issuer IR material | Prices, flows, market structure, context |
+| Tier 3 | Financial platforms, media, broker notes, consensus datasets, vendor estimates, vendor-computed multiples | Context and proxy only |
 
 A decisive claim needs at least one Tier 1 or Tier 2 source. Tier 3 alone bounds
 conviction at `medium` and cannot support an action stance.
 
-Do not fabricate citations or quote text you cannot verify.
-
-A consensus estimate is a Tier 3 dataset with its own record: read `consensus-record.md`
-before using one.
 
 ## Source Pool And Claim Citation
 
-Build a source pool before the first conclusion and reuse it across every layer of the run. The pool is the audit trail from a claim back to a dated record; it is
-not a bibliography padded to a target count.
+Build a source pool before the first conclusion and reuse it across every layer. The pool is the audit trail from a claim back to a dated record; it is
+not a bibliography padded to a count.
 
 | Field | Required content |
 |---|---|
@@ -86,10 +79,10 @@ not a bibliography padded to a target count.
 | Tier | `Tier 1`, `Tier 2`, or `Tier 3` |
 | Publisher | Issuer, exchange, regulator, data vendor, or publication |
 | Title | Document, page, or dataset title |
-| `as_of` | Period or market date the source describes; for an upcoming event, its `event_date`; null when the source states neither |
-| `published_at` | Publication date, if available |
+| `as_of` | Calendar date the source describes; for an upcoming event, its `event_date`; null when none is stated |
+| `published_at` | Publication date; null when the source states none |
 | `retrieved_at` | Date the source was viewed or fetched |
-| Locator | URL, filing number, accession number, or other stable locator |
+| Locator | URL, filing number, accession number, or other stable locator; for a supplied document, its name, date, and who supplied it |
 | Used in | The layer, table, or output block that uses it |
 
 Rules:
@@ -100,11 +93,10 @@ Rules:
   republished by three vendors is not three independent sources.
 - Judge independence by origin and incentive, not by count. A Tier 3 article quoting the
   same Tier 1 filing adds no independent support.
-- A source that cannot be located does not enter the pool. List it as `Unavailable` in
-  `Data Freshness` and state the effect on conviction and evidence.
+- A source with no stable locator and no description does not enter the pool. List it as
+  `Unavailable` in `Data Freshness` and state the effect on conviction and evidence.
 - Carry the pool forward across skills in the research state card defined in
   `skill-contract.md`. Do not rebuild it at each layer.
-- Report only the entries that carry a conclusion.
 
 ### Claim Citation
 
@@ -122,7 +114,7 @@ Rules:
 
 Run every figure that carries a conclusion through this table before making a
 strong claim: financials, industry data, event terms, prices, and portfolio
-weights alike.
+weights.
 
 | Metric | Original Wording | Value | Unit | Period | Publisher | Link | Cross-check | Treatment |
 |---|---|---:|---|---|---|---|---|---|
@@ -162,7 +154,6 @@ Rules:
   decisive figure.
 - If the check cannot distinguish valid data from a failure, mark it `Unavailable` or
   `Use with caveat`; never treat it as zero or as neutral evidence.
-- A quantity-scale anomaly of roughly 10 times or more is a failure until proven otherwise.
 
 The payload envelope a fetching script writes, and the absent, empty, and unrecognized
 response states, are defined in `market-data-feeds.md`.

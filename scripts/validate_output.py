@@ -38,18 +38,18 @@ Inputs
 
 Structure
 ---------
-* S1: the six required blocks must appear in the contract order. The first occurrence
+* STR-1: the six required blocks must appear in the contract order. The first occurrence
   of each heading text decides the position; the six must be strictly increasing.
   The contract lets a skill place domain blocks before `## Red Flags` and between
   `## What Would Change The View` and `## Data Freshness` only, so a level-1 or
   level-2 heading between `## Data Freshness` and `## Disclaimer` other than
   `## Evidence Sources` fails.
-* S2: the disclaimer sentence must appear verbatim. It is also accepted when it is
+* STR-2: the disclaimer sentence must appear verbatim. It is also accepted when it is
   broken across lines, because whitespace inside a sentence is a rendering artifact.
-* S3: a table whose header cell is exactly `Score` requires a `Score Summary`,
+* STR-3: a table whose header cell is exactly `Score` requires a `Score Summary`,
   `Setup Quality`, or `Regime Axes` heading. An output with no `Score` header cell
   needs none of them.
-* S4: only for `profile: condensed`. The must-contain list of section 4.2 is read as:
+* STR-4: only for `profile: condensed`. The must-contain list of section 4.2 is read as:
   a label line carrying `horizon`, `review`, and `binding constraint`; a table whose
   header has `Status`, `Provenance`, and `Bounds`; a table carrying `T1` to `T4` when
   the card has a `valuation` object; the WACC component words when
@@ -67,22 +67,28 @@ Label
   short-feasibility record (borrow, float, crowding, dated catalyst) has no field in
   the schema and is not checked. G4 and G5 constrain a move from a prior label and a
   prior card carries no prior label, so they are not checked. G6 requires the event
-  name and `event_date` on the label, `review_due` on the event date or within three
-  calendar days after it (no trading calendar is available offline), and an event date
-  not before `as_of`; the "provisional before the event" wording is prose and is not
-  checked. G7 is a card-level property and passes whenever the card carries exactly
+  name and `event_date` on the label, `review_due` on the event date or within four
+  calendar days after it, and an event date not before `as_of`. G6 says the event date
+  or the first trading day after it; with no trading calendar available offline, four
+  calendar days is the longest gap that rule can produce (a Friday event whose Monday
+  is a holiday). The "provisional before the event" wording is prose and is not checked. G7 is a card-level property and passes whenever the card carries exactly
   one `label` object.
 * L3: `binding_constraint` must resolve. `CC-nn` must be a row of the chain constraint
-  table; `T1`-`T4` require a `valuation` object; `RED-FLAG:<name>` must appear in the
-  output text; `GAP:<name>` must appear in `open_questions` or in the output text.
-  A grammar id (`G1`-`G7`) is rejected: the standard defines the binding constraint as
-  a chain row, a red flag, or an evidence gap.
+  table; `T1`-`T4` require a `valuation` object; `RED-FLAG:<name>` and `GATE:<name>`
+  must appear in the output text; `GAP:<name>` must appear in `open_questions` or in
+  the output text; `NONE` is accepted only when the card carries no bounds. A grammar
+  id (`G1`-`G7`) is rejected: the standard defines the binding constraint as a chain
+  row, a valuation test, a red flag, an evidence gap, or a skill gate.
 * L4: every entry of `bounds` must be satisfied by the label, dimension by dimension.
   The orders are the vocabulary orders, strongest first, so `stance <= hold` is
   satisfied by `hold`, `trim-review`, `exit-review`, and `avoid`. Contingency has no
   order, so only `=` and `!=` are meaningful there and a `contingency <=` bound fails
   as unenforceable. Every string in a layer's `bounds` must also appear in the
-  top-level `bounds` with that layer as `from_layer`.
+  top-level `bounds` with that layer as `from_layer`, and a top-level bound a layer's
+  own list does not carry fails on its own. A table the output prints must carry the
+  card's bounds and nothing else: a `Rule | Bound | From layer` table is compared with
+  `bounds`, and the `Bounds` cell of a layer row with the bounds the card attributes
+  to that layer. An output that prints no such table is not compared.
 * L5: `label.evidence` is not stronger than the weakest status among the layers that
   are not `skipped`. A bound may tighten it further, because a bound never loosens a
   layer, so a label weaker than every layer passes. A card whose every layer is
@@ -91,7 +97,8 @@ Label
 * L7: `horizon_days` is a positive integer. The schema enforces it; the check is
   repeated so the id has its own result.
 * L8: the red-team pass is required when the stance is not `hold`, or the contingency
-  is `event-dated`, or `short` is set; then `review.red_team.ran` must be true and
+  is `event-dated`, or `short` is set, or a `hold` names a binding constraint other
+  than `NONE` (a hold produced by a cap); then `review.red_team.ran` must be true and
   `opposing_case` and `answer` must be non-empty.
 
 Evidence
@@ -100,8 +107,11 @@ Evidence
   `source_id` null only when it is graded `Unavailable`.
 * E2: every `source_ids` entry in the card (core figures, layers, valuation tests, and
   the valuation real-yield series), every `freshness[].source_id`, and every `S<n>`
-  token cited in the output text must resolve against `source_pool`.
-* E3: every pool entry carries `tier`, `retrieved_at`, and `locator`. `as_of` may be
+  token cited in the output text must resolve against `source_pool`. A range of ids in
+  running text (`S1-S4`, as in `the S1-S4 structure check`) is not read as a citation;
+  inside the `Evidence Sources` block every token is.
+* E3: every pool entry carries `tier`, `retrieved_at`, `locator`, and the key
+  `published_at` (null when the source states no publication date). `as_of` may be
   null, because a record whose period is not stated is undated rather than dated by
   its publication date; a freshness row that cites such a source is graded `Undated`
   or `Unavailable` unless it carries an `event_date` of its own.
@@ -123,7 +133,8 @@ Data
   `Unavailable` carries at least one of `as_of`, `published_at`, and `event_date`. A
   row graded `Fresh`, `Lagged`, or `Stale` carries `as_of`, or an `event_date` for an
   event; `published_at` is never a substitute for `as_of`. A row graded `Undated` may
-  leave all three null, and a row graded `Unavailable` may leave every date null.
+  leave all three null, and a row graded `Unavailable` may leave every date null but
+  must carry a `reason`: the grade is for a search that found nothing.
 * D2: a card with core figures requires a table whose header has `Cross-check` and
   `Treatment`.
 * D3: `treatment` is in its closed enum.
@@ -147,6 +158,9 @@ Valuation
   passes V1-V8 because there is nothing to read.
 * V1: each test status is `Full`, `Partial`, or `Missing`. `Substitute` is a fourth status
   on T2 only, for a market with no real-rate curve; it counts as `Partial` in every rule.
+  `valuation.currency` is required once a test has run: a read whose four tests are all
+  `Missing` has no currency to state, and a carried read does not carry one. The schema
+  leaves the field optional so that those two cards are valid.
 * V2: four Full tests allow any aggregate read except `not solvable`; three allow any read
   and bound conviction at `medium`; two require `valuation.evidence` `partial` and
   `supports_action_stance` false; one or none require `aggregate_read` `not solvable`
@@ -190,7 +204,8 @@ Chain
   `add-candidate` stance with `conviction` `low`.
 * C6: a required layer with status `gap` is named `Unavailable` on a line of the
   output's `## Data Freshness` or `## Confidence And Limits` block. The layer name is
-  matched on the words a layer is written with (`trade_plan` as `trade plan`).
+  matched on the words a layer is written with (`trade_plan` as `trade plan`); a line
+  that names only the layer's missing inputs does not satisfy the clause.
 * C4: a portfolio read of `risk-concentrated` requires a stance of `trim-review`,
   `exit-review`, or `avoid`.
 * C5: a trade plan read of `tradable setup` requires the stance `add-candidate`.
@@ -301,6 +316,8 @@ TEST_ID_RE = re.compile(r"^T[1-4]$")
 GRAMMAR_ID_RE = re.compile(r"^G[1-7]$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SOURCE_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])S\d+(?![A-Za-z0-9])")
+# a range of ids in running text, such as "the S1-S4 structure check", is not a citation
+SOURCE_RANGE_RE = re.compile(r"(?<![A-Za-z0-9])S\d+\s*[-–—]\s*S?\d+(?![A-Za-z0-9])")
 
 HTML_LIKE_RE = re.compile(
     r"(?i)<(?:h[1-6]|table|div|p|html|body|footer|section|article|tr|td|th|br|ul|ol|li)\b"
@@ -807,7 +824,7 @@ class Context:
 # --------------------------------------------------------------------------------------
 
 
-def check_s1(ctx: Context) -> List[str]:
+def check_str1(ctx: Context) -> List[str]:
     problems: List[str] = []
     found: List[Tuple[int, str]] = []
     for block in REQUIRED_BLOCKS:
@@ -833,7 +850,7 @@ def check_s1(ctx: Context) -> List[str]:
     return problems
 
 
-def check_s2(ctx: Context) -> List[str]:
+def check_str2(ctx: Context) -> List[str]:
     if DISCLAIMER in ctx.text:
         return []
     squeezed = " ".join(ctx.plain.split())
@@ -842,7 +859,7 @@ def check_s2(ctx: Context) -> List[str]:
     return ["the exact disclaimer sentence is missing"]
 
 
-def check_s3(ctx: Context) -> List[str]:
+def check_str3(ctx: Context) -> List[str]:
     scored = any(
         normalize_cell(cell) == "score" for table in ctx.tables for cell in table["header"]
     )
@@ -856,7 +873,7 @@ def check_s3(ctx: Context) -> List[str]:
     ]
 
 
-def check_s4(ctx: Context) -> List[str]:
+def check_str4(ctx: Context) -> List[str]:
     if ctx.card.get("profile") != "condensed":
         return []
     problems: List[str] = []
@@ -976,13 +993,13 @@ def check_l2(ctx: Context) -> List[str]:
                 problems.append("G6: review_due is missing or not a date")
             else:
                 delta = (review_due - event_date).days
-                if delta < 0 or delta > 3:
+                if delta < 0 or delta > 4:
                     problems.append(
                         "G6: review_due "
                         + label.get("review_due", "")
                         + " must be the event date "
                         + label.get("event_date", "")
-                        + " or within three calendar days after it"
+                        + " or within four calendar days after it"
                     )
             as_of = _parse_date(ctx.card.get("as_of"))
             if as_of is not None and event_date < as_of:
@@ -1001,6 +1018,14 @@ def check_l3(ctx: Context) -> List[str]:
         return ["binding_constraint is empty"]
     token = token.strip()
 
+    if token == "NONE":
+        if _list(ctx.card, "bounds"):
+            return ["binding_constraint NONE is only valid when the card carries no bounds"]
+        return []
+    if token.startswith("GATE:"):
+        if token.lower() in ctx.plain.lower():
+            return []
+        return ["binding_constraint " + token + " does not appear in the output text"]
     if CC_RE.match(token):
         if token not in ctx.repo.chain_ids:
             return [
@@ -1032,9 +1057,112 @@ def check_l3(ctx: Context) -> List[str]:
         return [
             "binding_constraint "
             + token
-            + " is a grammar rule; the binding constraint must be a chain row, a red flag, or an evidence gap"
+            + " is a grammar rule; the binding constraint must be a chain row, a valuation test, a red flag, an evidence gap, a skill gate, or NONE"
         ]
     return ["binding_constraint " + token + " is not a recognised rule id"]
+
+
+LAYER_ROW_NAMES = {
+    "regime": "regime",
+    "marketregime": "regime",
+    "sector": "sector",
+    "sector/industry": "sector",
+    "company": "company",
+    "valuation": "valuation",
+    "catalyst": "catalyst",
+    "portfolio": "portfolio",
+    "tradeplan": "trade_plan",
+}
+
+
+def _bound_key(text: Any) -> str:
+    """A bound as the card writes it: no spaces, ASCII operators, no code marks."""
+    if not isinstance(text, str):
+        return ""
+    return "".join(text.split()).strip("`*_").replace("≤", "<=").replace("≠", "!=")
+
+
+def _layer_key(text: Any) -> str:
+    return str(text).strip().strip("`*_").lower().replace(" ", "_").replace("-", "_")
+
+
+PRINTED_BOUND_RE = re.compile(r"(stance|conviction|evidence|contingency)\s*(<=|!=|=|≤|≠)\s*([a-z-]+)")
+
+
+def _printed_bounds(cell: Any) -> set:
+    """The bound strings a table cell lists, whatever separates or annotates them."""
+    return {_bound_key("".join(match)) for match in PRINTED_BOUND_RE.findall(str(cell))}
+
+
+def _document_bounds_problems(ctx: Context, bounds: List[Any]) -> List[str]:
+    """The bounds a document prints are the card's, table by table."""
+    problems: List[str] = []
+    card_rows = {
+        (
+            str(_dict(entry).get("rule", "")).strip().strip("`*_"),
+            _bound_key(_dict(entry).get("bound")),
+            _layer_key(_dict(entry).get("from_layer")),
+        )
+        for entry in bounds
+    }
+    layers = _layers(ctx.card)
+    by_layer: Dict[str, set] = {}
+    for entry in bounds:
+        key = _bound_key(_dict(entry).get("bound"))
+        if key:
+            by_layer.setdefault(_layer_key(_dict(entry).get("from_layer")), set()).add(key)
+    for name, layer in sorted(layers.items()):
+        own = {
+            _bound_key(text)
+            for text in (_dict(layer).get("bounds") or [])
+            if _bound_key(text)
+        }
+        for key in sorted(by_layer.get(name, set()) - own):
+            problems.append(
+                "the card's bounds attribute " + key + " to " + name + ", which the layer's own bounds do not carry"
+            )
+    for table in ctx.tables:
+        header = [normalize_cell(cell) for cell in table["header"]]
+        if {"rule", "bound", "from layer"} <= set(header):
+            at = {name: header.index(name) for name in ("rule", "bound", "from layer")}
+            printed = set()
+            for row in table["rows"]:
+                if len(row) <= max(at.values()):
+                    continue
+                printed.add(
+                    (
+                        row[at["rule"]].strip().strip("`*_"),
+                        _bound_key(row[at["bound"]]),
+                        _layer_key(row[at["from layer"]]),
+                    )
+                )
+            for key in sorted(printed - card_rows):
+                problems.append(
+                    "the document's bounds table lists " + " | ".join(key) + ", which the card's bounds do not carry"
+                )
+            for key in sorted(card_rows - printed):
+                problems.append(
+                    "the card's bounds carry " + " | ".join(key) + ", which the document's bounds table does not list"
+                )
+        elif "layer" in header and "bounds" in header:
+            layer_at, bounds_at = header.index("layer"), header.index("bounds")
+            for row in table["rows"]:
+                if len(row) <= max(layer_at, bounds_at):
+                    continue
+                name = LAYER_ROW_NAMES.get(normalize_cell(row[layer_at]).replace(" ", ""))
+                if name is None:
+                    continue
+                printed = _printed_bounds(row[bounds_at])
+                attributed = by_layer.get(name, set())
+                for key in sorted(printed - attributed):
+                    problems.append(
+                        "the document's " + name + " row lists the bound " + key + ", which the card does not attribute to " + name
+                    )
+                for key in sorted(attributed - printed):
+                    problems.append(
+                        "the card attributes the bound " + key + " to " + name + ", which the document's " + name + " row does not list"
+                    )
+    return problems
 
 
 def check_l4(ctx: Context) -> List[str]:
@@ -1111,6 +1239,7 @@ def check_l4(ctx: Context) -> List[str]:
                     + " has no top-level bounds entry with from_layer "
                     + repr(name)
                 )
+    problems.extend(_document_bounds_problems(ctx, bounds))
     return problems
 
 
@@ -1172,6 +1301,14 @@ def check_l8(ctx: Context) -> List[str]:
         triggers.append("an event-dated contingency")
     if label.get("short") is not None:
         triggers.append("the short-candidate flag")
+    binding = label.get("binding_constraint")
+    if (
+        label.get("stance") == "hold"
+        and isinstance(binding, str)
+        and binding.strip()
+        and binding.strip() != "NONE"
+    ):
+        triggers.append("a hold produced by a cap")
     if not triggers:
         return []
     red_team = _dict(_dict(ctx.card.get("review")).get("red_team"))
@@ -1217,7 +1354,11 @@ def check_e2(ctx: Context) -> List[str]:
     for where, source_id in _collect_source_refs(ctx.card):
         if source_id not in pool_ids:
             problems.append(where + " cites " + repr(source_id) + ", which is not in source_pool")
-    for token in sorted(set(SOURCE_TOKEN_RE.findall(ctx.plain))):
+    # inside the Evidence Sources block every token is a citation; elsewhere a range is not
+    block = "\n".join(_block_lines(ctx, "Evidence Sources"))
+    cited = set(SOURCE_TOKEN_RE.findall(block))
+    cited.update(SOURCE_TOKEN_RE.findall(SOURCE_RANGE_RE.sub(" ", ctx.plain)))
+    for token in sorted(cited):
         if token not in pool_ids:
             problems.append("the output cites " + token + ", which is not in source_pool")
     return problems
@@ -1231,6 +1372,10 @@ def check_e3(ctx: Context) -> List[str]:
         for field in ("tier", "retrieved_at", "locator"):
             if not _non_empty_text(entry.get(field)):
                 problems.append("source_pool[" + str(index) + "] has no " + field)
+        if "published_at" not in entry:
+            problems.append(
+                "source_pool[" + str(index) + "] has no published_at; write null when the source states no publication date"
+            )
         if not _non_empty_text(entry.get("as_of")):
             undated.add(entry.get("id"))
     for index, row in enumerate(_list(ctx.card, "freshness")):
@@ -1370,9 +1515,13 @@ def check_d1(ctx: Context) -> List[str]:
     for index, row in enumerate(_list(ctx.card, "freshness")):
         row = _dict(row)
         grade = row.get("freshness")
-        if grade == "Unavailable":
-            continue
         prefix = "freshness[" + str(index) + "]"
+        if grade == "Unavailable":
+            if not _non_empty_text(row.get("reason")):
+                problems.append(
+                    prefix + " is graded Unavailable but carries no reason; the grade is for a search that found nothing, so state what was searched"
+                )
+            continue
         if not _non_empty_text(row.get("retrieved_at")):
             problems.append(prefix + " has no retrieved_at")
         if grade == "Undated":
@@ -1480,6 +1629,8 @@ def check_t3(ctx: Context) -> List[str]:
     binding = _label(ctx.card).get("binding_constraint")
     if not _non_empty_text(binding):
         return ["binding_constraint is empty, so no trigger can test it"]
+    if binding.strip() == "NONE":
+        return []
     needle = binding.strip().lower()
     for trigger in _list(ctx.card, "triggers"):
         tests = _dict(trigger).get("tests")
@@ -1513,6 +1664,14 @@ def check_v1(ctx: Context) -> List[str]:
         allowed = TEST_STATUSES + ("Substitute",) if name == "T2" else TEST_STATUSES
         if status not in allowed:
             problems.append("valuation.tests." + name + ".status " + repr(status) + " is not a test status")
+    ran = any(
+        _test_status(valuation, name) not in (None, "Missing")
+        for name in ("T1", "T2", "T3", "T4")
+    )
+    if ran and not _carried_valuation(ctx.card) and not _non_empty_text(valuation.get("currency")):
+        problems.append(
+            "valuation.currency is required once a test runs; omit it only when all four tests are Missing or the read is carried from a prior output"
+        )
     return problems
 
 
@@ -1588,7 +1747,7 @@ def check_v4(ctx: Context) -> List[str]:
     if not isinstance(real_yield, dict):
         return ["T2 is " + status + ", so valuation.real_yield must be an object"]
     problems: List[str] = []
-    if real_yield.get("currency") != valuation.get("currency"):
+    if _non_empty_text(valuation.get("currency")) and real_yield.get("currency") != valuation.get("currency"):
         problems.append(
             "the real-yield currency "
             + repr(real_yield.get("currency"))
@@ -1777,16 +1936,17 @@ def check_c6(ctx: Context) -> List[str]:
             problems.append(
                 "required layer "
                 + name
-                + " is a gap, but no line in Data Freshness or Confidence And Limits names it Unavailable"
+                + " is a gap, but no line in Data Freshness or Confidence And Limits names it Unavailable; "
+                + "the line must carry the layer's name, so naming only its missing inputs does not count"
             )
     return problems
 
 
 CHECKS: List[Tuple[str, Callable[[Context], List[str]]]] = [
-    ("S1", check_s1),
-    ("S2", check_s2),
-    ("S3", check_s3),
-    ("S4", check_s4),
+    ("STR-1", check_str1),
+    ("STR-2", check_str2),
+    ("STR-3", check_str3),
+    ("STR-4", check_str4),
     ("L1", check_l1),
     ("L2", check_l2),
     ("L3", check_l3),

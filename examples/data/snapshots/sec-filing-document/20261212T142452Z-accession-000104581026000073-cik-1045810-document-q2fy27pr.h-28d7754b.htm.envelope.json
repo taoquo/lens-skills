@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "envelope": {
+    "feed_id": "sec-filing-document",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+    "fetched_at": "2026-12-12T14:24:52+00:00",
+    "as_of": "2026-08-26",
+    "error": null,
+    "missing": [],
+    "not_retrieved": [],
+    "pointer": null,
+    "periods": 1,
+    "source": {
+      "host": "www.sec.gov",
+      "dataset": "sec-filing-document",
+      "tier": "Tier 1"
+    },
+    "sha256": "af4c297f7c377cfeea6e6aa056b1f69fa68cc08eb98e0b46c29e97d34a7b3cd2",
+    "licence": "US government public record",
+    "snapshot": "data/snapshots/sec-filing-document/20261212T142452Z-accession-000104581026000073-cik-1045810-document-q2fy27pr.h-28d7754b.htm",
+    "state": "ok",
+    "freshness": null,
+    "retrieval": "network"
+  }
+}

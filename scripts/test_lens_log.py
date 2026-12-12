@@ -65,6 +65,7 @@ def make_card(run_id="2026-12-05-NVDA-01", **overrides):
                 "publisher": "SEC",
                 "title": "Form 10-Q",
                 "as_of": "2026-10-30",
+                "published_at": "2026-11-25",
                 "retrieved_at": "2026-12-05T09:00:00Z",
                 "locator": "p. 12",
                 "used_in": ["revenue"],

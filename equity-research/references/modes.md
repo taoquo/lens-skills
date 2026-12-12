@@ -54,7 +54,7 @@ Use when the user asks whether the current valuation is high or low, expensive o
 Use when the user asks where the current multiple sits against the company's own history, or asks for a PE/PB percentile or historical band. This is test T1 of `valuation-read`: a valuation-layer cross-check, not a standalone research mode.
 
 - Load `references/valuation-band.md` and follow `Historical Valuation Band`.
-- Require positive, comparable TTM earnings and at least 750 trading days of history; prefer 1,250 days or one full cycle.
+- Require positive, comparable TTM earnings and at least 750 daily observations of history (about three years of trading days); prefer 1,250 or one full cycle.
 - Use a trailing point-in-time window at each date. A full-sample band is descriptive only and cannot be used as a signal or in a backtest.
 - Report position, percentile, slope, the EPS/PE decomposition of the price move, and the failure checks: structural break, denominator collapse or peak, one-offs, negative earnings, corporate actions, and rates.
 - Report the window diagnostics with the band: effective sample, pinned segment with its dates, band width and its percentile. When the denominator grade is `Watch`, run the band a second time on normalized earnings and show the gap.

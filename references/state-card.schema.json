@@ -95,8 +95,8 @@
     "nullable_timestamp": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2})?)?$"},
     "provenance": {"enum": ["reported", "vendor-derived", "derived", "estimated", "illustrative"]},
     "nullable_provenance": {"type": ["string", "null"], "enum": ["reported", "vendor-derived", "derived", "estimated", "illustrative", null]},
-    "rule_id": {"type": "string", "pattern": "^(CC-\\d{2}|G[1-7]|T[1-4]|GAP:[a-z_]+|RED-FLAG:[A-Za-z0-9 _.-]+)$"},
-    "binding_id": {"type": "string", "pattern": "^(CC-\\d{2}|T[1-4]|GAP:[a-z_]+|RED-FLAG:[A-Za-z0-9 _.-]+)$"},
+    "rule_id": {"type": "string", "pattern": "^(CC-\\d{2}|G[1-7]|T[1-4]|GAP:[a-z0-9_]+|GATE:[A-Za-z0-9 _.-]+|RED-FLAG:[A-Za-z0-9 _.-]+)$"},
+    "binding_id": {"type": "string", "pattern": "^(CC-\\d{2}|T[1-4]|GAP:[a-z0-9_]+|GATE:[A-Za-z0-9 _.-]+|RED-FLAG:[A-Za-z0-9 _.-]+|NONE)$"},
     "bound_string": {"type": "string", "pattern": "^(stance|conviction|evidence|contingency)(<=|!=|=|≤|≠)[a-z-]+$"},
     "valuation_test": {
       "type": "object",
@@ -112,7 +112,7 @@
     "valuation": {
       "type": ["object", "null"],
       "additionalProperties": false,
-      "required": ["currency", "tests", "aggregate_read", "evidence", "denominator"],
+      "required": ["tests", "aggregate_read", "evidence", "denominator"],
       "properties": {
         "currency": {"type": "string", "minLength": 1},
         "tests": {
@@ -228,7 +228,7 @@
     "source": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "tier", "publisher", "title", "as_of", "retrieved_at", "locator", "used_in"],
+      "required": ["id", "tier", "publisher", "title", "as_of", "published_at", "retrieved_at", "locator", "used_in"],
       "properties": {
         "id": {"type": "string", "pattern": "^S\\d+$"},
         "tier": {"enum": ["Tier 1", "Tier 2", "Tier 3"]},
@@ -285,7 +285,8 @@
         "source_id": {"type": ["string", "null"], "pattern": "^S\\d+$"},
         "freshness": {"enum": ["Fresh", "Lagged", "Stale", "Undated", "Unavailable"]},
         "provenance": {"$ref": "#/$defs/nullable_provenance"},
-        "estimate_method": {"type": ["string", "null"]}
+        "estimate_method": {"type": ["string", "null"]},
+        "reason": {"type": ["string", "null"]}
       }
     },
     "trigger": {

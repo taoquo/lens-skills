@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "envelope": {
+    "feed_id": "sec-filing-document",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000036/nvda-20260512.htm",
+    "fetched_at": "2026-12-12T14:39:03+00:00",
+    "as_of": "2026-05-12",
+    "error": null,
+    "missing": [],
+    "not_retrieved": [],
+    "pointer": null,
+    "periods": 1,
+    "source": {
+      "host": "www.sec.gov",
+      "dataset": "sec-filing-document",
+      "tier": "Tier 1"
+    },
+    "sha256": "49bda6f2ee2b5804b1776a3c8c493488a99f356afcf524c7af421727bee73e6b",
+    "licence": "US government public record",
+    "snapshot": "data/snapshots/sec-filing-document/20261212T143903Z-accession-000104581026000036-cik-1045810-document-nvda-20260-c87ed380.htm",
+    "state": "ok",
+    "freshness": null,
+    "retrieval": "network"
+  }
+}

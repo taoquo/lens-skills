@@ -68,6 +68,8 @@ EYEBROW = "lens · full-chain research case"
 # starves the link column and turns every row into a column of eight-character URL fragments.
 # These are typesetting constants, not figures.
 CORE_WIDTHS = [19, 11, 16, 17, 19, 21, 28, 22, 13]
+# The eight-column screen table, which also sums to 166 mm: the notes column carries sentences.
+SCREEN_WIDTHS = [17, 19, 14, 18, 22, 22, 32, 22]
 
 
 # --------------------------------------------------------------------------------------
@@ -232,6 +234,12 @@ def build(c, band_rows):
     val = c.valuation
     retrieved = date_part(c.src["S4"]["retrieved_at"])
     peer_ids = [entry["id"] for entry in raw["source_pool"] if "sector" in entry["used_in"]]
+    score_keys = (
+        "company.score_roic_durability_status", "company.score_balance_sheet", "company.score_fcf_quality",
+        "company.score_earnings_quality", "company.score_capital_allocation_status", "company.score_moat",
+    )
+    scored = sum(1 for key in score_keys if isinstance(c.v(key), (int, float)))
+    words = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six"}
     peer_ends = sorted(c.src[sid]["as_of"] for sid in peer_ids)
     breach_rows = []
     for key, entry in c.fig.items():
@@ -254,7 +262,7 @@ def build(c, band_rows):
             f"Point-in-time reconstruction. The price path behind the valuation band is illustrative, carries no "
             f"real price, and is excluded from every conclusion; the portfolio aggregates describe a hypothetical "
             f"book and no real portfolio. Every figure is the record filed or published on or before {as_of}, and "
-            f"the snapshots retrieved on {retrieved} are filtered to that date."
+            f"the XBRL snapshots retrieved on {retrieved} are filtered to that date, and every filing document cited was filed by then."
         )
     )
     blocking = ", ".join(c.review["blocking"]) or "none"
@@ -389,6 +397,53 @@ def build(c, band_rows):
             f"{money(c.v('company.fcf_ttm'))}. Net cash is {money(c.v('company.net_cash'))}."
         )
     )
+    out.append(h(3, "Notes To The Financial Statements"))
+    out.append(
+        table(
+            ["Commitments and guarantees (USD mn)", f"At {c.src['S3']['as_of']}", f"At {c.src['S1']['as_of']}"],
+            [
+                ["Supply and capacity", c.f("company.commitments_supply_q2"), c.f("company.commitments_supply_fy2026")],
+                ["Cloud service agreements", c.f("company.commitments_cloud_q2"), c.f("company.commitments_cloud_fy2026")],
+                ["Data center leases not commenced", c.f("company.commitments_leases_not_commenced_q2"), "—"],
+                ["Equity investments", c.f("company.commitments_investment_q2"), c.f("company.commitments_investment_fy2026")],
+                ["Capital expenditures", c.f("company.commitments_other_q2"), "—"],
+                ["Other", "—", c.f("company.commitments_other_fy2026")],
+                ["Purchase commitments", c.f("company.commitments_total_q2"), c.f("company.commitments_total_fy2026")],
+                ["AI cloud agreements", c.f("company.commitments_ai_cloud_q2"), "—"],
+                ["Guarantees, maximum gross exposure", c.f("company.guarantees_total_q2"), c.f("company.guarantees_fy2026")],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"Purchase commitments are {n2(c.v('company.commitments_to_assets'))} times total assets at the latest balance sheet "
+            f"date. The guarantees include {money(c.v('company.guarantees_sb_energy'))} for SB Energy Corp., entered in August "
+            f"2026 after the balance sheet date and capped in total for leases of about "
+            f"{c.f('catalyst.sb_energy_it_load')} gigawatts of IT load, with nine phases of construction, the first expected in "
+            f"{c.f('catalyst.sb_energy_first_phase')}. Uncommenced leases at the fiscal 2026 year end were "
+            f"{money(c.v('company.commitments_leases_fy2026'))}, with terms beginning in fiscal 2027 through fiscal 2030. "
+            f"Total debt is {money(c.v('company.debt'))} against {money(c.v('company.debt_principal'))} of senior notes "
+            f"outstanding, of which {money(c.v('company.debt_issued_june_2026'))} was issued in June 2026."
+        )
+    )
+    out.append(
+        table(
+            ["Customer concentration (share of total, %)", "Largest", "Second", "Third", "Fourth", "Fifth"],
+            [
+                ["Revenue, fiscal 2026", *c.s("company.concentration_revenue_fy2026").split("|"), "—", "—", "—"],
+                ["Revenue, first half of fiscal 2027", *c.s("company.concentration_revenue_h1_fy2027").split("|"), "—", "—"],
+                [f"Receivables at {c.src['S3']['as_of']}", *c.s("company.concentration_receivables_q2").split("|")],
+                [f"Receivables at {c.src['S1']['as_of']}", *c.s("company.concentration_receivables_fy2026").split("|"), "—", "—"],
+            ],
+        )
+    )
+    out.append(
+        p(
+            f"Payment terms for investment-grade customers range from {c.s('company.payment_terms')}. The Form 10-Q attributes "
+            f"the increase in receivables to extended payment terms on large multi-quarter agreements with certain "
+            f"investment-grade customers."
+        )
+    )
     out.append(h(3, "Score Summary"))
     out.append(
         table(
@@ -399,13 +454,13 @@ def build(c, band_rows):
                 ["Free cash flow quality", c.f("company.score_fcf_quality"), c.x("company.score_fcf_quality")],
                 ["Earnings quality", c.f("company.score_earnings_quality"), c.x("company.score_earnings_quality")],
                 ["Capital allocation", c.s("company.score_capital_allocation_status"), c.x("company.score_capital_allocation_status")],
-                ["Moat", c.s("company.score_moat_status"), c.x("company.score_moat_status")],
+                ["Moat", c.f("company.score_moat"), c.x("company.score_moat")],
             ],
         )
     )
     out.append(
         p(
-            f"Three of six dimensions are scored, so the scorecard is unrun and yields no rating; a missing rating is a "
+            f"{words[scored]} of six dimensions are scored, so the scorecard is unrun and yields no rating; a missing rating is a "
             f"company-layer {code('gap')}, never a rating of D. The earnings-quality aggregate read is "
             f"{code(val['quality_read'])}: {counts['breaches']} breaches on the latest-period basis, "
             f"{counts['breaches'] + counts['fiscal_only']} counting the fiscal-year-only hits, {counts['unavailable']} screens "
@@ -417,14 +472,15 @@ def build(c, band_rows):
     out.append(h(3, "Earnings-Quality Screens"))
     out.append(
         table(
-            ["Family", "Screen", "Status", "Threshold", "Latest period", "Fiscal years", "Disclosure that would resolve it", "Note"],
+            ["Family", "Screen", "Status", "Threshold", "Latest period", "Fiscal years", "What the notes say", "Note"],
             breach_rows,
+            widths=SCREEN_WIDTHS,
         )
     )
     out.append(
         p(
             f"The other screens: {counts['passed']} pass and {counts['unavailable']} are Unavailable: "
-            f"{c.freshness('Notes and MD&A')['value']}. The cash-conversion series is "
+            f"{c.freshness('Inputs behind')['value']}. The cash-conversion series is "
             f"{c.f('screen.ocf_ni_fy2022')}, {c.f('screen.ocf_ni_fy2023')}, {c.f('screen.ocf_ni_fy2024')}, "
             f"{c.f('screen.ocf_ni_fy2025')} and {c.f('screen.ocf_ni_fy2026')} across the five fiscal years, and "
             f"{c.f('screen.ocf_ni_prior_ttm')} then {c.f('screen.ocf_ni_ttm')} on the prior and current trailing twelve months. "
@@ -468,6 +524,11 @@ def build(c, band_rows):
             f"{money(c.v('capital.financing_residual_use'))} USD million: "
             f"{money(abs(c.v('capital.financing_residual_tagged')))} of it is tagged as other financing activities and "
             f"{money(abs(c.v('capital.financing_residual_untagged')))} has no tagged line in the filings. "
+            f"On 2026-05-18 the board approved an additional {money(c.v('capital.authorization_added'))} USD million of "
+            f"repurchase authorization, of which {money(c.v('capital.authorization_remaining'))} remained at the quarter end, "
+            f"and raised the quarterly dividend to {c.f('capital.dividend_per_share_q2')} per share. "
+            f"{c.f('capital.promise_screens_computed')} of the seven promise screens could be computed: the incentive plan's "
+            f"capital-efficiency metric is {c.s('capital.promise_compensation_metric')}. "
             f"The aggregate read is {c.s('capital.aggregate_read_status')}: {c.x('capital.aggregate_read_status')}."
         )
     )
@@ -766,13 +827,19 @@ def build(c, band_rows):
     red = c.review["red_team"]
     out.append(
         p(
-            f"The red-team trigger does not apply: the stance is {code('hold')}, the contingency is not event-dated and the "
-            f"short flag is not set, so {'the pass ran' if red['ran'] else 'no red-team pass was run'}. The strongest remaining objection is stated "
-            f"here in its place. First, the breach count is dominated by working-capital growth during a revenue ramp: "
-            f"receivables are up {n1(c.v('screen.receivables_growth'))} percent and inventory "
+            f"The red-team trigger applies: the stance is {code('hold')} because the binding constraint caps it, so "
+            f"{'the pass ran' if red['ran'] else 'no red-team pass was run'}. The strongest opposing case is the first objection: "
+            f"the breach count is dominated by working-capital growth during a revenue ramp, which would lift the stance. "
+            f"Receivables are up {n1(c.v('screen.receivables_growth'))} percent and inventory "
             f"{n1(c.v('screen.inventory_growth'))} percent against revenue growth of "
-            f"{n1(c.v('company.revenue_growth_ttm'))} percent. In a ramp that pattern can be benign, and the notes that would "
-            f"settle it are not in the registry. Second, the label describes the evidence, not the company: with a real price "
+            f"{n1(c.v('company.revenue_growth_ttm'))} percent. In a ramp that pattern can be benign, and the notes say as much: "
+            f"the Form 10-Q attributes the receivables build to extended payment terms of {c.s('company.payment_terms')} on "
+            f"large multi-quarter agreements with investment-grade customers, and supply and capacity commitments of "
+            f"{money(c.v('company.commitments_supply_q2'))} USD million secure the inventory. The objection is not that the build is "
+            f"unexplained, but that extended terms and guarantees with a maximum gross exposure of "
+            f"{money(c.v('company.guarantees_total_q2'))} USD million concentrate the risk in a few customers, so the case does not "
+            f"defeat the binding constraint. Second, the label describes "
+            f"the evidence, not the company: with a real price "
             f"series and a discount rate the four tests could run, and the read could differ. The label is therefore "
             f"{code('hold')} with conviction {code('low')} and evidence {code('gap')}, not a view on the price."
         )
@@ -788,25 +855,25 @@ def build(c, band_rows):
                     f"Earnings quality: {val['quality_read']}",
                     "Suspected",
                     f"{counts['breaches']} breaches on the latest-period basis; treated as a quality failure until disproven",
-                    "the notes behind the unavailable screens, then the next Form 10-Q",
+                    "the next Form 10-Q: four breaches or fewer, with operating cash flow to net income at or above 0.8",
                 ],
                 [
                     "Cash conversion is falling",
                     "Suspected",
                     f"operating cash flow to net income {c.f('screen.ocf_ni_prior_ttm')} then {c.f('screen.ocf_ni_ttm')} on the prior and current trailing twelve months",
-                    "the notes on working capital and customer payment terms, and the MD&A discussion of cash flow",
+                    "the next Form 10-Q shows the ratio recovering toward the fiscal-year range",
                 ],
                 [
                     "Balance-sheet accrual",
                     "Suspected",
                     f"{n1(c.v('screen.bs_accrual_latest'))} percent; invested capital {money(c.v('company.invested_capital'))} against {money(c.v('company.invested_capital_prior'))}; current equity securities at the earlier dates are derived by the current-assets identity",
-                    "the notes on the equity securities carried at fair value",
+                    "the balance-sheet accrual ratio at or below 10 percent on the next quarter end",
                 ],
                 [
                     "Working-capital build",
                     "Suspected",
                     f"days sales outstanding {c.f('screen.dso_latest')} ({signed(c.v('screen.dso_change_pct'), 1)} percent); days inventory outstanding {c.f('screen.dio_latest')} ({signed(c.v('screen.dio_change_pct'), 1)} percent)",
-                    "the notes on receivables, customer concentration, inventory and purchase commitments",
+                    "days sales outstanding and days inventory outstanding rising 15 percent or less year on year",
                 ],
                 [
                     "Illustrative price path",
@@ -815,10 +882,16 @@ def build(c, band_rows):
                     "a Tier 2 unadjusted daily close",
                 ],
                 [
-                    "Unread material filings",
+                    "Off-balance-sheet obligations",
+                    "Suspected",
+                    f"purchase commitments {money(c.v('company.commitments_total_q2'))} and guarantees with a maximum gross exposure of {money(c.v('company.guarantees_total_q2'))}, including {money(c.v('company.guarantees_sb_energy'))} for SB Energy Corp. entered in August 2026 and triggered upon certain tenant defaults",
+                    "the next Form 10-Q shows the maximum gross exposure at or below 108,500 and no payment under the guaranties",
+                ],
+                [
+                    "Material filings not read in full",
                     "Watch",
-                    f"the Forms 8-K of {events[1][0]} and {events[2][0]} and the June Form 424B5 are indexed but their text is not in the registry",
-                    "the document text",
+                    f"the Form 424B5 filed 2026-06-17 is indexed but its text was not read, and Exhibit 10.1 to the Form 8-K of {events[1][0]} is filed with its terms redacted",
+                    "the document text, or the terms as filed",
                 ],
             ],
         )
@@ -867,7 +940,7 @@ def build(c, band_rows):
     )
     out.append(bullets(
         [
-            "Company layer: Unavailable for a rating — three of six scorecard dimensions are not scored, so no company rating exists.",
+            f"Company layer: Unavailable for a rating — {words[len(score_keys) - scored].lower()} of six scorecard dimensions are not scored, so no company rating exists.",
             f"Valuation layer: Unavailable for a level — all four tests are Missing, so the read is {code('not solvable')}.",
             "Portfolio layer: Unavailable for a quantitative snapshot — dated return history is missing, so the quant block is omitted.",
         ]
@@ -927,8 +1000,8 @@ def build(c, band_rows):
         p(
             "The EDGAR XBRL company facts are the machine-readable rendering of the filings, not an independent source: a "
             "figure sourced to a Form 10-K or 10-Q and the same figure sourced to the company facts are one source. The "
-            "retrieval envelopes of the public snapshots used here are kept under examples/data/snapshots; the Cboe file is "
-            "not redistributed."
+            "retrieval envelopes of the public snapshots and filing documents used here are kept under "
+            "examples/data/snapshots; the Cboe file is not redistributed."
         )
     )
     out.append(h(2, "Disclaimer"))
@@ -1067,7 +1140,7 @@ def chapters(blocks):
 def render_body(c, blocks, version):
     """The document body: cover, contents, and one section per chapter."""
     as_of = c.raw["as_of"]
-    retrieved = date_part(c.src["S4"]["retrieved_at"])
+    retrieved = " and ".join(sorted({date_part(entry["retrieved_at"]) for entry in c.raw["source_pool"]}))
     grouped = chapters(blocks)
     toc = "".join(
         f'<div class="toc-item"><span class="toc-num">{index:02d}</span>'

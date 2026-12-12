@@ -18,7 +18,7 @@ how to read the result. The NVIDIA worked case is
 Use a PE(TTM) band when all of the following hold:
 
 - TTM net profit attributable to parent is positive and comparable across the window.
-- The company has at least three years of trading history; prefer five years or one full cycle.
+- The company has at least 750 daily observations of history (about three years); prefer 1,250 (about five years) or one full cycle.
 - The business mix, accounting policy, and share count have not structurally changed inside the
   window. If they have, use only the post-break period and say so.
 - You have a dated price or market-cap series and can state the TTM denominator convention.
@@ -140,16 +140,30 @@ How it computes:
    `--pe-method eps`: `PE = price / TTM diluted EPS`, where TTM EPS is the sum of the four
    reported quarterly `us-gaap:EarningsPerShareDiluted` figures, each on its own weighted
    average. The two differ when the share count moves inside the window.
+6. **Share-count basis.** When the cover-page count changes by at least 1.5x between two
+   filings, the tool looks for a single-day price move of about the inverse factor between
+   the earlier count's cover date and the later count's filing date. A match is a split: its
+   ratio is the count jump snapped to a split-like fraction (2:1, 3:2, 10:1 and the like),
+   and a count or EPS figure filed before the split is restated on the rows dated from the
+   price gap onward, so the price and the count are on one basis. `basis` names the split.
+   A jump that no price move confirms, which is what a share issuance or an already adjusted
+   price series looks like, leaves every row that uses a figure filed before the later count
+   `basis_unverified` with no multiple; so does a price that at least halves on one day when
+   the snapshot has no share count filed after that day. `--splits DATE:RATIO` states a split
+   and `--splits none` states there is none; `--price-basis adjusted` says the prices are
+   already restated for every split in the snapshot.
 
 The output columns are `date,price,ttm_ni,shares,ttm_eps,pe,known_at,status,basis,fact_ids`.
 
 - `known_at` is the latest `filed` date among the facts used: the day the row became
   computable.
-- `status` is `ok`, `missing:ttm`, `missing:shares`, `missing:eps`, or
-  `non-positive-earnings`. Only `ok` rows carry a multiple; the chart drops the others and
-  counts them.
-- `basis` names the tags and the method. `fact_ids` lists
-  `concept|start|end|filed|accession` for every fact used.
+- `status` is `ok`, `missing:ttm`, `missing:shares`, `missing:eps`,
+  `non-positive-earnings`, or `basis_unverified`. Only `ok` rows carry a multiple; the chart
+  drops the others and counts them.
+- `basis` names the tags, the method, and any split a figure was restated for. `fact_ids`
+  lists `concept|start|end|filed|accession` for every fact used.
+- The JSON summary lists the splits in `splits` and the rows left without a multiple by an
+  unconfirmed basis in `basis_unverified`.
 - In market-cap mode `ttm_eps` is `ttm_ni / shares`, a derived helper and not a reported EPS.
 
 The price file is `date,close`, the unadjusted close. `--as-of` caps the rebuild and `--cik`
@@ -283,13 +297,16 @@ is about the discount rate, positioning, or sentiment; if EPS dominated, run the
 screens before crediting it. With price and earnings in the input, `--diagnostics` carries the
 split over the latest window as `eps_pe_decomposition`.
 
-The split compares the first and last rows of the latest window as they are stored. On an
-unadjusted series a split inside the window leaves the two ends on different bases, and the
-utility does not detect it. On the tracked series, whose stored price, share count, and EPS change
-basis together on 2024-08-28, it reports price −22.5 percent and EPS +91.5 percent; the case
-restates the window start on the post-split basis, which gives price +675.0 percent and EPS
-+1,814.6 percent. The multiple change, −59.5 percent, is the same either way. Restate the window
-start before reporting the price and EPS legs.
+The split compares the first and last rows of the latest window as they are stored. When the
+input carries the `basis` column of `lens_data.py pit` and a split falls between the two ends,
+the ends are on different share bases: the result then carries `consistent: false`,
+`basis_ratio`, and `dominant: inconsistent`, the utility says so on stderr, and `restated`
+carries the same decomposition with the start row put on the end row's basis. On the tracked
+series, whose stored price, share count, and EPS change basis together on 2024-08-28, the
+stored legs read price −22.5 percent and EPS +91.5 percent; `restated` gives price +675.0
+percent and EPS +1,814.6 percent, which is what the case reports. The multiple change, −59.5
+percent, is the same either way. An input without the `basis` column cannot be checked, so
+restate the window start yourself before reporting the price and EPS legs.
 
 `--diagnostics` also carries the sample-quality read. `effective_sample` is the number of
 distinct PE values in the latest window; a series with long unchanged stretches has far fewer
@@ -545,8 +562,8 @@ needs the full daily series rather than the chart's twelve dated samples.
 ## 12. Checklist before publishing
 
 - [ ] Positive, comparable TTM earnings for the whole window.
-- [ ] At least 750 trading days; prefer 1,250 or a full cycle.
-- [ ] At least 250 observations in the band.
+- [ ] At least 750 observations in the window; prefer 1,250 or a full cycle.
+- [ ] At least 250 valid observations in the latest window.
 - [ ] TTM denominator reconciled to filings, or conviction bounded at `medium`.
 - [ ] Reported versus adjusted convention stated and not mixed.
 - [ ] Total market cap and all share classes; share count changes handled.

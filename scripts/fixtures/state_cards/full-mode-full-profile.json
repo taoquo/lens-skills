@@ -321,6 +321,10 @@
   "review": {
     "verdict": "PASS",
     "blocking": [],
-    "red_team": {"ran": false, "opposing_case": null, "answer": null}
+    "red_team": {
+      "ran": true,
+      "opposing_case": "The strongest opposing case is that the company and regime layers support the name and the valuation cap limits valuation evidence rather than the stance, so a constructive stance is still open.",
+      "answer": "The case does not defeat the binding constraint: with two Full tests the valuation layer cannot raise the stance (CC-12), and with a Partial rate-adjusted test the valuation level cannot be the reason for add-candidate (CC-13). The company and regime reads supply no independent reason to act, so the label stays hold."
+    }
   }
 }

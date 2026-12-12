@@ -50,14 +50,20 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S18",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "bounds": [
         "stance<=hold",
         "evidence=gap",
         "stance<=hold"
       ],
-      "notes": "Three of six scorecard dimensions are scored (free cash flow quality 2, balance sheet safety 3, earnings quality 0). ROIC durability needs a WACC that cannot be built. Capital allocation needs the return screens against the same WACC and seven promise screens whose inputs are not in the registry, so its breach count is incomplete and no aggregate read is issued. The moat judgement needs a named mechanism, which the registry does not carry. None of the three is scored, so no rating is issued and the company layer is a gap. The earnings-quality read is Quality failure: 8 breaches on the latest-period basis, 10 counting fiscal-year-only hits, 9 screens unavailable."
+      "notes": "Four of six scorecard dimensions are scored (free cash flow quality 2, balance sheet safety 3, earnings quality 0, moat 2). ROIC durability needs a WACC that cannot be built. Capital allocation needs the return screens against the same WACC, and only one of its seven promise screens could be computed, so its breach count is incomplete and no aggregate read is issued. Neither is scored, so no rating is issued and the company layer is a gap. The earnings-quality read is Quality failure: 10 breaches on the latest-period basis, 13 counting fiscal-year-only hits, 2 screens unavailable. The notes to the Forms 10-K and 10-Q, the two earnings press releases and the 2026 proxy statement were read."
     },
     "valuation": {
       "status": "gap",
@@ -73,7 +79,7 @@
         "evidence=gap",
         "evidence<=partial"
       ],
-      "notes": "All four tests are Missing. The band exhibit is illustrative and excluded from every conclusion. The illustrative path is written on the share-count basis known at each date, because the point-in-time stitch pairs each price with the cover-page share count known at the cutoff and has no split handling."
+      "notes": "All four tests are Missing. The band exhibit is illustrative and excluded from every conclusion. The illustrative path is written on the share-count basis known at each date: before 2024-08-28 the path is on the pre-split basis, and the point-in-time stitch pairs each price with the cover-page share count on that price's basis and confirms the ten-for-one split at 2024-08-28 from the price gap."
     },
     "catalyst": {
       "status": "partial",
@@ -82,12 +88,14 @@
       "as_of": "2026-08-27",
       "provenance": "this-run",
       "source_ids": [
-        "S5"
+        "S5",
+        "S17",
+        "S18"
       ],
       "bounds": [
         "stance!=add-candidate"
       ],
-      "notes": "One confirmed event in the window (second-quarter results, filed 2026-08-26) and one expected event (the next Form 10-Q, on or about 2026-11-18 by filing cadence, not confirmed). Market pricing, the expectation gap and crowding are Unavailable, so the read is watchlist only and no scenario tree with dated price paths is produced."
+      "notes": "Three confirmed events in the window (second-quarter results filed 2026-08-26, residual value guaranties filed 2026-08-17, and the notes offering filed 2026-06-18) and one expected event (the next Form 10-Q, on or about 2026-11-18 by filing cadence, not confirmed). The terms of the two Forms 8-K were read. Market pricing, the expectation gap and crowding are Unavailable, so the read is watchlist only and no scenario tree with dated price paths is produced."
     },
     "portfolio": {
       "status": "gap",
@@ -230,11 +238,11 @@
     "denominator": {
       "grade": "Unverified",
       "cycle_position": "unknown",
-      "bridge_summary": "Reported trailing-twelve-month net income 192,880. Removing investment gains of 30,552 and interest income of 2,229 at the 16.0 percent effective tax rate gives a core candidate of 165,359. The candidate is not accepted as a normalized base: the three tests for an adjustment are not assessed, because the notes that would show whether the gains recur at a similar scale are not in the registry, and the cycle position is unknown with no mid-cycle estimate. No normalized multiple is computed because there is no real price.",
+      "bridge_summary": "Reported trailing-twelve-month net income 192,880. Removing investment gains of 30,552 and interest income of 2,229 at the 16.0 percent effective tax rate gives a core candidate of 165,359. The candidate is not accepted as a normalized base: the gains recur and grow (1,030 in fiscal 2025, 8,918 in fiscal 2026, 23,707 in the first half of fiscal 2027), so the removal fails the non-recurring test and the gains stay in normalized earnings; and the cycle position is unknown with no mid-cycle estimate. No normalized multiple is computed because there is no real price.",
       "normalized_multiple": null
     },
     "quality_read": "Quality failure",
-    "quality_breaches": 8,
+    "quality_breaches": 10,
     "wacc": null,
     "real_yield": null,
     "band": {
@@ -250,13 +258,13 @@
       "publisher": "NVIDIA Corporation",
       "title": "Form 10-K for the fiscal year ended 2026-01-25",
       "as_of": "2026-01-25",
-      "retrieved_at": "2026-12-06T10:15:00Z",
-      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/",
+      "published_at": "2026-02-25",
+      "retrieved_at": "2026-12-12T14:10:51Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
       "used_in": [
         "company",
         "core_figures"
-      ],
-      "published_at": "2026-02-25"
+      ]
     },
     {
       "id": "S2",
@@ -264,13 +272,13 @@
       "publisher": "NVIDIA Corporation",
       "title": "Form 10-Q for the quarter ended 2026-04-26",
       "as_of": "2026-04-26",
-      "retrieved_at": "2026-12-06T10:15:00Z",
-      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/",
+      "published_at": "2026-05-20",
+      "retrieved_at": "2026-12-12T14:17:50Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/nvda-20260426.htm",
       "used_in": [
         "company",
         "core_figures"
-      ],
-      "published_at": "2026-05-20"
+      ]
     },
     {
       "id": "S3",
@@ -278,14 +286,14 @@
       "publisher": "NVIDIA Corporation",
       "title": "Form 10-Q for the quarter ended 2026-07-26",
       "as_of": "2026-07-26",
-      "retrieved_at": "2026-12-06T10:15:00Z",
-      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/",
+      "published_at": "2026-08-26",
+      "retrieved_at": "2026-12-12T14:20:44Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm",
       "used_in": [
         "company",
         "valuation",
         "core_figures"
-      ],
-      "published_at": "2026-08-26"
+      ]
     },
     {
       "id": "S4",
@@ -293,6 +301,7 @@
       "publisher": "U.S. Securities and Exchange Commission",
       "title": "EDGAR XBRL company facts for NVIDIA Corporation (CIK 0001045810); only facts filed on or before 2026-08-27 are used",
       "as_of": "2026-08-27",
+      "published_at": null,
       "retrieved_at": "2026-12-06T10:15:00Z",
       "locator": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
       "used_in": [
@@ -307,6 +316,7 @@
       "publisher": "U.S. Securities and Exchange Commission",
       "title": "EDGAR submissions index for NVIDIA Corporation (CIK 0001045810); only filings filed on or before 2026-08-27 are used",
       "as_of": "2026-08-27",
+      "published_at": null,
       "retrieved_at": "2026-12-06T10:15:02Z",
       "locator": "https://data.sec.gov/submissions/CIK0001045810.json",
       "used_in": [
@@ -321,13 +331,13 @@
       "publisher": "Intel Corporation",
       "title": "Form 10-K for the fiscal year ended 2025-12-27 (EDGAR XBRL company facts, CIK 0000050863)",
       "as_of": "2025-12-27",
+      "published_at": "2026-01-23",
       "retrieved_at": "2026-12-06T10:42:35Z",
       "locator": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/",
       "used_in": [
         "sector",
         "core_figures"
-      ],
-      "published_at": "2026-01-23"
+      ]
     },
     {
       "id": "S7",
@@ -335,13 +345,13 @@
       "publisher": "QUALCOMM INC/DE",
       "title": "Form 10-K for the fiscal year ended 2025-09-28 (EDGAR XBRL company facts, CIK 0000804328)",
       "as_of": "2025-09-28",
+      "published_at": "2025-11-05",
       "retrieved_at": "2026-12-06T10:43:24Z",
       "locator": "https://www.sec.gov/Archives/edgar/data/804328/000080432825000085/",
       "used_in": [
         "sector",
         "core_figures"
-      ],
-      "published_at": "2025-11-05"
+      ]
     },
     {
       "id": "S8",
@@ -349,13 +359,13 @@
       "publisher": "Broadcom Inc.",
       "title": "Form 10-K for the fiscal year ended 2025-11-02 (EDGAR XBRL company facts, CIK 0001730168)",
       "as_of": "2025-11-02",
+      "published_at": "2025-12-18",
       "retrieved_at": "2026-12-06T10:43:48Z",
       "locator": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/",
       "used_in": [
         "sector",
         "core_figures"
-      ],
-      "published_at": "2025-12-18"
+      ]
     },
     {
       "id": "S9",
@@ -363,13 +373,13 @@
       "publisher": "TEXAS INSTRUMENTS INC",
       "title": "Form 10-K for the fiscal year ended 2025-12-31 (EDGAR XBRL company facts, CIK 0000097476)",
       "as_of": "2025-12-31",
+      "published_at": "2026-02-06",
       "retrieved_at": "2026-12-06T10:44:45Z",
       "locator": "https://www.sec.gov/Archives/edgar/data/97476/000009747626000059/",
       "used_in": [
         "sector",
         "core_figures"
-      ],
-      "published_at": "2026-02-06"
+      ]
     },
     {
       "id": "S10",
@@ -377,13 +387,13 @@
       "publisher": "ADVANCED MICRO DEVICES INC",
       "title": "Form 10-K for the fiscal year ended 2025-12-27 (EDGAR XBRL company facts, CIK 0000002488)",
       "as_of": "2025-12-27",
+      "published_at": "2026-02-04",
       "retrieved_at": "2026-12-06T10:45:28Z",
       "locator": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/",
       "used_in": [
         "sector",
         "core_figures"
-      ],
-      "published_at": "2026-02-04"
+      ]
     },
     {
       "id": "S11",
@@ -391,13 +401,13 @@
       "publisher": "Micron Technology, Inc.",
       "title": "Form 10-K for the fiscal year ended 2025-08-28 (EDGAR XBRL company facts, CIK 0000723125)",
       "as_of": "2025-08-28",
+      "published_at": "2025-10-03",
       "retrieved_at": "2026-12-06T10:46:10Z",
       "locator": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/",
       "used_in": [
         "sector",
         "core_figures"
-      ],
-      "published_at": "2025-10-03"
+      ]
     },
     {
       "id": "S12",
@@ -405,13 +415,13 @@
       "publisher": "NXP Semiconductors N.V.",
       "title": "Form 10-K for the fiscal year ended 2025-12-31 (EDGAR XBRL company facts, CIK 0001413447)",
       "as_of": "2025-12-31",
+      "published_at": "2026-02-19",
       "retrieved_at": "2026-12-06T10:46:49Z",
       "locator": "https://www.sec.gov/Archives/edgar/data/1413447/000141344726000008/",
       "used_in": [
         "sector",
         "core_figures"
-      ],
-      "published_at": "2026-02-19"
+      ]
     },
     {
       "id": "S13",
@@ -419,13 +429,13 @@
       "publisher": "Analog Devices, Inc.",
       "title": "Form 10-K for the fiscal year ended 2025-11-01 (EDGAR XBRL company facts, CIK 0000006281)",
       "as_of": "2025-11-01",
+      "published_at": "2025-11-25",
       "retrieved_at": "2026-12-06T10:47:54Z",
       "locator": "https://www.sec.gov/Archives/edgar/data/6281/000000628125000153/",
       "used_in": [
         "sector",
         "core_figures"
-      ],
-      "published_at": "2025-11-25"
+      ]
     },
     {
       "id": "S14",
@@ -433,6 +443,7 @@
       "publisher": "Cboe Global Markets",
       "title": "Cboe Volatility Index (VIX) daily history; the close of 2026-08-27 is used",
       "as_of": "2026-08-27",
+      "published_at": null,
       "retrieved_at": "2026-12-06T10:36:44Z",
       "locator": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
       "used_in": [
@@ -446,6 +457,7 @@
       "publisher": "U.S. Department of the Treasury",
       "title": "Daily Treasury Real Yield Curve Rates, 2025 and 2026 files; the observation of 2026-08-27 is used",
       "as_of": "2026-08-27",
+      "published_at": null,
       "retrieved_at": "2026-12-06T10:36:36Z",
       "locator": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2026&page=&_format=csv",
       "used_in": [
@@ -460,10 +472,97 @@
       "publisher": "U.S. Department of the Treasury",
       "title": "Daily Treasury Par Yield Curve Rates, 2025 and 2026 files; the observation of 2026-08-27 is used",
       "as_of": "2026-08-27",
+      "published_at": null,
       "retrieved_at": "2026-12-06T10:36:38Z",
       "locator": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page=&_format=csv",
       "used_in": [
         "regime",
+        "core_figures"
+      ]
+    },
+    {
+      "id": "S17",
+      "tier": "Tier 1",
+      "publisher": "NVIDIA Corporation",
+      "title": "Form 8-K dated 2026-08-17, Items 1.01, 2.03 and 7.01: residual value guaranties for the leases at the PORTS Technology Campus",
+      "as_of": "2026-08-17",
+      "published_at": "2026-08-17",
+      "retrieved_at": "2026-12-12T14:20:57Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000069/nvda-20260817.htm",
+      "used_in": [
+        "company",
+        "catalyst",
+        "core_figures"
+      ]
+    },
+    {
+      "id": "S18",
+      "tier": "Tier 1",
+      "publisher": "NVIDIA Corporation",
+      "title": "Form 8-K dated 2026-06-18, Items 8.01 and 9.01: the offering of senior notes completed on 2026-06-18",
+      "as_of": "2026-06-18",
+      "published_at": "2026-06-18",
+      "retrieved_at": "2026-12-12T14:21:08Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000119312526275783/d48176d8k.htm",
+      "used_in": [
+        "company",
+        "catalyst",
+        "core_figures"
+      ]
+    },
+    {
+      "id": "S19",
+      "tier": "Tier 1",
+      "publisher": "NVIDIA Corporation",
+      "title": "Exhibit 99.1 to the Form 8-K dated 2026-08-26: the second-quarter fiscal 2027 earnings press release",
+      "as_of": "2026-07-26",
+      "published_at": "2026-08-26",
+      "retrieved_at": "2026-12-12T14:24:52Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
+      "used_in": [
+        "company",
+        "core_figures"
+      ]
+    },
+    {
+      "id": "S20",
+      "tier": "Tier 1",
+      "publisher": "NVIDIA Corporation",
+      "title": "Exhibit 99.1 to the Form 8-K dated 2026-02-25: the fourth-quarter and fiscal 2026 earnings press release",
+      "as_of": "2026-01-25",
+      "published_at": "2026-02-25",
+      "retrieved_at": "2026-12-12T14:24:59Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000019/q4fy26pr.htm",
+      "used_in": [
+        "company",
+        "core_figures"
+      ]
+    },
+    {
+      "id": "S21",
+      "tier": "Tier 1",
+      "publisher": "NVIDIA Corporation",
+      "title": "Form 10-K for the fiscal year ended 2025-01-26",
+      "as_of": "2025-01-26",
+      "published_at": "2025-02-26",
+      "retrieved_at": "2026-12-12T14:37:53Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm",
+      "used_in": [
+        "company",
+        "core_figures"
+      ]
+    },
+    {
+      "id": "S22",
+      "tier": "Tier 1",
+      "publisher": "NVIDIA Corporation",
+      "title": "Definitive proxy statement on Schedule 14A for the 2026 annual meeting, filed 2026-05-12",
+      "as_of": "2026-05-12",
+      "published_at": "2026-05-12",
+      "retrieved_at": "2026-12-12T14:39:03Z",
+      "locator": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000036/nvda-20260512.htm",
+      "used_in": [
+        "company",
         "core_figures"
       ]
     }
@@ -1573,10 +1672,10 @@
       "source_ids": [
         "S3"
       ],
-      "cross_check": "cash 22,443 + current marketable securities 34,143 + current equity securities 42,783 − long-term debt 33,366",
+      "cross_check": "cash 22,443 + current marketable securities 34,143 + current equity securities 42,783 − total debt 33,366 (short-term 1,000 plus long-term 32,366)",
       "treatment": "Use",
       "provenance": "derived",
-      "estimate_method": "cash plus current marketable debt securities plus current equity securities at fair value, less long-term debt"
+      "estimate_method": "cash plus current marketable debt securities plus current equity securities at fair value, less total debt"
     },
     {
       "figure": "company.score_fcf_quality",
@@ -1624,26 +1723,27 @@
       "period": "fiscal years 2022-2026",
       "source_ids": [
         "S1",
-        "S4"
+        "S4",
+        "S22"
       ],
-      "cross_check": "the return screens compare ROIIC with a WACC that cannot be built, and the seven promise screens need guidance, proxy and insider records that are not in the registry, so the breach count is incomplete",
+      "cross_check": "the return screens compare ROIIC with a WACC that cannot be built; one of the seven promise screens is computed from the 2026 proxy statement and the other six need guidance, milestone, priority and insider-transaction records that were not read, so the breach count is incomplete",
       "treatment": "Use with caveat",
       "provenance": "derived",
       "estimate_method": "quick-value-score: the dimension is scored from the aggregate read table in references/capital-allocation-record.md, and no aggregate read is issued"
     },
     {
-      "figure": "company.score_moat_status",
-      "value": "not scored",
-      "unit": "status",
+      "figure": "company.score_moat",
+      "value": 2,
+      "unit": "score",
       "period": "fiscal years 2024-2026 and the trailing twelve months",
       "source_ids": [
         "S1",
         "S3"
       ],
-      "cross_check": "gross margin 72.7, 75.0, 71.1 and 74.7 percent across four periods is the pricing-power evidence; the mechanism is in Item 1 of the Form 10-K, which the registry does not carry",
+      "cross_check": "the Form 10-K names the mechanism: a platform and developer ecosystem on the CUDA software stack, with over 7.5 million developers worldwide using CUDA and the other software tools; gross margin 72.7, 75.0, 71.1 and 74.7 percent across four periods is the pricing-power evidence; the same filing names customers with in-house capabilities that can replace its solutions, and export controls that leave it unable to deliver a competitive product for China's data center market",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "quick-value-score: the moat anchor requires the mechanism to be named and at least three years of pricing-power or stable-share evidence"
+      "estimate_method": "quick-value-score anchor: 2 points for one clear moat; the evidence names the mechanism and four periods of pricing-power evidence"
     },
     {
       "figure": "company.score_earnings_quality",
@@ -1656,7 +1756,7 @@
         "S3",
         "S4"
       ],
-      "cross_check": "8 breaches on the latest-period basis",
+      "cross_check": "10 breaches on the latest-period basis",
       "treatment": "Use with caveat",
       "provenance": "derived",
       "estimate_method": "quick-value-score anchor: 0 points for seven or more breaches, counted once in the aggregate read table"
@@ -1741,7 +1841,7 @@
       "source_ids": [
         "S3"
       ],
-      "cross_check": "prior-year second quarter 8,466",
+      "cross_check": "short-term debt 1,000 plus long-term debt 32,366 on the same balance sheet; prior-year second quarter 8,466",
       "treatment": "Use",
       "provenance": "reported"
     },
@@ -1828,7 +1928,7 @@
       "cross_check": "debt 33,366 + equity 228,984 − financial assets 160,024",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "long-term debt plus equity less cash, total available-for-sale debt securities, current equity securities, and non-current investments"
+      "estimate_method": "total debt plus equity less cash, total available-for-sale debt securities, current equity securities, and non-current investments"
     },
     {
       "figure": "company.invested_capital_prior",
@@ -1841,7 +1941,7 @@
       "cross_check": "same construction on the prior-year balance sheet",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "long-term debt plus equity less financial assets, one year earlier"
+      "estimate_method": "total debt plus equity less financial assets, one year earlier"
     },
     {
       "figure": "company.investment_gains_ttm",
@@ -1964,6 +2064,651 @@
       "estimate_method": "reported net income less after-tax investment gains and after-tax interest income; a candidate, not an accepted normalized base"
     },
     {
+      "figure": "company.commitments_supply_q2",
+      "value": 279000,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "119 billion at the first-quarter end, as the note states",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_cloud_q2",
+      "value": 29000,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "cloud service agreements, disclosed in billions in the commitments and contingencies note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_leases_not_commenced_q2",
+      "value": 25000,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "data center leases not commenced, disclosed in billions in the commitments and contingencies note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_investment_q2",
+      "value": 25000,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "equity investments, disclosed in billions in the commitments and contingencies note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_other_q2",
+      "value": 8000,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "capital expenditures, disclosed in billions in the commitments and contingencies note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_total_q2",
+      "value": 366000,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "the note's own total is 366 billion",
+      "treatment": "Use",
+      "provenance": "reported",
+      "estimate_method": "sum of the five disclosed lines, which the note totals at 366 billion"
+    },
+    {
+      "figure": "company.commitments_ai_cloud_q2",
+      "value": 36000,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "AI cloud agreements, in the second table of the note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_third_party_leases_q2",
+      "value": 20000,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "data center leases not commenced for a third party, in the second table of the note; terms of about fifteen years, expected to commence between fiscal 2028 and fiscal 2029",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.guarantees_ai_clouds_q2",
+      "value": 3500,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "3,500 at the fiscal 2026 year end, of which 712 was in escrow",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.guarantees_sb_energy",
+      "value": 105000,
+      "unit": "USD million",
+      "period": "entered in August 2026, after the balance sheet date",
+      "source_ids": [
+        "S3",
+        "S17"
+      ],
+      "cross_check": "capped at 105 billion in total for leases of about 4.25 gigawatts of IT load; triggered upon certain tenant defaults",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.guarantees_total_q2",
+      "value": 108500,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "maximum gross exposure: 3,500 for AI clouds plus 105,000 for SB Energy Corp.",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_to_assets",
+      "value": 1.1428,
+      "unit": "times",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3",
+        "S4"
+      ],
+      "cross_check": "purchase commitments 366,000 over total assets 320,272",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "purchase commitments over total assets at the same balance sheet date"
+    },
+    {
+      "figure": "company.commitments_supply_fy2026",
+      "value": 95200,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "substantially all payable through fiscal 2027, as the note states",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_cloud_fy2026",
+      "value": 27000,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "multi-year cloud service agreement commitments, disclosed in billions in the commitments and contingencies note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_investment_fy2026",
+      "value": 11400,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "substantially all payable through fiscal 2027, as the note states",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_other_fy2026",
+      "value": 3400,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "other commitments, disclosed in billions in the commitments and contingencies note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.commitments_total_fy2026",
+      "value": 137000,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "the note states no total; the four disclosed lines sum to 137 billion",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "sum of the four disclosed purchase-commitment lines"
+    },
+    {
+      "figure": "company.commitments_leases_fy2026",
+      "value": 22700,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "uncommenced leases with terms beginning in fiscal 2027 through fiscal 2030",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.guarantees_fy2026",
+      "value": 3500,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "maximum gross exposure under facility lease guarantees; 712 in escrow",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.debt_principal",
+      "value": 33500,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "aggregate principal amount of senior notes outstanding; the net carrying amount is 33,366",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.debt_issued_june_2026",
+      "value": 25000,
+      "unit": "USD million",
+      "period": "June 2026",
+      "source_ids": [
+        "S3",
+        "S18"
+      ],
+      "cross_check": "seven tranches at 4.250 to 5.625 percent, due 2028 to 2056; no commercial paper was outstanding under the 25.0 billion program",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.concentration_revenue_fy2026",
+      "value": "22|14",
+      "unit": "share of total (%)",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "two direct customers accounted for 22 percent and 14 percent of revenue",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.concentration_revenue_h1_fy2027",
+      "value": "16|15|13",
+      "unit": "share of total (%)",
+      "period": "first half of fiscal 2027",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "three direct customers accounted for 16, 15 and 13 percent of revenue; the largest was 16 percent of second-quarter revenue",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.concentration_receivables_q2",
+      "value": "22|14|13|11|10",
+      "unit": "share of total (%)",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "five direct customers accounted for 22, 14, 13, 11 and 10 percent of accounts receivable",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.concentration_receivables_fy2026",
+      "value": "25|18|13",
+      "unit": "share of total (%)",
+      "period": "balance sheet at 2026-01-25",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "three direct customers accounted for 25, 18 and 13 percent of accounts receivable",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.payment_terms",
+      "value": "90 days up to one year",
+      "unit": "terms",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "payment terms for investment-grade customers",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.gross_margin_q2_fy2027",
+      "value": 74.98,
+      "unit": "%",
+      "period": "quarter ended 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "75.0 percent as printed in the Form 10-Q",
+      "treatment": "Use",
+      "provenance": "derived",
+      "estimate_method": "gross profit over revenue for the three months, as tagged, times 100"
+    },
+    {
+      "figure": "company.gross_margin_q2_fy2026",
+      "value": 72.42,
+      "unit": "%",
+      "period": "quarter ended 2025-07-27",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "72.4 percent as printed in the comparative column of the Form 10-Q",
+      "treatment": "Use",
+      "provenance": "derived",
+      "estimate_method": "gross profit over revenue for the three months, as tagged, times 100"
+    },
+    {
+      "figure": "company.provisions_q2fy2027",
+      "value": 985,
+      "unit": "USD million",
+      "period": "quarter ended 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "0.8 percentage points of gross margin, net unfavourable",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.provisions_q2fy2026",
+      "value": 1000,
+      "unit": "USD million",
+      "period": "quarter ended 2025-07-27",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "1.1 percentage points of gross margin",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.provisions_h1fy2027",
+      "value": 2100,
+      "unit": "USD million",
+      "period": "first half of fiscal 2027",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "1.0 percentage point of gross margin, including a 0.4 billion H200 charge",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.provisions_fy2026",
+      "value": 7200,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "2.6 percentage points of gross margin, including 4,500 for H20",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.provisions_fy2025",
+      "value": 3700,
+      "unit": "USD million",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "2.3 percentage points of gross margin",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.provisions_h20_charge",
+      "value": 4500,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1",
+        "S3"
+      ],
+      "cross_check": "the charge on H20 excess inventory and purchase obligations in the first quarter of fiscal 2026",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.non_gaap_net_income_q2fy2027",
+      "value": 53954,
+      "unit": "USD million",
+      "period": "quarter ended 2026-07-26",
+      "source_ids": [
+        "S19"
+      ],
+      "cross_check": "reconciled to reported net income of 59,688 in the same press release",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.reported_net_income_q2fy2027",
+      "value": 59688,
+      "unit": "USD million",
+      "period": "quarter ended 2026-07-26",
+      "source_ids": [
+        "S19",
+        "S4"
+      ],
+      "cross_check": "the same amount as tagged in the XBRL company facts for the period",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.adjusted_gap_q2fy2027",
+      "value": -0.1,
+      "unit": "%",
+      "period": "quarter ended 2026-07-26",
+      "source_ids": [
+        "S19"
+      ],
+      "cross_check": "(53,954 − 59,688) over 59,688",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "(non-GAAP net income less reported net income) over reported net income, times 100"
+    },
+    {
+      "figure": "company.non_gaap_net_income_q2fy2026",
+      "value": 24763,
+      "unit": "USD million",
+      "period": "quarter ended 2025-07-27",
+      "source_ids": [
+        "S19"
+      ],
+      "cross_check": "reconciled to reported net income of 26,422 in the same press release",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.reported_net_income_q2fy2026",
+      "value": 26422,
+      "unit": "USD million",
+      "period": "quarter ended 2025-07-27",
+      "source_ids": [
+        "S19",
+        "S4"
+      ],
+      "cross_check": "the same amount as tagged in the XBRL company facts for the period",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.adjusted_gap_q2fy2026",
+      "value": -0.06,
+      "unit": "%",
+      "period": "quarter ended 2025-07-27",
+      "source_ids": [
+        "S19"
+      ],
+      "cross_check": "(24,763 − 26,422) over 26,422",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "(non-GAAP net income less reported net income) over reported net income, times 100"
+    },
+    {
+      "figure": "company.non_gaap_net_income_h1fy2027",
+      "value": 99502,
+      "unit": "USD million",
+      "period": "first half of fiscal 2027",
+      "source_ids": [
+        "S19"
+      ],
+      "cross_check": "reconciled to reported net income of 118,010 in the same press release",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.reported_net_income_h1fy2027",
+      "value": 118010,
+      "unit": "USD million",
+      "period": "first half of fiscal 2027",
+      "source_ids": [
+        "S19",
+        "S4"
+      ],
+      "cross_check": "the same amount as tagged in the XBRL company facts for the period",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.adjusted_gap_h1fy2027",
+      "value": -0.16,
+      "unit": "%",
+      "period": "first half of fiscal 2027",
+      "source_ids": [
+        "S19"
+      ],
+      "cross_check": "(99,502 − 118,010) over 118,010",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "(non-GAAP net income less reported net income) over reported net income, times 100"
+    },
+    {
+      "figure": "company.non_gaap_net_income_h1fy2026",
+      "value": 43855,
+      "unit": "USD million",
+      "period": "first half of fiscal 2026",
+      "source_ids": [
+        "S19"
+      ],
+      "cross_check": "reconciled to reported net income of 45,197 in the same press release",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.reported_net_income_h1fy2026",
+      "value": 45197,
+      "unit": "USD million",
+      "period": "first half of fiscal 2026",
+      "source_ids": [
+        "S19",
+        "S4"
+      ],
+      "cross_check": "the same amount as tagged in the XBRL company facts for the period",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.adjusted_gap_h1fy2026",
+      "value": -0.03,
+      "unit": "%",
+      "period": "first half of fiscal 2026",
+      "source_ids": [
+        "S19"
+      ],
+      "cross_check": "(43,855 − 45,197) over 45,197",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "(non-GAAP net income less reported net income) over reported net income, times 100"
+    },
+    {
+      "figure": "company.non_gaap_net_income_fy2026",
+      "value": 116997,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S20"
+      ],
+      "cross_check": "reconciled to reported net income of 120,067 in the same press release",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.reported_net_income_fy2026",
+      "value": 120067,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S20",
+        "S4"
+      ],
+      "cross_check": "the same amount as tagged in the XBRL company facts for the period",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.adjusted_gap_fy2026",
+      "value": -0.03,
+      "unit": "%",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S20"
+      ],
+      "cross_check": "(116,997 − 120,067) over 120,067",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "(non-GAAP net income less reported net income) over reported net income, times 100"
+    },
+    {
+      "figure": "company.non_gaap_net_income_fy2025",
+      "value": 74265,
+      "unit": "USD million",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S20"
+      ],
+      "cross_check": "reconciled to reported net income of 72,880 in the same press release",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.reported_net_income_fy2025",
+      "value": 72880,
+      "unit": "USD million",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S20",
+        "S4"
+      ],
+      "cross_check": "the same amount as tagged in the XBRL company facts for the period",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "company.adjusted_gap_fy2025",
+      "value": 0.02,
+      "unit": "%",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S20"
+      ],
+      "cross_check": "(74,265 − 72,880) over 72,880",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "(non-GAAP net income less reported net income) over reported net income, times 100"
+    },
+    {
       "figure": "screen.ocf_ni_ttm",
       "value": 0.6966,
       "unit": "ratio",
@@ -1972,7 +2717,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "134,360 over 192,880",
       "treatment": "Use with caveat",
@@ -1988,7 +2738,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "77,035 over 86,597",
       "treatment": "Use with caveat",
@@ -2004,7 +2759,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "9,108 over 9,752",
       "treatment": "Use with caveat",
@@ -2020,7 +2780,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "5,641 over 4,368",
       "treatment": "Use with caveat",
@@ -2036,7 +2801,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "28,090 over 29,760",
       "treatment": "Use with caveat",
@@ -2052,7 +2822,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "64,089 over 72,880",
       "treatment": "Use with caveat",
@@ -2068,7 +2843,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "102,718 over 120,067",
       "treatment": "Use with caveat",
@@ -2084,7 +2864,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "127,006 over 192,880",
       "treatment": "Use with caveat",
@@ -2100,7 +2885,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "invested capital 102,326 against 39,855",
       "treatment": "Use with caveat",
@@ -2116,7 +2906,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "invested capital 80,499 against 33,708",
       "treatment": "Use with caveat",
@@ -2132,7 +2927,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "change in net operating assets over average net operating assets",
       "treatment": "Use with caveat",
@@ -2148,7 +2948,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "change in net operating assets over average net operating assets",
       "treatment": "Use with caveat",
@@ -2164,7 +2969,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "change in net operating assets over average net operating assets",
       "treatment": "Use with caveat",
@@ -2180,7 +2990,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "(192,880 − 134,360 − (−75,009)) over average assets 230,506",
       "treatment": "Use with caveat",
@@ -2196,7 +3011,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "same construction on the prior trailing twelve months",
       "treatment": "Use with caveat",
@@ -2212,7 +3032,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "net income less operating cash flow less investing cash flow, over average total assets",
       "treatment": "Use with caveat",
@@ -2228,7 +3053,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "net income less operating cash flow less investing cash flow, over average total assets",
       "treatment": "Use with caveat",
@@ -2244,7 +3074,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "net income less operating cash flow less investing cash flow, over average total assets",
       "treatment": "Use with caveat",
@@ -2260,7 +3095,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "net income less operating cash flow less investing cash flow, over average total assets",
       "treatment": "Use with caveat",
@@ -2276,7 +3116,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "prior-year quarter 61.4 days",
       "treatment": "Use with caveat",
@@ -2292,7 +3137,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "prior-year comparative",
       "treatment": "Use with caveat",
@@ -2308,7 +3158,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "76.0 days against 61.4 days",
       "treatment": "Use with caveat",
@@ -2324,7 +3179,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "prior-year quarter 109.6 days",
       "treatment": "Use with caveat",
@@ -2340,7 +3200,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "prior-year comparative",
       "treatment": "Use with caveat",
@@ -2356,7 +3221,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "150.2 days against 109.6 days",
       "treatment": "Use with caveat",
@@ -2372,7 +3242,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "prior-year quarter 66.4 days",
       "treatment": "Use with caveat",
@@ -2388,7 +3263,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "prior-year comparative",
       "treatment": "Use with caveat",
@@ -2404,7 +3284,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "71.6 days against 66.4 days",
       "treatment": "Use with caveat",
@@ -2420,7 +3305,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "prior-year quarter 104.6 days",
       "treatment": "Use with caveat",
@@ -2436,7 +3326,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "prior-year comparative",
       "treatment": "Use with caveat",
@@ -2452,7 +3347,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "154.5 days against 104.6 days",
       "treatment": "Use with caveat",
@@ -2468,7 +3368,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "154.5 less 104.6 days",
       "treatment": "Use with caveat",
@@ -2484,7 +3389,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "fiscal 2025 64.5 days",
       "treatment": "Use with caveat",
@@ -2500,7 +3410,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "fiscal 2025 112.7 days",
       "treatment": "Use with caveat",
@@ -2516,7 +3431,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "fiscal 2025 70.6 days",
       "treatment": "Use with caveat",
@@ -2532,7 +3452,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "fiscal 2025 106.7 days",
       "treatment": "Use with caveat",
@@ -2548,7 +3473,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "63,059 over 27,808",
       "treatment": "Use with caveat",
@@ -2564,7 +3494,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "31,575 over 14,962",
       "treatment": "Use with caveat",
@@ -2580,7 +3515,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "126.8 less 83.4",
       "treatment": "Use with caveat",
@@ -2596,7 +3536,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "111.0 less 83.4",
       "treatment": "Use with caveat",
@@ -2612,7 +3557,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "165,218 over 96,307",
       "treatment": "Use with caveat",
@@ -2628,7 +3578,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "38,466 over 23,065",
       "treatment": "Use with caveat",
@@ -2644,7 +3599,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "21,403 over 10,080",
       "treatment": "Use with caveat",
@@ -2660,7 +3620,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "215,938 over 130,497",
       "treatment": "Use with caveat",
@@ -2676,7 +3641,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "130,497 over 60,922",
       "treatment": "Use with caveat",
@@ -2692,7 +3662,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "302,970 over average assets 230,506",
       "treatment": "Use with caveat",
@@ -2708,7 +3683,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "same construction on the prior trailing twelve months",
       "treatment": "Use with caveat",
@@ -2724,7 +3704,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "7,354 over 5,012",
       "treatment": "Use with caveat",
@@ -2740,7 +3725,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "amortization 488 over opening intangibles 807",
       "treatment": "Use with caveat",
@@ -2756,7 +3746,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "amortization 593 over opening intangibles 1,112",
       "treatment": "Use with caveat",
@@ -2796,7 +3791,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "non-operating income 32,164 over pretax income 229,743",
       "treatment": "Use with caveat",
@@ -2812,7 +3812,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "non-operating income over pretax income",
       "treatment": "Use with caveat",
@@ -2854,7 +3859,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "share-based compensation 7,241 over revenue 302,970",
       "treatment": "Use with caveat",
@@ -2870,7 +3880,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "share-based compensation 7,241 over operating cash flow 134,360",
       "treatment": "Use with caveat",
@@ -2886,7 +3901,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "NOPAT 165,877 over invested capital 102,326",
       "treatment": "Use with caveat",
@@ -2908,14 +3928,19 @@
     },
     {
       "figure": "screen.breaches_latest",
-      "value": 8,
+      "value": 10,
       "unit": "screens",
       "period": "latest-period basis",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "status Breach on the latest period",
       "treatment": "Use with caveat",
@@ -2924,14 +3949,19 @@
     },
     {
       "figure": "screen.breaches_fiscal_only",
-      "value": 2,
+      "value": 3,
       "unit": "screens",
       "period": "fiscal-year basis",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "status Breach on the fiscal year only",
       "treatment": "Use with caveat",
@@ -2947,7 +3977,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the full screen list in references/earnings-quality-screens.md",
       "treatment": "Use with caveat",
@@ -2955,14 +3990,19 @@
     },
     {
       "figure": "screen.unavailable_count",
-      "value": 9,
+      "value": 2,
       "unit": "screens",
       "period": "2026-08-27",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "screens whose inputs are in the notes or the MD&A",
       "treatment": "Use with caveat",
@@ -2971,179 +4011,527 @@
     },
     {
       "figure": "screen.passed_count",
-      "value": 13,
+      "value": 17,
       "unit": "screens",
       "period": "2026-08-27",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
-      "cross_check": "32 screens less 9 unavailable, 8 breaches and 2 fiscal-year-only hits",
+      "cross_check": "32 screens less 2 unavailable, 10 breaches and 3 fiscal-year-only hits",
       "treatment": "Use with caveat",
       "provenance": "derived",
       "estimate_method": "count of screens with status Pass"
     },
     {
+      "figure": "screen.allowance_fy2025",
+      "value": 4,
+      "unit": "USD million",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "4 at each of the last three year ends, with no additions or write-offs (Schedule II)",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.allowance_ratio_fy2025",
+      "value": 0.0173,
+      "unit": "%",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S1",
+        "S4"
+      ],
+      "cross_check": "allowance 4 over net receivables 23,065; gross receivables are not disclosed",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "allowance for doubtful accounts over net receivables, times 100"
+    },
+    {
+      "figure": "screen.dep_rate_fy2025",
+      "value": 12.17,
+      "unit": "%",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S1",
+        "S4"
+      ],
+      "cross_check": "depreciation 1,300 over gross property and equipment 10,684",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "fiscal-year depreciation over gross property and equipment, times 100"
+    },
+    {
+      "figure": "screen.allowance_fy2026",
+      "value": 4,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "4 at each of the last three year ends, with no additions or write-offs (Schedule II)",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.allowance_ratio_fy2026",
+      "value": 0.0104,
+      "unit": "%",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1",
+        "S4"
+      ],
+      "cross_check": "allowance 4 over net receivables 38,466; gross receivables are not disclosed",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "allowance for doubtful accounts over net receivables, times 100"
+    },
+    {
+      "figure": "screen.dep_rate_fy2026",
+      "value": 14.14,
+      "unit": "%",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1",
+        "S4"
+      ],
+      "cross_check": "depreciation 2,400 over gross property and equipment 16,970",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "fiscal-year depreciation over gross property and equipment, times 100"
+    },
+    {
+      "figure": "screen.segment_operating_income_compute_and_networking_fy2026",
+      "value": 130141,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "fiscal 2025 82,875",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.segment_operating_income_compute_and_networking_fy2025",
+      "value": 82875,
+      "unit": "USD million",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "as reported in the segment note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.segment_operating_income_graphics_fy2026",
+      "value": 9156,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "fiscal 2025 5,085",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.segment_operating_income_graphics_fy2025",
+      "value": 5085,
+      "unit": "USD million",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "as reported in the segment note",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.equity_impairments_fy2025",
+      "value": 59,
+      "unit": "USD million",
+      "period": "fiscal year ended 2025-01-26",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "impairments and unrealized losses on non-marketable equity securities",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.equity_impairments_fy2026",
+      "value": 101,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "impairments and unrealized losses on non-marketable equity securities",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.related_person_compensation_fy2026",
+      "value": 2.817,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S22"
+      ],
+      "cross_check": "three family members of executive officers; total compensation as reported in the 2026 proxy statement",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.operating_expenses_fy2026",
+      "value": 23076,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "research and development 18,497 plus sales, general and administrative 4,579",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "research and development expense plus selling, general and administrative expense"
+    },
+    {
+      "figure": "screen.related_party_share_fy2026",
+      "value": 0.0122,
+      "unit": "%",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S22",
+        "S1"
+      ],
+      "cross_check": "2.817 over 23,076",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "related-person compensation over operating expenses, times 100"
+    },
+    {
+      "figure": "screen.rd_expense_ttm",
+      "value": 23592,
+      "unit": "USD million",
+      "period": "trailing twelve months to 2026-07-26",
+      "source_ids": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "cross_check": "18,497 + 13,375 − 8,280",
+      "treatment": "Use",
+      "provenance": "derived",
+      "estimate_method": "fiscal 2026 research and development expense plus first-half fiscal 2027 less first-half fiscal 2026"
+    },
+    {
+      "figure": "screen.rd_expense_fy2026",
+      "value": 18497,
+      "unit": "USD million",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "fiscal 2025 12,914",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "screen.moat_developers",
+      "value": 7.5,
+      "unit": "million developers",
+      "period": "2026-08-27",
+      "source_ids": [
+        "S1"
+      ],
+      "cross_check": "over 7.5 million developers worldwide use CUDA and the other software tools, as stated in Item 1 of the Form 10-K",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
       "figure": "screen.row.cash-conversion-trend",
-      "value": "Cash conversion|Cash conversion trend|Breach|declining three years running|PTTM 0.89 → TTM 0.70|0.93 → 1.29 → 0.94 → 0.88 → 0.86|the notes on working capital and customer payment terms, and the MD&A discussion of cash flow|3 consecutive annual declines; the screen is defined on the annual series, the TTM basis has two periods only",
+      "value": "Cash conversion|Cash conversion trend|Breach|declining three years running|PTTM 0.89 → TTM 0.70|0.93 → 1.29 → 0.94 → 0.88 → 0.86|the Form 10-Q attributes the first-half increase in operating cash flow to higher revenue, partly offset by higher receivables on extended payment terms|3 consecutive annual declines; the screen is defined on the annual series, the TTM basis has two periods only",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.accrual-ratio-balance-sheet",
-      "value": "Cash conversion|Accrual ratio, balance sheet|Breach|above 10 percent|Q2 FY2027 87.9% (NOA 102,326 vs 39,855)|FY2026 81.9%; FY2023 12.5% FY2024 10.6% FY2025 60.1%|the notes on receivables, inventory and the equity securities carried at fair value|current equity securities derived by the current-assets identity at: FY2022 0, FY2023 0, FY2024 0, FY2025 0, Q2FY2025 0, Q2FY2026 0",
+      "value": "Cash conversion|Accrual ratio, balance sheet|Breach|above 10 percent|Q2 FY2027 87.9% (NOA 102,326 vs 39,855)|FY2026 81.9%; FY2023 12.5% FY2024 10.6% FY2025 60.1%|the growth is in receivables, inventory, property and goodwill; the Form 10-Q says receivables rose on extended payment terms|current equity securities derived by the current-assets identity at: FY2022 0, FY2023 0, FY2024 0, FY2025 0, Q2FY2025 0, Q2FY2026 0",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.accrual-ratio-cash-flow",
-      "value": "Cash conversion|Accrual ratio, cash flow|Breach|above 5 percent, or worst quintile of peers|TTM 57.9% vs prior TTM 29.6%|FY2023 −20.3% FY2024 22.9% FY2025 32.9% FY2026 43.7%|the investing cash flow detail and the notes on purchases of investments|peer quintile unavailable",
+      "value": "Cash conversion|Accrual ratio, cash flow|Breach|above 5 percent, or worst quintile of peers|TTM 57.9% vs prior TTM 29.6%|FY2023 −20.3% FY2024 22.9% FY2025 32.9% FY2026 43.7%|the Form 10-Q attributes the increase in investing cash outflow to higher investment purchases, partly offset by sales and maturities|peer quintile unavailable",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.dso",
-      "value": "Working capital|DSO|Breach|rising more than 15 percent YoY|76.0 days, 23.7% YoY (prior 61.4 days)|FY2026 65.0 days, 0.8% YoY|the notes on receivables, customer concentration and payment terms|",
+      "value": "Working capital|DSO|Breach|rising more than 15 percent YoY|76.0 days, 23.7% YoY (prior 61.4 days)|FY2026 65.0 days, 0.8% YoY|payment terms of 90 days up to one year for investment-grade customers; five direct customers are 22, 14, 13, 11 and 10 percent of receivables|",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.dio",
-      "value": "Working capital|DIO|Breach|rising more than 15 percent YoY|150.2 days, 37.0% YoY (prior 109.6 days)|FY2026 125.0 days, 10.9% YoY|the notes on inventory and purchase commitments|",
+      "value": "Working capital|DIO|Breach|rising more than 15 percent YoY|150.2 days, 37.0% YoY (prior 109.6 days)|FY2026 125.0 days, 10.9% YoY|inventory of 31,575 is raw materials 11,341, work in process 13,377 and finished goods 6,857; supply and capacity commitments are 279,000|",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.cash-conversion-cycle",
-      "value": "Working capital|Cash conversion cycle|Breach (fiscal year only)|lengthening while revenue growth slows|154.5 days, +50 days YoY; revenue growth 83.4% vs 71.6%|FY2026 132.7 days, +26 days; revenue growth 65.5% vs 114.2%|the notes on working capital and the MD&A discussion of revenue growth|",
+      "value": "Working capital|Cash conversion cycle|Breach (fiscal year only)|lengthening while revenue growth slows|154.5 days, +50 days YoY; revenue growth 83.4% vs 71.6%|FY2026 132.7 days, +26 days; revenue growth 65.5% vs 114.2%|the Form 10-K says the business model transitioned from Hopper HGX systems to Blackwell full-scale datacenter solutions in fiscal 2026, the year the cycle lengthened|",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.receivables-versus-revenue-growth",
-      "value": "Working capital|Receivables versus revenue growth|Breach|above 10 percentage points|126.8% vs revenue 83.4% = +43.4pp|FY2026 66.8% vs 65.5% = +1.3pp|the notes on receivables and the customer concentration disclosure|",
+      "value": "Working capital|Receivables versus revenue growth|Breach|above 10 percentage points|126.8% vs revenue 83.4% = +43.4pp|FY2026 66.8% vs 65.5% = +1.3pp|the Form 10-Q says receivables rose on extended payment terms on large multi-quarter agreements with certain investment-grade customers|",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.inventory-versus-revenue-growth",
-      "value": "Working capital|Inventory versus revenue growth|Breach|above 10 percentage points|111.0% vs revenue 83.4% = +27.7pp|FY2026 112.3% vs 65.5% = +46.9pp|the notes on inventory and purchase commitments|",
+      "value": "Working capital|Inventory versus revenue growth|Breach|above 10 percentage points|111.0% vs revenue 83.4% = +27.7pp|FY2026 112.3% vs 65.5% = +46.9pp|supply and capacity commitments of 279,000, up from 119,000 at the first-quarter end, secure components for the next several years|",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
+    },
+    {
+      "figure": "screen.row.allowance-ratio",
+      "value": "Working capital|Allowance ratio|Breach (fiscal year only)|falling while DSO rises|not disclosed at 2026-07-26; 0.010% of net receivables at 2026-01-25|FY2026 0.010% vs FY2025 0.017% of net receivables (allowance 4 in both years); DSO 65.0 vs 64.5 days|Schedule II of the Form 10-K: an allowance of 4 at each of the last three year ends, with no additions or write-offs|the Form 10-Q discloses no allowance, so the latest quarter is not tested; gross receivables are not disclosed, so the ratio is on net receivables; the allowance was 4 with no additions or write-offs in fiscal 2024-2026",
+      "unit": "screen row",
+      "period": "latest period and fiscal years",
+      "source_ids": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
+      ],
+      "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.amortization-of-intangibles",
-      "value": "Margin|Amortization of intangibles|Breach (fiscal year only)|falling while the intangible balance rises|TTM 23.8% on 2,998 (FY2026 balance 3,306)|FY2026 14.8% on 3,306 vs FY2025 73.5% on 807|the notes on goodwill and intangibles, with the acquired asset lives|the FY2026 fall coincides with the acquisition that added the intangibles",
+      "value": "Margin|Amortization of intangibles|Breach (fiscal year only)|falling while the intangible balance rises|TTM 23.8% on 2,998 (FY2026 balance 3,306)|FY2026 14.8% on 3,306 vs FY2025 73.5% on 807|the Groq licence in December 2025 added a 2,500 developed-technology intangible and 14,400 of goodwill, which is why the fiscal 2026 rate fell|the FY2026 fall coincides with the acquisition that added the intangibles",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
+    },
+    {
+      "figure": "screen.row.adjusted-versus-reported-gap",
+      "value": "Margin|Adjusted versus reported gap|Breach|above 20 percent, or widening|Q2 FY2027 −9.6% vs Q2 FY2026 −6.3%; H1 FY2027 −15.7% vs H1 FY2026 −3.0%|FY2026 −2.6% vs FY2025 1.9%|the press releases reconcile non-GAAP net income of 53,954 to reported 59,688 for the quarter, and 116,997 to 120,067 for fiscal 2026|adjusted earnings are below reported in every period, because reported includes gains on equity securities; the same items recur; the gap widened in absolute size",
+      "unit": "screen row",
+      "period": "latest period and fiscal years",
+      "source_ids": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
+      ],
+      "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "screen.row.asset-turnover",
-      "value": "Balance sheet|Asset turnover|Breach|declining while capex rises|TTM 1.31 vs prior TTM 1.46; capex 46.7% YoY|FY2026 1.36 vs FY2025 1.47; capex 86.7% YoY|the notes on property and equipment and the MD&A discussion of capital expenditure|",
+      "value": "Balance sheet|Asset turnover|Breach|declining while capex rises|TTM 1.31 vs prior TTM 1.46; capex 46.7% YoY|FY2026 1.36 vs FY2025 1.47; capex 86.7% YoY|gross property and equipment rose from 10,684 to 16,970 in fiscal 2026; the Form 10-K attributes the higher investing outflow to equity securities and the Groq licence|",
       "unit": "screen row",
       "period": "latest period and fiscal years",
       "source_ids": [
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
       "treatment": "Use with caveat",
       "provenance": "derived",
-      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|disclosure that would resolve it|note"
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
+    },
+    {
+      "figure": "screen.row.off-balance-sheet-obligations",
+      "value": "Balance sheet|Off-balance-sheet obligations|Breach|present and material|purchase commitments 366,000 (supply and capacity 279,000, cloud 29,000, leases not commenced 25,000, equity investments 25,000, capital expenditures 8,000); AI cloud agreements 56,000; guarantees, maximum gross exposure 108,500|purchase commitments 137,000 (manufacturing, supply and capacity 95,200, cloud 27,000, investment 11,400, other 3,400); uncommenced leases 22,700; guarantees 3,500|the commitments note: purchase commitments of 366,000, AI cloud agreements of 56,000, and guarantees with a maximum gross exposure of 108,500|the purchase commitments are 1.14 times total assets at the latest balance sheet date; operating lease liabilities are on balance sheet: 5,494",
+      "unit": "screen row",
+      "period": "latest period and fiscal years",
+      "source_ids": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
+      ],
+      "cross_check": "the screens script computed the row; this file recomputes its headline ratios from the raw series",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "pipe-delimited row: family|name|status|threshold|latest|fiscal|what the notes say|note"
     },
     {
       "figure": "capital.aggregate_read_status",
@@ -3152,9 +4540,10 @@
       "period": "fiscal years 2022-2026",
       "source_ids": [
         "S1",
-        "S4"
+        "S4",
+        "S22"
       ],
-      "cross_check": "the return screens compare ROIIC with a WACC that cannot be built, and the seven promise screens need guidance, proxy and insider records that are not in the registry, so the breach count is incomplete",
+      "cross_check": "the return screens compare ROIIC with a WACC that cannot be built, and only one of the seven promise screens could be computed, so the breach count is incomplete",
       "treatment": "Use with caveat",
       "provenance": "derived",
       "estimate_method": "references/capital-allocation-record.md: a screen that could not be computed is neither a breach nor a pass, so no aggregate read is issued"
@@ -3577,6 +4966,67 @@
       "treatment": "Use with caveat",
       "provenance": "derived",
       "estimate_method": "cumulative goodwill and intangible impairment over cumulative acquisitions, times 100"
+    },
+    {
+      "figure": "capital.authorization_added",
+      "value": 80000,
+      "unit": "USD million",
+      "period": "2026-05-18",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "the board approved an additional 80.0 billion in share repurchase authorization, without expiration",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "capital.authorization_remaining",
+      "value": 99300,
+      "unit": "USD million",
+      "period": "balance sheet at 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "authorized to repurchase up to 99.3 billion at the quarter end",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "capital.dividend_per_share_q2",
+      "value": 0.25,
+      "unit": "USD per share",
+      "period": "quarter ended 2026-07-26",
+      "source_ids": [
+        "S3"
+      ],
+      "cross_check": "raised from 0.01 per share on 2026-05-18",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "capital.promise_screens_computed",
+      "value": 1,
+      "unit": "screens",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S22"
+      ],
+      "cross_check": "compensation on capital efficiency is computed from the 2026 proxy statement; the other six promise screens need guidance, milestone, priority and insider-transaction records that were not read",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "count of the seven promise screens in references/capital-allocation-record.md that could be computed"
+    },
+    {
+      "figure": "capital.promise_compensation_metric",
+      "value": "present: three-year relative total shareholder return against the S&P 500",
+      "unit": "status",
+      "period": "fiscal year ended 2026-01-25",
+      "source_ids": [
+        "S22"
+      ],
+      "cross_check": "the multi-year performance share units use three-year TSR relative to the S&P 500; revenue and non-GAAP operating income are the other metrics",
+      "treatment": "Use",
+      "provenance": "reported"
     },
     {
       "figure": "band.pe_latest",
@@ -4208,7 +5658,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "12 quarter ends; the lowest is 0.70",
       "treatment": "Use with caveat",
@@ -4224,7 +5679,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "fewer than roughly twenty cases is an anecdote",
       "treatment": "Use with caveat",
@@ -4240,7 +5700,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the lowest trailing-twelve-month ratio in the reference class",
       "treatment": "Use with caveat",
@@ -4256,7 +5721,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "the earliest trailing-twelve-month ratio in the reference class",
       "treatment": "Use with caveat",
@@ -4272,7 +5742,12 @@
         "S1",
         "S2",
         "S3",
-        "S4"
+        "S4",
+        "S17",
+        "S19",
+        "S20",
+        "S21",
+        "S22"
       ],
       "cross_check": "trailing-twelve-month operating cash flow over net income at each quarter end",
       "treatment": "Use with caveat",
@@ -4280,12 +5755,86 @@
       "estimate_method": "pipe-delimited series: quarter end=trailing-twelve-month operating cash flow to net income"
     },
     {
+      "figure": "catalyst.sb_energy_cap",
+      "value": 105000,
+      "unit": "USD million",
+      "period": "2026-08-17",
+      "source_ids": [
+        "S17"
+      ],
+      "cross_check": "cumulative cap on NVIDIA's payment obligation for its initial commitment under the residual value guaranties",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "catalyst.sb_energy_it_load",
+      "value": 4.25,
+      "unit": "gigawatts",
+      "period": "2026-08-17",
+      "source_ids": [
+        "S17"
+      ],
+      "cross_check": "approximately 4.25 gigawatts of IT load in the aggregate; credit support for about 3.8 gigawatts more is exercisable in NVIDIA's sole discretion",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "catalyst.sb_energy_first_phase",
+      "value": "fiscal 2029",
+      "unit": "period",
+      "period": "after the balance sheet date",
+      "source_ids": [
+        "S3",
+        "S17"
+      ],
+      "cross_check": "nine phases of construction, the first expected in fiscal 2029; the Form 8-K says ready-for-service conditions are expected beginning in 2028",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "catalyst.notes_offering_total",
+      "value": 25000,
+      "unit": "USD million",
+      "period": "2026-06-18",
+      "source_ids": [
+        "S18"
+      ],
+      "cross_check": "seven tranches of senior unsecured notes",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "catalyst.notes_coupon_low",
+      "value": 4.25,
+      "unit": "%",
+      "period": "2026-06-18",
+      "source_ids": [
+        "S18"
+      ],
+      "cross_check": "the 4.250% Notes due 2028",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
+      "figure": "catalyst.notes_coupon_high",
+      "value": 5.625,
+      "unit": "%",
+      "period": "2026-06-18",
+      "source_ids": [
+        "S18"
+      ],
+      "cross_check": "the 5.625% Notes due 2056",
+      "treatment": "Use",
+      "provenance": "reported"
+    },
+    {
       "figure": "catalyst.event_1",
-      "value": "2026-08-26|Form 8-K, Items 2.02 and 9.01, and Form 10-Q|Second-quarter results and the quarterly report for the quarter ended 2026-07-26|confirmed|filed",
+      "value": "2026-08-26|Form 8-K, Items 2.02 and 9.01, and Form 10-Q|Second-quarter results and the quarterly report for the quarter ended 2026-07-26|confirmed|filed; the press release exhibit was read",
       "unit": "event row",
       "period": "filing index through 2026-08-27",
       "source_ids": [
-        "S5"
+        "S5",
+        "S19"
       ],
       "cross_check": "form, date and items as recorded in the EDGAR submissions index",
       "treatment": "Use",
@@ -4294,26 +5843,29 @@
     },
     {
       "figure": "catalyst.event_2",
-      "value": "2026-08-17|Form 8-K, Items 1.01, 2.03 and 7.01|A material definitive agreement and a direct financial obligation|confirmed|terms not read",
+      "value": "2026-08-17|Form 8-K, Items 1.01, 2.03 and 7.01|Residual value guaranties for the leases at the PORTS Technology Campus, on behalf of an affiliate of OpenAI|confirmed|read: capped at 105 billion in total for about 4.25 gigawatts of IT load; nine phases, the first expected in fiscal 2029",
       "unit": "event row",
       "period": "filing index through 2026-08-27",
       "source_ids": [
-        "S5"
+        "S5",
+        "S17",
+        "S3"
       ],
-      "cross_check": "form, date and items as recorded in the EDGAR submissions index",
-      "treatment": "Use",
-      "provenance": "reported",
-      "estimate_method": "pipe-delimited row: date|form and items|event|status|terms"
+      "cross_check": "form, date and items as recorded in the EDGAR submissions index; the document was fetched and read",
+      "treatment": "Use with caveat",
+      "provenance": "derived",
+      "estimate_method": "pipe-delimited row: date|form and items|event|status|terms; the date is a cadence estimate"
     },
     {
       "figure": "catalyst.event_3",
-      "value": "2026-06-18|Form 8-K, Items 8.01 and 9.01, with a Form 424B5 filed 2026-06-17|Debt offering documents|confirmed|terms not read",
+      "value": "2026-06-18|Form 8-K, Items 8.01 and 9.01, with a Form 424B5 filed 2026-06-17|Senior notes offering|confirmed|read: 25.0 billion across seven tranches at 4.250 to 5.625 percent, due 2028 to 2056",
       "unit": "event row",
       "period": "filing index through 2026-08-27",
       "source_ids": [
-        "S5"
+        "S5",
+        "S18"
       ],
-      "cross_check": "form, date and items as recorded in the EDGAR submissions index",
+      "cross_check": "form, date and items as recorded in the EDGAR submissions index; the document was fetched and read",
       "treatment": "Use",
       "provenance": "reported",
       "estimate_method": "pipe-delimited row: date|form and items|event|status|terms"
@@ -4339,7 +5891,7 @@
       "source_ids": [
         "S5"
       ],
-      "cross_check": "form, date and items as recorded in the EDGAR submissions index",
+      "cross_check": "the date is derived from the filing cadence, not from a company statement",
       "treatment": "Use with caveat",
       "provenance": "derived",
       "estimate_method": "pipe-delimited row: date|form and items|event|status|terms; the date is a cadence estimate"
@@ -4741,6 +6293,86 @@
       "event_date": "2026-11-18"
     },
     {
+      "data": "Notes to the Form 10-K for fiscal 2026",
+      "value": "purchase commitments 137,000; uncommenced leases 22,700; guarantees 3,500; segment operating income 130,141 and 9,156; allowance 4; depreciation 2,400 (USD million)",
+      "as_of": "2026-01-25",
+      "retrieved_at": "2026-12-12T14:10:51Z",
+      "source_id": "S1",
+      "freshness": "Lagged",
+      "provenance": "reported",
+      "published_at": "2026-02-25"
+    },
+    {
+      "data": "Notes to the Form 10-Q for the second quarter of fiscal 2027",
+      "value": "purchase commitments 366,000; AI cloud agreements 36,000; guarantees 108,500; total debt 33,366; five direct customers are 22, 14, 13, 11 and 10 percent of receivables (USD million)",
+      "as_of": "2026-07-26",
+      "retrieved_at": "2026-12-12T14:20:44Z",
+      "source_id": "S3",
+      "freshness": "Lagged",
+      "provenance": "reported",
+      "published_at": "2026-08-26"
+    },
+    {
+      "data": "Form 8-K of 2026-08-17: the residual value guaranties",
+      "value": "capped at 105,000 in total for leases of about 4.25 gigawatts of IT load; nine phases, the first expected in fiscal 2029 (USD million)",
+      "as_of": "2026-08-17",
+      "retrieved_at": "2026-12-12T14:20:57Z",
+      "source_id": "S17",
+      "freshness": "Lagged",
+      "provenance": "reported",
+      "published_at": "2026-08-17"
+    },
+    {
+      "data": "Form 8-K of 2026-06-18: the offering of senior notes",
+      "value": "25,000 across seven tranches at 4.250 to 5.625 percent, due 2028 to 2056 (USD million)",
+      "as_of": "2026-06-18",
+      "retrieved_at": "2026-12-12T14:21:08Z",
+      "source_id": "S18",
+      "freshness": "Lagged",
+      "provenance": "reported",
+      "published_at": "2026-06-18"
+    },
+    {
+      "data": "Non-GAAP reconciliation, second quarter of fiscal 2027",
+      "value": "non-GAAP net income 53,954 against reported 59,688 (USD million)",
+      "as_of": "2026-07-26",
+      "retrieved_at": "2026-12-12T14:24:52Z",
+      "source_id": "S19",
+      "freshness": "Lagged",
+      "provenance": "reported",
+      "published_at": "2026-08-26"
+    },
+    {
+      "data": "Non-GAAP reconciliation, fiscal 2026",
+      "value": "non-GAAP net income 116,997 against reported 120,067 (USD million)",
+      "as_of": "2026-01-25",
+      "retrieved_at": "2026-12-12T14:24:59Z",
+      "source_id": "S20",
+      "freshness": "Lagged",
+      "provenance": "reported",
+      "published_at": "2026-02-25"
+    },
+    {
+      "data": "Stated useful lives of property and equipment",
+      "value": "two to seven years for machinery and equipment, up to thirty years for buildings; the same wording as in the Form 10-K for fiscal 2025",
+      "as_of": "2026-01-25",
+      "retrieved_at": "2026-12-12T14:10:51Z",
+      "source_id": "S1",
+      "freshness": "Lagged",
+      "provenance": "reported",
+      "published_at": "2026-02-25"
+    },
+    {
+      "data": "Related-person transactions",
+      "value": "no transactions requiring disclosure other than the employment of three family members of executive officers, with total compensation of 2.8 in fiscal 2026 (USD million)",
+      "as_of": "2026-05-12",
+      "retrieved_at": "2026-12-12T14:39:03Z",
+      "source_id": "S22",
+      "freshness": "Lagged",
+      "provenance": "reported",
+      "published_at": "2026-05-12"
+    },
+    {
       "data": "NVIDIA daily unadjusted close",
       "value": "348.58 on 2026-08-27",
       "as_of": null,
@@ -4748,7 +6380,8 @@
       "source_id": null,
       "freshness": "Unavailable",
       "provenance": "illustrative",
-      "estimate_method": "seeded geometric random walk, seed 19, start 22.00, drift 0.68, volatility 0.35, 1255 sessions; see examples/data/chain-nvda-band.csv"
+      "estimate_method": "seeded geometric random walk, seed 19, start 22.00, drift 0.68, volatility 0.35, 1255 sessions; see examples/data/chain-nvda-band.csv",
+      "reason": "no redistributable Tier 2 unadjusted daily close for NVDA is available to this run"
     },
     {
       "data": "NVIDIA price history for the band",
@@ -4758,7 +6391,8 @@
       "source_id": null,
       "freshness": "Unavailable",
       "provenance": "illustrative",
-      "estimate_method": "the same illustrative path; the band is excluded from every conclusion"
+      "estimate_method": "the same illustrative path; the band is excluded from every conclusion",
+      "reason": "no redistributable Tier 2 unadjusted daily close for NVDA is available to this run"
     },
     {
       "data": "Consensus estimates for revenue and earnings",
@@ -4767,7 +6401,8 @@
       "retrieved_at": null,
       "source_id": null,
       "freshness": "Unavailable",
-      "provenance": null
+      "provenance": null,
+      "reason": "no consensus-estimate record for NVDA is available to this run"
     },
     {
       "data": "Options-implied move, volatility, short interest and borrow cost",
@@ -4776,7 +6411,8 @@
       "retrieved_at": null,
       "source_id": null,
       "freshness": "Unavailable",
-      "provenance": null
+      "provenance": null,
+      "reason": "no source available to this run carries an options-implied move, short interest or borrow cost for NVDA"
     },
     {
       "data": "Segment revenue and margin, industry capacity, inventory and pricing series, and policy notices",
@@ -4785,7 +6421,8 @@
       "retrieved_at": null,
       "source_id": null,
       "freshness": "Unavailable",
-      "provenance": null
+      "provenance": null,
+      "reason": "the two filings do not disclose segment revenue and margin, and no source available to this run carries industry capacity, inventory, pricing or policy series"
     },
     {
       "data": "Equity risk premium family and bottom-up beta",
@@ -4794,7 +6431,8 @@
       "retrieved_at": null,
       "source_id": null,
       "freshness": "Unavailable",
-      "provenance": null
+      "provenance": null,
+      "reason": "no equity risk premium family or bottom-up beta source is available to this run"
     },
     {
       "data": "Peer and market multiples on one accounting basis and calendar",
@@ -4803,7 +6441,8 @@
       "retrieved_at": null,
       "source_id": null,
       "freshness": "Unavailable",
-      "provenance": null
+      "provenance": null,
+      "reason": "no peer or market multiple can be computed without prices, and the peer set sits on six fiscal year-end dates"
     },
     {
       "data": "Dated daily returns for the ten-name book",
@@ -4812,25 +6451,18 @@
       "retrieved_at": null,
       "source_id": null,
       "freshness": "Unavailable",
-      "provenance": null
+      "provenance": null,
+      "reason": "the book is hypothetical and no dated daily return history is available for it"
     },
     {
-      "data": "Notes and MD&A disclosures behind 8 earnings-quality screens",
-      "value": "8 need notes or MD&A disclosures: Allowance ratio, Capitalization rate, Depreciation adequacy, Gross margin without explanation, Adjusted versus reported gap, Impairment absence, Off-balance-sheet obligations, Related-party share; the ninth, ROIC versus WACC, needs a discount rate",
+      "data": "Inputs behind the 2 screens that could not be computed",
+      "value": "Capitalization rate, ROIC versus WACC: the capitalization rate has no disclosed numerator, and ROIC has no WACC to compare with",
       "as_of": null,
       "retrieved_at": null,
       "source_id": null,
       "freshness": "Unavailable",
-      "provenance": null
-    },
-    {
-      "data": "Text of the Forms 8-K of 2026-08-17 and 2026-06-18 and of the June Form 424B5",
-      "value": "financing terms unknown",
-      "as_of": null,
-      "retrieved_at": null,
-      "source_id": null,
-      "freshness": "Unavailable",
-      "provenance": null
+      "provenance": null,
+      "reason": "neither filing discloses capitalized development cost or capitalized interest, and no WACC is built for the ROIC comparison"
     },
     {
       "data": "Current price, average daily volume, spread and free float",
@@ -4839,7 +6471,8 @@
       "retrieved_at": null,
       "source_id": null,
       "freshness": "Unavailable",
-      "provenance": null
+      "provenance": null,
+      "reason": "no real price is available to this run, and no source carries average daily volume, spread or free float for NVDA"
     }
   ],
   "triggers": [
@@ -4863,25 +6496,32 @@
       "window": "the Form 10-Q for the quarter ending 2026-10-25",
       "direction": "upgrade",
       "tests": "RED-FLAG:earnings-quality"
+    },
+    {
+      "metric": "Maximum gross exposure under the guarantees in the commitments and contingencies note, or a payment made after a tenant default under the SB Energy residual value guaranties",
+      "threshold": "above 108,500 USD million, or any payment",
+      "window": "the Form 10-Q for the quarter ending 2026-10-25",
+      "direction": "downgrade",
+      "tests": "RED-FLAG:earnings-quality"
     }
   ],
   "open_questions": [
-    "GAP:catalyst_evidence: what did the Form 8-K of 2026-08-17 (Items 1.01, 2.03 and 7.01) agree, and on what terms were the notes offered in June 2026? The registry carries the filing index, not the document text.",
+    "GAP:catalyst_evidence: the Form of Residual Value Guaranty (Exhibit 10.1 to the Form 8-K of 2026-08-17) is filed with its terms redacted, and market pricing, the expectation gap and crowding have no source.",
     "GAP:return_history: what would a dated daily return history for the ten-name book show about the two-name semiconductor cluster?",
     "GAP:price_history: a Tier 2 unadjusted daily close for NVDA would let T1 run on a real band instead of an illustrative one.",
     "GAP:discount_rate: an equity risk premium family and a bottom-up beta would let the WACC be built and T3 run.",
     "GAP:consensus: no consensus-estimate record is available, so the expectation gap is unknown.",
     "GAP:industry_data: segment revenue and margin, and industry capacity, inventory, pricing and policy series are outside the registry, so the cycle stage and the segment ranking are unmeasured.",
-    "GAP:filing_notes: the notes and MD&A behind 8 earnings-quality screens (Allowance ratio, Capitalization rate, Depreciation adequacy, Gross margin without explanation, Adjusted versus reported gap, Impairment absence, Off-balance-sheet obligations, Related-party share) are not in the registry.",
-    "GAP:moat_mechanism: the mechanism behind the moat judgement is in Item 1 of the Form 10-K, which the registry does not carry, so the dimension is not scored."
+    "GAP:capitalized_spend: neither filing discloses capitalized development cost or capitalized interest, so the capitalization-rate screen has no numerator.",
+    "GAP:margin_mix: the Form 10-Q names the Blackwell Ultra mix as a gross-margin driver but does not quantify it, so the margin change is not fully decomposed."
   ],
   "review": {
     "verdict": "PASS",
     "blocking": [],
     "red_team": {
-      "ran": false,
-      "opposing_case": null,
-      "answer": null
+      "ran": true,
+      "opposing_case": "The strongest opposing case is that the earnings-quality red flag is an artifact of a revenue ramp, so the stance could be higher than hold: receivables are up 126.8 percent and inventory 111.0 percent against trailing-twelve-month revenue growth of 83.4 percent, and the Form 10-Q attributes the receivables build to extended payment terms of 90 days up to one year on large multi-quarter agreements with investment-grade customers.",
+      "answer": "The case does not defeat the binding constraint: extended terms and guarantees with a maximum gross exposure of 108,500 USD million concentrate the risk in a few customers, the red flag's release condition is the next Form 10-Q, which had not been filed by 2026-08-27, and the denominator is Unverified, so no valuation test can raise the stance. The label stays hold."
     }
   }
 }

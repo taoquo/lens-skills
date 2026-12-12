@@ -38,6 +38,7 @@ The sector layer is a required layer in full mode and it is a gap: the fictional
 
 - GAP:sector_read. The sector capacity series is not published by the fixture sources, so the sector layer could not be researched. Status: watch. The evidence that would clear it is a dated sector capacity print.
 - The valuation layer carries no read, so no level language is available in this run.
+- Red-team pass. The strongest opposing case is that the sector layer is not required for a company-specific read, so a missing sector print should not cap the evidence. It does not defeat the binding constraint: the sector layer is required in full mode, a missing required layer contributes evidence gap (CC-07), and G1 and G2 bar add-candidate on gap evidence.
 
 ## Decision Impact
 

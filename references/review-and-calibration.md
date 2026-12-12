@@ -44,7 +44,7 @@ Rules:
 Run this gate before a research output is presented as complete. It checks content, not
 structure; `scripts/validate_skills.py` already checks frontmatter, routing, output blocks,
 versions, and example coverage. Structure is still a gate: run `scripts/validate_output.py`
-on the card and the draft; a failed structure check (S1-S4) is `REVISE`.
+on the card and the draft; a failed structure check (STR-1 to STR-4) is `REVISE`.
 
 Review the draft against six dimensions:
 
@@ -90,8 +90,8 @@ stylistic preference when the evidence and structure hold.
 ## Red-Team Pass
 
 Run this pass as part of the pre-publication review when the `Red-Team Trigger` in
-`scoring-standard.md` applies: the stance is anything other than `hold`, contingency is
-`event-dated`, or `short-candidate` is present. A negative stance runs the symmetric bull case.
+`scoring-standard.md` applies. A negative stance runs the symmetric bull case; a capped `hold`
+runs the strongest case for a different stance.
 
 1. Write 3-5 numbered objections to the conclusion. Each names the mechanism, the layer it
    attacks (regime, sector, company, valuation, catalyst, or portfolio), and the source-pool

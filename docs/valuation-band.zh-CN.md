@@ -16,7 +16,7 @@
 同时满足以下条件时，才使用 PE(TTM) 估值带：
 
 - 归母 TTM 净利润为正，且在整个窗口内可比。
-- 至少有三年交易历史；优先五年或一个完整周期。
+- 至少有 750 个日度观测的历史（约三年）；优先 1,250 个（约五年）或一个完整周期。
 - 窗口内业务结构、会计政策和股本没有发生结构性变化。如果发生了，只用变化后的区间，
   并在输出中说明。
 - 有带日期的价格或市值序列，并能说明 TTM 分母的口径。
@@ -119,13 +119,24 @@ python3 scripts/pe_band_chart.py --input nvda-pit.csv --output nvda-pe-band.svg 
    `--pe-method eps`：`PE = 价格 / TTM 摊薄 EPS`，TTM EPS 是四个季度的
    `us-gaap:EarningsPerShareDiluted` 之和，每个季度各用自己期间的加权平均。窗口内股本变动时，
    两种方法会有差异。
+6. **股本口径。** 相邻两次申报的封面股数变化达到 1.5 倍时，工具在上一条股数的封面日期与下一条
+   股数的申报日期之间，寻找单日价格变动约为其倒数的交易日。找到就是一次拆股：比例取股数跳变
+   并吸附到常见拆股比例（2:1、3:2、10:1 等），拆股之前申报的股数或 EPS，在价格跳变日之后的行
+   上按该比例重述，使价格与股本同一口径，`basis` 会写明这次拆股。找不到对应价格变动的跳变
+   （增发，或价格序列本身已经复权，都会这样）会让所有用到下一条股数之前申报数字的行记为
+   `basis_unverified`，不带倍数；单日价格跌去一半以上、而快照里没有该日之后申报的股数时同样
+   处理。`--splits DATE:RATIO` 声明一次拆股，`--splits none` 声明没有拆股；`--price-basis
+   adjusted` 表示价格已经按快照里的全部拆股复权。
 
 输出列为 `date,price,ttm_ni,shares,ttm_eps,pe,known_at,status,basis,fact_ids`。
 
 - `known_at` 是所用事实中最晚的 `filed` 日期，即该行可以算出来的日子。
-- `status` 为 `ok`、`missing:ttm`、`missing:shares`、`missing:eps` 或 `non-positive-earnings`。
-  只有 `ok` 的行带倍数；绘图脚本丢弃其余行并计数。
-- `basis` 写明标签和方法；`fact_ids` 列出每条所用事实的 `concept|start|end|filed|accession`。
+- `status` 为 `ok`、`missing:ttm`、`missing:shares`、`missing:eps`、`non-positive-earnings`
+  或 `basis_unverified`。只有 `ok` 的行带倍数；绘图脚本丢弃其余行并计数。
+- `basis` 写明标签、方法和数字被重述所依据的拆股；`fact_ids` 列出每条所用事实的
+  `concept|start|end|filed|accession`。
+- 输出的 JSON 摘要在 `splits` 里列出拆股，在 `basis_unverified` 里给出因口径无法确认而没有
+  倍数的行数。
 - 市值法下 `ttm_eps` 是 `ttm_ni / shares`，是派生值，不是披露的 EPS。
 
 价格文件是 `date,close`，用未复权收盘价。`--as-of` 限定重建的截止日，`--cik` 校验发行人。
@@ -247,11 +258,13 @@ Latest: 2026-08-27 PE 43.55 | lower 36.0062 | mid 45.1696 | upper 59.6292 | perc
 再把它算作基本面改善。输入带价格和盈利时，`--diagnostics` 在 `eps_pe_decomposition` 里给出
 最新窗口的分解。
 
-分解比较的是最新窗口的首行和末行，按它们存储的样子计算。在未复权序列上，如果窗口内发生拆股，
-两端就处在不同口径上，脚本不会识别。仓库跟踪的序列在 2024-08-28 一起切换了价格、股本和 EPS
-的口径，脚本报告价格 −22.5%、EPS +91.5%；案例把窗口起点换算到拆股后口径，得到价格 +675.0%、
-EPS +1,814.6%。倍数变动 −59.5% 两种口径下相同。报告价格和 EPS 两项之前，先把窗口起点换算到
-同一口径。
+分解比较的是最新窗口的首行和末行，按它们存储的样子计算。输入带有 `lens_data.py pit` 的 `basis`
+列、且两端之间发生过拆股时，两端处在不同股本口径上：结果的 `consistent` 为 `false`，
+`basis_ratio` 给出两个口径之间的倍数，`dominant` 为 `inconsistent`，脚本同时在 stderr 提示，
+`restated` 给出把起点行换算到终点行口径后的同一分解。仓库跟踪的序列在 2024-08-28 一起切换了
+价格、股本和 EPS 的口径，按存储值读出的是价格 −22.5%、EPS +91.5%；`restated` 给出价格 +675.0%、
+EPS +1,814.6%，案例报告的就是这一组。倍数变动 −59.5% 两种口径下相同。输入没有 `basis` 列时
+无法检查，报告价格和 EPS 两项之前要自己把窗口起点换算到同一口径。
 
 `--diagnostics` 同时给出样本质量读数。`effective_sample` 是最新窗口内不同 PE 值的个数；长期
 不变的序列，不同取值会远少于行数。某条带边连续 `max(20, window / 10)` 个观测以上不动时，
@@ -463,8 +476,8 @@ Folio `embed-drawing` 路径会根据 fixture 的序列自动生成可见表格�
 ## 12. 发布前检查
 
 - [ ] 整个窗口的 TTM 利润为正且可比。
-- [ ] 至少 750 个交易日；优先 1,250 个或一个完整周期。
-- [ ] 带内至少有 250 个观测。
+- [ ] 窗口内至少 750 个观测；优先 1,250 个或一个完整周期。
+- [ ] 最新窗口内至少有 250 个有效观测。
 - [ ] TTM 分母对回 filings，或把确信度封顶在 `medium`。
 - [ ] 明确 reported 与 adjusted 口径，且不混用。
 - [ ] 使用总市值和全部股份类别；处理股本变化。

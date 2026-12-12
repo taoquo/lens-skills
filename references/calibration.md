@@ -260,7 +260,7 @@ LENS_LOG_DIR=tmp/calibration-report python3 scripts/lens_log.py report --quarter
 
 The open row is derived from the card: `logged_at` 2026-08-27, stance `hold`, conviction
 `low`, evidence `gap`, contingency `standing`, a 90-day horizon, review due 2026-11-25, the
-binding constraint `RED-FLAG:earnings-quality`, and the card's three triggers unchanged.
+binding constraint `RED-FLAG:earnings-quality`, and the card's four triggers unchanged.
 
 The reviewed row records the review of 2026-12-06, after the horizon ended on 2026-11-25.
 The filings it reports were read from the submissions index retrieved that morning:

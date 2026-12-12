@@ -661,6 +661,165 @@ class HealthTests(LensDataCase):
             )
 
 
+class FilingDocumentTests(LensDataCase):
+    """A filing document is fetched by its archive path and written as bytes."""
+
+    PARAMS = {"cik": "0001045810", "accession": "0001045810-26-000013", "document": "nvda-20260726.htm"}
+    BODY = b"<html><body><p>Item 1. Business.</p></body></html>"
+
+    def test_the_archive_path_is_built_from_the_filing_index_fields(self):
+        opener = FakeOpener(response(200, self.BODY, "text/html; charset=utf-8"))
+        envelope, code = self.fetch("sec-filing-document", opener, params=self.PARAMS, as_of="2026-08-28")
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(
+            opener.calls[0]["url"],
+            "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000013/nvda-20260726.htm",
+        )
+        self.assertIn(CONTACT, opener.calls[0]["headers"]["User-Agent"])
+        self.assertEqual(envelope["state"], "ok")
+        self.assertEqual(envelope["periods"], 1)
+        self.assertEqual(envelope["as_of"], "2026-08-28")
+        self.assertEqual(envelope["error"], None)
+        self.assertEqual(envelope["sha256"], hashlib.sha256(self.BODY).hexdigest())
+        self.assertEqual(envelope["source"]["tier"], "Tier 1")
+        snapshot = Path(envelope["snapshot"])
+        self.assertTrue(snapshot.name.endswith(".htm"), snapshot.name)
+        self.assertEqual(snapshot.read_bytes(), self.BODY)
+        self.assertTrue(ld.sidecar_path(snapshot).is_file())
+        self.assertEqual(len(opener.calls), 1)
+
+    def test_a_document_without_an_as_of_is_undated(self):
+        envelope, code = self.fetch("sec-filing-document", FakeOpener(response(200, self.BODY, "text/html")), params=self.PARAMS)
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertIsNone(envelope["as_of"])
+        self.assertEqual(envelope["freshness"], "Undated")
+
+    def test_a_plain_text_submission_document_is_accepted(self):
+        body = b"<SEC-DOCUMENT>0001045810-26-000013.txt\n<TYPE>10-Q\n"
+        envelope, code = self.fetch("sec-filing-document", FakeOpener(response(200, body, "text/plain")), params=self.PARAMS)
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(envelope["state"], "ok")
+        self.assertEqual(envelope["periods"], 1)
+
+    def test_an_empty_document_is_empty_and_not_zero(self):
+        envelope, code = self.fetch("sec-filing-document", FakeOpener(response(200, b"", "text/html")), params=self.PARAMS)
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(envelope["state"], "empty")
+        self.assertEqual(envelope["periods"], 0)
+
+    def test_a_response_that_is_not_a_document_is_unrecognized(self):
+        envelope, code = self.fetch("sec-filing-document", FakeOpener(response(200, b'{"error": "nope"}')), params=self.PARAMS)
+        self.assertEqual(code, ld.EXIT_UNRECOGNIZED)
+        self.assertEqual(envelope["state"], "unrecognized")
+        self.assertIn("is not an HTML document", envelope["error"])
+
+    def test_a_404_is_an_unresolved_identifier(self):
+        envelope, code = self.fetch("sec-filing-document", FakeOpener(response(404, b"not found", "text/html")), params=self.PARAMS)
+        self.assertEqual(code, ld.EXIT_UNRECOGNIZED)
+        self.assertEqual(envelope["state"], "unrecognized")
+        self.assertEqual(
+            envelope["missing"],
+            ["accession=000104581026000013", "cik=1045810", "document=nvda-20260726.htm"],
+        )
+        self.assertIsNone(envelope["snapshot"])
+
+    def test_a_malformed_accession_or_document_is_a_usage_error(self):
+        opener = FakeOpener(response(200, self.BODY, "text/html"))
+        for bad in (
+            {"accession": "10-13"},
+            {"accession": "0001045810-26-000013x"},
+            {"document": "../0001045810-26-000013/nvda.htm"},
+            {"document": "nvda.htm/../../x"},
+            {"document": "nvda.pdf"},
+            {"document": "nvda"},
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ld.UsageError):
+                    self.fetch("sec-filing-document", opener, params={**self.PARAMS, **bad})
+        self.assertEqual(opener.calls, [])
+
+    def test_offline_replays_the_document(self):
+        online, online_code = self.fetch("sec-filing-document", FakeOpener(response(200, self.BODY, "text/html")), params=self.PARAMS)
+        args = ld.build_parser().parse_args(
+            ["--offline", "fetch", "sec-filing-document"]
+            + [f"--param={key}={value}" for key, value in self.PARAMS.items()]
+        )
+        offline, offline_code = ld.command_fetch(
+            args, registry=self.registry, snapshot_root=self.snapshots, environ=self.environ, opener=FakeOpener()
+        )
+        self.assertEqual(offline_code, online_code)
+        self.assertEqual(offline["retrieval"], "snapshot")
+        self.assertEqual(offline["periods"], 1)
+        self.assertEqual(offline["snapshot"], online["snapshot"])
+        self.assertEqual({k: v for k, v in offline.items() if k != "retrieval"}, {k: v for k, v in online.items() if k != "retrieval"})
+
+    def test_offline_re_reads_a_document_snapshot_that_has_no_envelope(self):
+        online, _ = self.fetch("sec-filing-document", FakeOpener(response(200, self.BODY, "text/html")), params=self.PARAMS)
+        ld.sidecar_path(Path(online["snapshot"])).unlink()
+        args = ld.build_parser().parse_args(
+            ["--offline", "fetch", "sec-filing-document"]
+            + [f"--param={key}={value}" for key, value in self.PARAMS.items()]
+        )
+        offline, code = ld.command_fetch(
+            args, registry=self.registry, snapshot_root=self.snapshots, environ=self.environ, opener=FakeOpener()
+        )
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(offline["state"], "ok")
+        self.assertEqual(offline["periods"], 1)
+        self.assertEqual(offline["sha256"], online["sha256"])
+
+
+class FilingDocumentHealthTests(HealthTests):
+    """The health probe of the document feed, on a copy of the registry and the catalogue."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry = ld.load_registry(self.registry_path)
+
+    def test_the_probe_answers_and_the_feed_is_marked_verified_in_both_files(self):
+        opener = FakeOpener(response(200, b"<html><body>Apple Inc.</body></html>", "text/html"))
+        report, code = self.health(opener, "--feed-id", "sec-filing-document")
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(report["verified"], ["sec-filing-document"])
+        self.assertEqual(
+            opener.calls[0]["url"],
+            "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+        )
+        registry = json.loads(self.registry_path.read_text(encoding="utf-8"))
+        row = ld.feeds_by_id(registry)["sec-filing-document"]
+        self.assertEqual(row["status"], "verified")
+        self.assertEqual(row["last_checked"], "2026-12-06")
+        lines = [line for line in self.catalogue_path.read_text(encoding="utf-8").split("\n") if line.startswith("| `sec-filing-document` |")]
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].rstrip().endswith("| 2026-12-06 | verified |"), lines[0])
+        errors = []
+        import validate_skills
+
+        validate_skills.check_feed_registry_parity(errors, self.registry_path, self.catalogue_path)
+        self.assertEqual(errors, [])
+
+    def test_a_document_feed_that_answers_with_json_is_not_verified(self):
+        # the registry's own status is whatever the last health run left, so start from a candidate
+        registry = json.loads(self.registry_path.read_text(encoding="utf-8"))
+        row = ld.feeds_by_id(registry)["sec-filing-document"]
+        row["status"] = "candidate"
+        row["last_checked"] = None
+        self.registry_path.write_text(json.dumps(registry, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        report, code = self.health(FakeOpener(response(200, b'{"data": []}')), "--feed-id", "sec-filing-document")
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(report["verified"], [])
+        registry = json.loads(self.registry_path.read_text(encoding="utf-8"))
+        self.assertEqual(ld.feeds_by_id(registry)["sec-filing-document"]["status"], "candidate")
+
+    def test_a_json_answer_leaves_the_document_feed_row_unchanged(self):
+        before = ld.feeds_by_id(json.loads(self.registry_path.read_text(encoding="utf-8")))["sec-filing-document"]
+        report, code = self.health(FakeOpener(response(200, b'{"data": []}')), "--feed-id", "sec-filing-document")
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(report["verified"], [])
+        after = ld.feeds_by_id(json.loads(self.registry_path.read_text(encoding="utf-8")))["sec-filing-document"]
+        self.assertEqual((after["status"], after["last_checked"]), (before["status"], before["last_checked"]))
+
+
 class ReleaseTests(unittest.TestCase):
     """The banner and the User-Agent name the release in `VERSION`."""
 

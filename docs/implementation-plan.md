@@ -1,7 +1,10 @@
 # lens 实施规划：P0–P7 一次性实施方案（v0.15 → v0.17）
 
-> **状态：待 review。** 本文件是规划，不是实施记录。除本文件与两份附录外，仓库没有任何改动：
-> `feat/pe-band-trend` 仍在 `72540d0`，`main` 未动，没有提交，没有推送。
+> **状态：已实施（v0.15 → v0.17），后续批次见 round 2026-12-12。** 本文件是规划，不是实施记录；
+> 实施结果记录在 `docs/verification.md` 的各 round 与 `CHANGELOG.md`。规划内的改动都在
+> `feat/v015-labels-contract` 的本地提交里（至 `8ef3e6a`），没有推送，`main` 未动。
+> round 2026-12-12 处理了 round 2026-12-06k 留下的规则矛盾和附录 B 的机检项（B-08、B-12、
+> B-36、B-37）；它没有关闭的项记在该 round 的 `Review findings` 与 `Not verified` 里。
 >
 > **怎么读。** 第 1 节是你的四个决定各自带来的后果；第 2 节是终态；第 3–11 节是规范本身
 > （标签、状态卡、输出契约、研究日志、数据层、方法、链路、示例、上下文、校验器）；
@@ -315,10 +318,10 @@ schema 2 的变化：`label` 改为对象 `{stance, conviction, evidence, contin
 
 | 组 | ID | 检查 |
 |---|---|---|
-| 结构 | S1 | 六个必填块存在且顺序正确 |
-| | S2 | 免责声明逐字一致 |
-| | S3 | 使用 0–3 评分卡时存在 Score Summary（或该技能允许的替代表） |
-| | S4 | profile = condensed 时，4.2 的必含项齐全 |
+| 结构 | STR-1 | 六个必填块存在且顺序正确 |
+| | STR-2 | 免责声明逐字一致 |
+| | STR-3 | 使用 0–3 评分卡时存在 Score Summary（或该技能允许的替代表） |
+| | STR-4 | profile = condensed 时，4.2 的必含项齐全 |
 | 标签 | L1 | 四个维度与 short 的取值在词汇表内 |
 | | L2 | G1–G7 逐条成立 |
 | | L3 | binding_constraint 非空且可解析到 CC 行、红旗或证据缺口 |
@@ -738,7 +741,7 @@ AGENTS.md 注明"示例为 v0.15 之前，正在替换"。
 **M1-07 输出档位**（P2 · 0.5d · 依赖 M1-06）
 - 文件：`references/skill-contract.md`、各 SKILL.md 的 Output Template。
 - 改动：4.2 的 full / condensed 与 condensed 必含项。
-- 验收：validator 的 S4 检查可运行。
+- 验收：validator 的 STR-4 检查可运行。
 
 **M1-08 validate_output**（P2 · 2.5d · 依赖 M1-06、M1-07）
 - 文件：scripts/validate_output.py（新增）、scripts/test_validate_output.py（新增）、scripts/test.sh（新增）。
