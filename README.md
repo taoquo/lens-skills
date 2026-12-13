@@ -8,7 +8,7 @@ lens turns public filings and market prices into a research label an agent can d
 
 Six skills share one reference layer — market regime, sector, company, catalyst, portfolio, and trade planning. Every answer ends with one label, the single constraint that binds it, and the date it must be reviewed.
 
-Repository: https://github.com/taoquo/marketlens-skills
+Repository: https://github.com/taoquo/lens-skills
 
 ## Contents
 
@@ -39,14 +39,14 @@ Repository: https://github.com/taoquo/marketlens-skills
 Install from the open-source repository:
 
 ```bash
-npx skills add https://github.com/taoquo/marketlens-skills --all
+npx skills add https://github.com/taoquo/lens-skills --all
 ```
 
 Or clone and link/copy the skill directories into a Codex project. Every skill loads shared rules through `../references/...`, so the top-level `references/` directory must sit next to the skill directories:
 
 ```bash
-git clone https://github.com/taoquo/marketlens-skills.git
-cd marketlens-skills
+git clone https://github.com/taoquo/lens-skills.git
+cd lens-skills
 
 mkdir -p your-project/.codex/skills
 

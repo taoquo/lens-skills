@@ -8,7 +8,7 @@ lens 把公开财报和市场价格，变成 AI agent 能为之辩护的研究�
 
 六个 skill 共用一层参考规则——市场环境、行业、公司、催化、组合与交易计划。每个结论最后只有一个标签、约束它的那条条件，以及必须复核的日期。
 
-仓库地址：https://github.com/taoquo/marketlens-skills
+仓库地址：https://github.com/taoquo/lens-skills
 
 ## 目录
 
@@ -39,14 +39,14 @@ lens 把公开财报和市场价格，变成 AI agent 能为之辩护的研究�
 从开源仓库安装：
 
 ```bash
-npx skills add https://github.com/taoquo/marketlens-skills --all
+npx skills add https://github.com/taoquo/lens-skills --all
 ```
 
 或者克隆仓库后，把 skill 软链接/复制到 Codex 项目。每个 skill 通过 `../references/...` 读取共享规范，因此顶层 `references/` 目录必须和各 skill 目录放在同一层：
 
 ```bash
-git clone https://github.com/taoquo/marketlens-skills.git
-cd marketlens-skills
+git clone https://github.com/taoquo/lens-skills.git
+cd lens-skills
 
 mkdir -p your-project/.codex/skills
 

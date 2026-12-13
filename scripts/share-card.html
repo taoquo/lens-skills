@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lens — share card</title>
+<style>
+/* Layout for the 1200×630 share card only. The role values are the taoque family's
+ * web roles (tokens.json → roles[*].web) and the two stacks are the family's, verbatim.
+ * No webfont, no JavaScript. Rendered by scripts/export-marks.sh. */
+
+:root {
+  --page: #f6f0ea;
+  --rule: #e6dacd;
+  --ink: #191514;
+  --ink-warm: #3a312d;
+  --muted: #756a63;
+  --accent: #b83d2e;
+  --serif: "Source Serif 4", Charter, Georgia, "Songti SC", "Noto Serif CJK SC", "STSong", SimSun, Palatino, serif;
+  --mono: "JetBrains Mono", "SF Mono", ui-monospace, "Songti SC", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html,
+body { margin: 0; background: var(--page); }
+
+body {
+  color: var(--ink);
+  font-family: var(--serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.share {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 1200px;
+  height: 630px;
+  padding: 68px 80px 56px;
+  background: var(--page);
+}
+
+.share-mark {
+  display: block;
+  width: 88px;
+  height: 88px;
+  margin: 0 0 30px;
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.wordmark {
+  margin: 0 0 18px;
+  font-family: var(--serif);
+  font-size: 136px;
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -1.2px;
+  color: var(--ink);
+}
+
+.share-line {
+  margin: 0;
+  font-size: 35px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.share-sub {
+  margin: 12px 0 0;
+  font-size: 21px;
+  line-height: 1.4;
+  color: var(--ink-warm);
+}
+
+.share-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+</style>
+</head>
+<body>
+<main class="share">
+  <div class="share-top">
+    <img class="share-mark" src="../assets/lens-mark.svg" alt="" width="88" height="88">
+    <p class="eyebrow">Research skills · 2026</p>
+    <h1 class="wordmark">lens</h1>
+    <p class="share-line">Turns public filings and market prices into a research label an agent can defend.</p>
+    <p class="share-sub">What the price implies, whether the earnings are real, and what the evidence allows.</p>
+  </div>
+  <p class="share-foot">
+    <span>Six skills for AI agents</span>
+    <span>github.com/taoquo/lens-skills</span>
+  </p>
+</main>
+</body>
+</html>

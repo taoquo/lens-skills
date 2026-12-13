@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/taoquo/marketlens-skills/blob/main/references/state-card.schema.json",
+  "$id": "https://github.com/taoquo/lens-skills/blob/main/references/state-card.schema.json",
   "title": "lens research state card",
   "description": "One multi-skill run, carried across layers. Created before the first layer, tightened by every layer after it, and written to research-log/runs/<run_id>.json by scripts/lens_log.py. Semantic rules that this schema cannot express (label grammar, bound satisfaction, source resolution) are checked by scripts/validate_output.py.",
   "type": "object",

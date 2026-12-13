@@ -1,7 +1,24 @@
 # Changelog
 
-Release history for MarketLens Skills. Versions match `metadata.version` in each
-`SKILL.md` and the top-level `VERSION` file.
+Release history for lens. Versions match `metadata.version` in each `SKILL.md` and the
+top-level `VERSION` file.
+
+## Unreleased
+
+The brand exports completed, the repository renamed, and the mark registered in the taoque
+family. No skill, reference rule, script behaviour, or example changed.
+
+- `assets/icon-1024.png`: re-exported. The inner frame was filled solid black in the export
+  the rebrand added, which hid the lens symbol; the avatar now shows the mark on its
+  `#F6F0EA` ground.
+- `assets/icon-128.png` and `assets/share.png` (new): the simplified mark for 32pt and
+  below, and the 1200 × 630 share card.
+- `scripts/export-marks.sh` and `scripts/share-card.html` (new): every brand PNG is
+  exported from the two SVGs and the card's HTML by one command.
+- `docs/brand.md`: the export list, the "where the identity appears" table, and the open
+  items now match what the repository does.
+- `README.md`, `README.zh-CN.md`, and `references/state-card.schema.json`: the repository
+  is `taoquo/lens-skills`.
 
 ## v0.19 The Band Production Process And The Case's Chinese Edition
 

@@ -10,9 +10,10 @@ style guide for research content; the research rules live in `references/`.
 describe. Write it lowercase even at the start of a sentence, as the family site does.
 
 Do not reintroduce `MarketLens`, `Market Lens`, `MarketLens Skills`, or a camel-case
-variant in prose, page titles, report headers, or package text. The GitHub repository and
-clone URL keep the older `marketlens-skills` name until the repository itself is renamed;
-that is the only place the old string is allowed.
+variant in prose, page titles, report headers, or package text. The GitHub repository was
+renamed from `marketlens-skills` to `lens-skills` on 2026-12-13; the old name survives
+only in `CHANGELOG.md` and `docs/verification.md`, and the old URL redirects to the
+new one.
 
 ## One-line job
 
@@ -44,9 +45,17 @@ the glass. Only the family mark uses a letterform; product marks stay objects.
 
 Small variant: tile plus the lens, symbol stroke 6, no inner frame, no dot.
 
-Exports: `assets/icon-1024.png` (GitHub avatar, mark on paper) and `assets/icon-256.png`
-(favicon / site header). SVG is the only source; regenerate the PNGs after any geometry
-change and keep the query-string version in step where a surface caches them.
+Exports, all written by `scripts/export-marks.sh`:
+
+| File | Use | Built from |
+|---|---|---|
+| `assets/icon-1024.png` | GitHub avatar: the 128 canvas at 6×, centred on a `#F6F0EA` ground | `assets/lens-mark.svg` |
+| `assets/icon-256.png` | favicon / site header, transparent | `assets/lens-mark.svg` |
+| `assets/icon-128.png` | 32pt and below, the simplified mark | `assets/lens-mark-small.svg` |
+| `assets/share.png` | 1200 × 630 share card (GitHub social preview) | `scripts/share-card.html` |
+
+SVG is the only source for the marks. Regenerate every PNG after any geometry change and
+keep the query-string version in step where a surface caches them.
 
 ## Voice
 
@@ -63,14 +72,15 @@ change and keep the query-string version in step where a surface caches them.
 | Surface | Treatment |
 |---|---|
 | README (EN / zh-CN) | mark above the wordmark, then the one-line job |
-| Typeset examples | `lens` in the header meta and footer; no image mark |
-| Reference files | "lens skill", "lens standard" in the opening line |
-| Repository | `taoquo/marketlens-skills` until renamed |
+| Typeset examples | `lens` in the document metadata, the cover eyebrow, and the cover meta; the page footer does not carry it; no image mark |
+| Reference files | seven of the 51 open by naming `lens` (`references/data-discipline.md`, `references/label-migration.md`, `references/market-data-feeds.md`, `references/scoring-standard.md`, `references/short-and-relative-value.md`, `references/skill-contract.md`, `references/skill-routing.md`); the other 44 open with their own subject |
+| GitHub repository | `taoquo/lens-skills`: the one-line job as the description, `https://taoquo.com/` as the website |
+| Family homepage | one product entry on `taoquo.com`, with the mark |
 
 ## Open items
 
-1. Register the mark in the taoque skill: add `"lens": "marketlens/assets/lens-mark.svg"`
-   to `tokens.json` → `mark.products`, then run its `scripts/audit.sh`. The path assumes
-   the checkout keeps the `marketlens` directory name; update both together.
-2. Rename the GitHub repository to `lens-skills` and update the install command, clone
-   URL, and this file's exception note in the same change.
+1. The family registration path in the taoque skill
+   (`"lens": "marketlens/assets/lens-mark.svg"`) assumes the checkout keeps the
+   `marketlens` directory name; update both together if the directory is renamed.
+2. Upload `assets/icon-1024.png` as the repository avatar and `assets/share.png` as the
+   social preview on GitHub. Neither has an API; both need a signed-in browser.

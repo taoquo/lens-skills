@@ -183,6 +183,70 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-13d — brand: the avatar export, the export set, the repository rename, and the family registration
+
+**Goal.** Close the five brand items found on 2026-12-13: re-export the 1024 avatar,
+register the mark in the taoque family, add the 128 export and the share card with one
+script that writes every PNG, rename the repository, and make `docs/brand.md` match what
+the repository does. No skill, reference rule, script behaviour, or example changed, and
+`VERSION` stays 0.19.
+
+**Method.**
+
+- `assets/icon-1024.png` was re-exported from `assets/lens-mark.svg`: the 128 canvas at 6×,
+  offset 128, on a `#F6F0EA` ground. `assets/icon-256.png` was written by the same script
+  and is pixel-identical to the committed file.
+- `assets/icon-128.png` (from `assets/lens-mark-small.svg`) and `assets/share.png` (1200 × 630,
+  from the new `scripts/share-card.html`) are new. `scripts/export-marks.sh` writes all four.
+- The GitHub repository was renamed `marketlens-skills` → `lens-skills`, and its description,
+  homepage, and topics were set. `README.md`, `README.zh-CN.md`, and
+  `references/state-card.schema.json` carry the new name.
+- The taoque skill registered the mark in `tokens.json` → `mark.products` and in
+  `references/icon.md`, and the family homepage gained the lens entry in both editions. The
+  homepage was deployed as Worker `taoque-site` version
+  `edfce4b8-d80b-41fe-9528-23293215923d`.
+- `docs/brand.md` lists the four exports, states where the identity appears, and keeps two
+  open items. `CHANGELOG.md` carries an `## Unreleased` section for the change.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Packages | `bash scripts/build-skills.sh` | 6 packages rebuilt |
+| Structural validation | `bash scripts/validate-skills.sh`; `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass |
+| Wording | `bash scripts/check-consistency.sh` | `0 drift across 20 rules; 101 files scanned` |
+| Script tests | `bash scripts/test.sh` | 709 tests in 8 suites, all pass |
+| English edition against its card | `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html` | `0 failed of 43 checks` |
+| Chinese edition against its card | the same command with `--lang zh-CN` and `examples/lens-v019-chain-nvda.zh-CN.html` | `0 failed of 43 checks` |
+| Card as a log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | exit 0 |
+| Exports reproduce | `bash scripts/export-marks.sh` re-run; `shasum -a 256` before and after; `sips` | four files unchanged; 1024×1024, 256×256, 128×128, 1200×630 |
+| Avatar pixels | sampled with PIL | background `(246,240,234)`, tile `(248,241,234)`, edge `(184,61,46)`, inside the frame `(248,241,234)` |
+| Family audit | `bash scripts/audit.sh` in the taoque skill | `all checks passed, 2 skipped`; `mark/lens` passes |
+| Family homepage | `curl` against `taoquo.com`, `www.taoquo.com`, `/index-zh`, `/assets/lens-mark.svg`, `/assets/lens-band.png` | all 200; `id="lens"` in both editions; the link to `github.com/taoquo/lens-skills` present |
+
+**Failures and what fixed them.**
+
+- The committed `assets/icon-1024.png` had the inner frame filled solid black: the sample
+  inside the frame was `(0,0,0)`, which hid the lens symbol. The export now writes the mark
+  body inside a group with `fill="none"`, and the sample inside the frame is the tile paper.
+- `docs/brand.md` said the typeset examples carry `lens` in the page footer and that the
+  reference files open with "lens skill" or "lens standard". Neither is true: the pages
+  carry no footer with the name, and seven of the 51 reference files name `lens` in their
+  opening paragraph. Both rows were rewritten from what the files contain.
+
+**Review findings, not test failures.** None.
+
+**Not verified.**
+
+- The repository avatar and the social preview are not uploaded: GitHub has no API for
+  either, and the two browsers checked on this machine are not signed in to GitHub.
+- The share card and the 128 export were viewed at full size, not tested on a real surface
+  (a feed card, a sidebar at 22pt).
+- The old URL's redirect was not re-fetched: HTTPS to github.com failed from this machine
+  during the round. The push uses SSH, which works.
+- The taoque repository has no remote, so its commit exists only on this machine.
+- CI on the remote is not part of this round. No person ran any of it.
+
 ### Round 2026-12-13c — v0.19: the band production process and the case's Chinese edition as a release
 
 **Goal.** Publish the `Unreleased` section of `CHANGELOG.md` as v0.19. `VERSION`, every
