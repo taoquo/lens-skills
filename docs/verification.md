@@ -267,7 +267,11 @@ Cloudflare Worker. No skill, reference rule, or example changed, and `VERSION` s
   system resolver still held the earlier "no record" answer for that name, while `dig`, the
   router's nameserver, the public resolver `223.5.5.5`, and a request to either edge
   address by IP all saw the site. Other names in the zone that had not been queried before
-  resolved normally. The cached answer was not flushed.
+  resolved normally. The cached answer was not flushed during the round.
+
+  **Resolved after the round.** The user flushed the machine's DNS cache; the system
+  resolver then returned both edge addresses, and a direct request by name returned 200 for
+  `/` and `/index-zh`.
 - The taoque repository has no remote, so its commit exists only on this machine.
 - CI on the remote is not part of this round. No person ran any of it.
 
