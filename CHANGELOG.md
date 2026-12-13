@@ -3,11 +3,10 @@
 Release history for MarketLens Skills. Versions match `metadata.version` in each
 `SKILL.md` and the top-level `VERSION` file.
 
-## Unreleased
+## v0.19 The Band Production Process And The Case's Chinese Edition
 
 The band production process, the case rebuilt on it, and the case's Chinese edition. No
-version bump, no new skill, no runtime, no third-party dependency, and no new mandatory
-output block.
+new skill, no runtime, no third-party dependency, and no new mandatory output block.
 
 - `equity-research/references/valuation-band.md`, `docs/valuation-band.md`, and
   `docs/valuation-band.zh-CN.md`: the band method is organised as a seven-stage production
@@ -21,10 +20,11 @@ output block.
 - `examples/data/chain-nvda-state.json`: 18 `band.*` figures for the production process and
   the collection density, each with its cross-check and estimate method. The card carries
   389 core figures.
-- `examples/lens-v018-chain-nvda.html`, `.pdf`, and `.png`: rebuilt. The valuation band
-  section carries the realised coverage of the mean lines and of the percentile band, the
-  Band Production Process table, and the Collection Density table. The PDF is 30 pages.
-- `examples/lens-v018-chain-nvda.zh-CN.html`, `.pdf`, and `.png` (new): the Simplified
+- `examples/lens-v019-chain-nvda.html`, `.pdf`, and `.png`: rebuilt under this release
+  label and renamed from `lens-v018-chain-nvda`. The valuation band section carries the
+  realised coverage of the mean lines and of the percentile band, the Band Production
+  Process table, and the Collection Density table. The PDF is 30 pages.
+- `examples/lens-v019-chain-nvda.zh-CN.html`, `.pdf`, and `.png` (new): the Simplified
   Chinese edition of the same case, 32 pages, with its own chart artifact
   `examples/assets/folio/line-chart-chain-band-zh-edbcc6e96d-7df42bf18ec8.svg`. It reads the
   same state card and band series as the English edition.

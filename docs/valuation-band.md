@@ -11,8 +11,8 @@ The method is defined in
 as a seven-stage production process: subject and comparability, earnings, market cap, pairing,
 window and lines, aggregation, reading. This guide covers the data contract, the collection
 density, the dependency-free chart utility in this repository, and how to read the result. The NVIDIA worked case is
-[`examples/lens-v018-chain-nvda.html`](../examples/lens-v018-chain-nvda.html) (Chinese edition:
-[`examples/lens-v018-chain-nvda.zh-CN.html`](../examples/lens-v018-chain-nvda.zh-CN.html)), and its series is
+[`examples/lens-v019-chain-nvda.html`](../examples/lens-v019-chain-nvda.html) (Chinese edition:
+[`examples/lens-v019-chain-nvda.zh-CN.html`](../examples/lens-v019-chain-nvda.zh-CN.html)), and its series is
 `examples/data/chain-nvda-band.csv`.
 
 ## 1. When to use it
@@ -549,7 +549,7 @@ middle, and upper band values, the effective sample, the pinned interval, and th
 
 ## 10. Worked NVIDIA example
 
-The tracked case is `examples/lens-v018-chain-nvda.html` (Chinese edition `examples/lens-v018-chain-nvda.zh-CN.html`) and its series is
+The tracked case is `examples/lens-v019-chain-nvda.html` (Chinese edition `examples/lens-v019-chain-nvda.zh-CN.html`) and its series is
 `examples/data/chain-nvda-band.csv`. The earnings side of the series is filed data:
 trailing-twelve-month net income and the cover-page share count come from the EDGAR company facts
 that were public on each date, through `scripts/lens_data.py pit`. The price side is not: it is a

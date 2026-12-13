@@ -3,7 +3,7 @@
 
 Usage: python3 tools/examples/build_chain_case.py
 
-Writes `examples/lens-v018-chain-nvda.html` and `examples/lens-v018-chain-nvda.zh-CN.html`.
+Writes `examples/lens-v019-chain-nvda.html` and `examples/lens-v019-chain-nvda.zh-CN.html`.
 Each document is one full-chain run on one name: regime, sector, company and valuation,
 catalyst, portfolio, trade plan, and the research label. Every number it prints is read from
 `examples/data/chain-nvda-state.json`, the state card of the run, or from
@@ -36,7 +36,7 @@ import folio_helpers as folio  # noqa: E402
 
 CARD = ROOT / "examples" / "data" / "chain-nvda-state.json"
 BAND = ROOT / "examples" / "data" / "chain-nvda-band.csv"
-CASE = ROOT / "examples" / "lens-v018-chain-nvda.html"
+CASE = ROOT / "examples" / "lens-v019-chain-nvda.html"
 ARTIFACTS = ROOT / "examples" / "assets" / "folio"
 FIXTURE = ROOT / "reports" / "chain-nvda-band-folio.json"
 # the Folio template of each edition, and the figure slot each one embeds its band chart in

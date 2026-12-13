@@ -3,7 +3,7 @@
 The typeset case in `examples/` is generated, not hand-edited. `build_chain_case.py` is the
 source of record; the HTML in `examples/` is the export, and the PDF/PNG beside it are renders
 of that HTML. One run writes both editions of the case: the English one and the Simplified
-Chinese one, `lens-v018-chain-nvda.zh-CN.html`.
+Chinese one, `lens-v019-chain-nvda.zh-CN.html`.
 
 ## Pipeline
 
@@ -53,8 +53,8 @@ only; the Folio CLI runs under `python3.12` (override with `FOLIO_PYTHON`).
   the export cannot disagree.
 - The builder writes into `reports/` for intermediates; `reports/` stays gitignored.
 - After regenerating, run
-  `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v018-chain-nvda.html`,
-  the same command with `--lang zh-CN` and `examples/lens-v018-chain-nvda.zh-CN.html`, and
+  `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html`,
+  the same command with `--lang zh-CN` and `examples/lens-v019-chain-nvda.zh-CN.html`, and
   `bash scripts/validate-skills.sh`. The first two check each edition against its state card;
   the last checks that both editions have a README coverage row and that the `.html`, `.pdf`,
   and `.png` all exist.

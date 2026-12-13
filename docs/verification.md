@@ -31,7 +31,7 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 Render one example after changing it:
 
 ```bash
-bash scripts/render-examples.sh examples/lens-v018-chain-nvda.html
+bash scripts/render-examples.sh examples/lens-v019-chain-nvda.html
 ```
 
 Behavioral scenarios: run in a fresh session, paste the prompt or fixture, and inspect the
@@ -182,6 +182,61 @@ scenario has been run against the gate, and the scenarios that would exercise it
 `Not run`.
 
 ## Rounds
+
+### Round 2026-12-13c — v0.19: the band production process and the case's Chinese edition as a release
+
+**Goal.** Publish the `Unreleased` section of `CHANGELOG.md` as v0.19. `VERSION`, every
+`SKILL.md` `metadata.version`, and the top `CHANGELOG.md` heading move together, the example
+is renamed to the release label and rebuilt, and the release is committed on `release/v0.19`
+rather than on `main`.
+
+**Method.**
+
+- `VERSION` and the six `SKILL.md` versions moved to 0.19. `## Unreleased` became
+  `## v0.19 The Band Production Process And The Case's Chinese Edition`; the words `No version
+  bump` were dropped from its first sentence, and its two example entries name the new files.
+- `examples/lens-v018-chain-nvda.html`, `.pdf`, and `.png`, and the three files of the Chinese
+  edition, were renamed to `lens-v019-chain-nvda.*`. The HTML was rebuilt by
+  `tools/examples/build_chain_case.py`, whose cover label is read from `VERSION`, and
+  re-rendered. The card, the band series, and the document's body are unchanged: the cover
+  label is the only line that differs in each HTML. The PDFs are 30 and 32 pages.
+- Every current-state reference to the old name moved with it: `AGENTS.md`, both READMEs,
+  `docs/valuation-band.md` and its Chinese mirror, `tools/examples/README.md`,
+  `tools/examples/build_chain_case.py`, `.github/workflows/validate.yml`, the comment in
+  `scripts/check_consistency.py`, and the `How To Run` block and the `## Not Verified` bullet
+  of this file. Past rounds, the `CHANGELOG.md` history, and `docs/implementation-plan.md`
+  keep the old name.
+- Both READMEs and `AGENTS.md` say the current release is 0.19 and carry a v0.19 sentence in
+  their release history.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Packages | `bash scripts/build-skills.sh` | 6 packages rebuilt |
+| Structural validation | `bash scripts/validate-skills.sh`; `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass |
+| Wording | `bash scripts/check-consistency.sh` | `0 drift across 20 rules; 99 files scanned` |
+| Script tests | `bash scripts/test.sh` | 709 tests in 8 suites, all pass |
+| English edition against its card | `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html` | `0 failed of 43 checks` |
+| Chinese edition against its card | the same command with `--lang zh-CN` and `examples/lens-v019-chain-nvda.zh-CN.html` | `0 failed of 43 checks` |
+| Card as a log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | exit 0 |
+| Cover label | `pdftotext` on page 1 of both PDFs; `git diff` of the two HTML files | `v0.19` on both covers; one changed line in each HTML |
+
+**Failures and what fixed them.** None. The packages were rebuilt before the first validation
+run, so the out-of-date-package failure of round 2026-12-13 did not recur.
+
+**Review findings, not test failures.** None.
+
+**Not verified.**
+
+- No behavioural scenario was re-run. The scenario matrix was last run against the English
+  output in earlier rounds; this release changes the cover label and the file name only.
+- The rendered pages were not inspected again. The page counts are unchanged at 30 and 32,
+  and the cover label was read back from page 1 of both PDFs.
+- The open items of round 2026-12-13b stand: the Chinese wording had no second reader, and the
+  seven stages of the band process came from one video walkthrough.
+- CI on the remote is not part of this round, because nothing is pushed. No person ran any of
+  it.
 
 ### Round 2026-12-13b — the band production process in the case, the case's Chinese edition, and the two validators that read it
 
@@ -2434,7 +2489,7 @@ file changed format.
   close are dated records, point-in-time as of 2026-08-27; its equity price path is a seeded
   random walk, so its valuation band is illustrative and carries treatment `Exclude`.
 - The seven pre-v0.15 cases, their builders, and the illustrative PE series were deleted in
-  round 2026-12-06h. The English and Chinese editions of `examples/lens-v018-chain-nvda`
+  round 2026-12-06h. The English and Chinese editions of `examples/lens-v019-chain-nvda`
   are the only cases; their PDF and PNG are renders of the HTML the builder exports.
 - The validator and the consistency checker read structure and wording, not whether a
   conclusion is correct.

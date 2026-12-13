@@ -973,7 +973,7 @@ def rule_bilingual_parity() -> list[str]:
 # `examples/data/<case>-band.csv`.
 EXAMPLE_STEM_RE = re.compile(r"^lens-v\d+-(?P<case>.+)$")
 # a language edition of a case carries the language after the case name and reads the same
-# state card and band series: `lens-v018-chain-nvda.zh-CN.html` is `chain-nvda` in Chinese
+# state card and band series: `lens-v019-chain-nvda.zh-CN.html` is `chain-nvda` in Chinese
 EXAMPLE_LANGUAGE_RE = re.compile(r"\.(?:zh-CN|zh-TW|en-US|en-GB)$")
 
 # A printed number is not glued to a letter, a dot, or an underscore on the left, and on
