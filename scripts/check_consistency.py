@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP_PARTS = {
     ".git",
     ".codex",
+    ".wrangler",
     "__pycache__",
     "dist",
     "node_modules",

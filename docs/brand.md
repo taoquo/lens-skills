@@ -50,12 +50,14 @@ Exports, all written by `scripts/export-marks.sh`:
 | File | Use | Built from |
 |---|---|---|
 | `assets/icon-1024.png` | GitHub avatar: the 128 canvas at 6×, centred on a `#F6F0EA` ground | `assets/lens-mark.svg` |
-| `assets/icon-256.png` | favicon / site header, transparent | `assets/lens-mark.svg` |
+| `assets/icon-256.png` | favicon and touch icon on the site, transparent | `assets/lens-mark.svg` |
 | `assets/icon-128.png` | 32pt and below, the simplified mark | `assets/lens-mark-small.svg` |
-| `assets/share.png` | 1200 × 630 share card (GitHub social preview) | `scripts/share-card.html` |
+| `assets/share.png` | 1200 × 630 share card: GitHub social preview, the site's `og:image` | `scripts/share-card.html` |
 
 SVG is the only source for the marks. Regenerate every PNG after any geometry change and
 keep the query-string version in step where a surface caches them.
+`scripts/export-marks.sh` copies the mark and the three PNGs into `site/public/assets/`;
+the site serves its own copies.
 
 ## Voice
 
@@ -76,11 +78,13 @@ keep the query-string version in step where a surface caches them.
 | Reference files | seven of the 51 open by naming `lens` (`references/data-discipline.md`, `references/label-migration.md`, `references/market-data-feeds.md`, `references/scoring-standard.md`, `references/short-and-relative-value.md`, `references/skill-contract.md`, `references/skill-routing.md`); the other 44 open with their own subject |
 | GitHub repository | `taoquo/lens-skills`: the one-line job as the description, `https://taoquo.com/` as the website |
 | Family homepage | one product entry on `taoquo.com`, with the mark |
+| Site | `lens.taoquo.com`: the mark above the wordmark, the one-line job, the share card as `og:image`; the family web roles and the one serif stack, and nothing else |
 
 ## Open items
 
-1. The family registration path in the taoque skill
-   (`"lens": "marketlens/assets/lens-mark.svg"`) assumes the checkout keeps the
-   `marketlens` directory name; update both together if the directory is renamed.
+1. The family registration paths in the taoque skill
+   (`"lens": "marketlens/assets/lens-mark.svg"` and the `lens` surface's
+   `"site": "marketlens/site"`) assume the checkout keeps the `marketlens` directory name;
+   update them together if the directory is renamed.
 2. Upload `assets/icon-1024.png` as the repository avatar and `assets/share.png` as the
    social preview on GitHub. Neither has an API; both need a signed-in browser.

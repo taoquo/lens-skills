@@ -5,8 +5,10 @@ top-level `VERSION` file.
 
 ## Unreleased
 
-The brand exports completed, the repository renamed, and the mark registered in the taoque
-family. No skill, reference rule, script behaviour, or example changed.
+The brand exports completed, the repository renamed, the mark registered in the taoque
+family, and the product site published at `lens.taoquo.com`. No skill, reference rule, or
+example changed; the two script changes are the export's copy step and the checker's scan
+scope.
 
 - `assets/icon-1024.png`: re-exported. The inner frame was filled solid black in the export
   the rebrand added, which hid the lens symbol; the avatar now shows the mark on its
@@ -19,6 +21,18 @@ family. No skill, reference rule, script behaviour, or example changed.
   items now match what the repository does.
 - `README.md`, `README.zh-CN.md`, and `references/state-card.schema.json`: the repository
   is `taoquo/lens-skills`.
+- `site/` (new): the product site at `lens.taoquo.com`, a static page in English and
+  Simplified Chinese with no JavaScript and no build step. `site/public/styles.css` defines
+  the eight web roles of the taoque family and the one serif stack, and nothing else;
+  `site/wrangler.jsonc` and `site/package.json` serve it from the Cloudflare Worker
+  `lens-site`.
+- `scripts/export-marks.sh`: an export now also refreshes the mark and the brand PNGs under
+  `site/public/assets/`, so the site's copies cannot drift from `assets/`.
+- `scripts/check_consistency.py`: `.wrangler` is skipped, so the file a dry run writes
+  under `site/` is not scanned and the scanned-file count no longer depends on whether the
+  dry run was run.
+- `AGENTS.md`, `README.md`, `README.zh-CN.md`, and `docs/brand.md`: the site is documented
+  as a place the identity appears, with its preview and deploy commands.
 
 ## v0.19 The Band Production Process And The Case's Chinese Edition
 

@@ -10,6 +10,8 @@ Six skills share one reference layer — market regime, sector, company, catalys
 
 Repository: https://github.com/taoquo/lens-skills
 
+Site: https://lens.taoquo.com
+
 ## Contents
 
 - [Skills](#skills)
@@ -20,6 +22,7 @@ Repository: https://github.com/taoquo/lens-skills
 - [Cross-Cutting Coverage](#cross-cutting-coverage)
 - [Decision Chain](#decision-chain)
 - [Examples](#examples)
+- [Site](#site)
 - [Validation](#validation)
 - [Disclaimer](#disclaimer)
 
@@ -226,6 +229,15 @@ python3 scripts/pe_band_chart.py \
   --output pe-band.svg \
   --table-output pe-band.csv \
   --summary-json summary.json
+```
+
+## Site
+
+`site/` holds the product site published at https://lens.taoquo.com: a static page in English and Simplified Chinese, in the taoque family web language, with no JavaScript and no build step. It states the one-line job, the six skills in chain order, the research label's four dimensions, the case, and the install command. [site/README.md](site/README.md) records its roles, components, states, and assets.
+
+```bash
+python3 -m http.server 4175 --directory site/public   # preview
+(cd site && npm run deploy)                           # publish (Worker lens-site)
 ```
 
 ## Validation

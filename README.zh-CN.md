@@ -10,6 +10,8 @@ lens 把公开财报和市场价格，变成 AI agent 能为之辩护的研究�
 
 仓库地址：https://github.com/taoquo/lens-skills
 
+站点：https://lens.taoquo.com
+
 ## 目录
 
 - [Skills](#skills)
@@ -20,6 +22,7 @@ lens 把公开财报和市场价格，变成 AI agent 能为之辩护的研究�
 - [跨层覆盖](#跨层覆盖)
 - [决策链](#决策链)
 - [示例](#示例)
+- [站点](#站点)
 - [校验](#校验)
 - [免责声明](#免责声明)
 
@@ -229,6 +232,15 @@ python3 scripts/pe_band_chart.py \
   --output pe-band.svg \
   --table-output pe-band.csv \
   --summary-json summary.json
+```
+
+## 站点
+
+`site/` 存放发布在 https://lens.taoquo.com 的产品站点：一个静态页，英文与简体中文两个版本，使用 taoque 家族的网页语言，没有 JavaScript，也没有构建步骤。页面写明一句话定位、按链排列的六个 skill、研究标签的四个维度、案例和安装命令。[site/README.md](site/README.md) 记录它的角色、组件、状态和资源。
+
+```bash
+python3 -m http.server 4175 --directory site/public   # 本地预览
+(cd site && npm run deploy)                           # 发布（Worker lens-site）
 ```
 
 ## 校验

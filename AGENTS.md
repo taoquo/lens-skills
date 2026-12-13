@@ -8,9 +8,11 @@ Claude Code loads the same text. Do not add guidance to `CLAUDE.md`.
 
 lens is a **skill repository**, not an application. It ships six Markdown-defined
 research skills for AI agents (equity, market regime, sector/industry, catalyst events,
-portfolio risk, trade planning) plus a shared `references/` layer. There is no package
-manifest, runtime, or application build. The "code" that matters is the prose, its
+portfolio risk, trade planning) plus a shared `references/` layer. The skills have no
+package manifest, runtime, or application build. The "code" that matters is the prose, its
 cross-references, and the structural contract enforced by `scripts/validate_skills.py`.
+`site/` is a static page with a deploy manifest of its own; nothing in the skills depends
+on it.
 
 Identity is family-governed: the product name is lowercase `lens`, and `docs/brand.md`
 records the name, mark, and voice. `assets/lens-mark.svg` uses the taoque mark geometry and
@@ -18,6 +20,25 @@ the single `#B83D2E` accent; do not introduce a second colour, serif stack, or m
 
 A skill is any top-level directory containing `SKILL.md`. Discovery is dynamic, so
 adding or removing a skill directory requires no script or CI edit.
+
+## The site
+
+`site/` holds the product site at `lens.taoquo.com`: two static pages (English and
+Simplified Chinese), one stylesheet, no JavaScript, and no build step. `site/README.md`
+records its roles, components, states, and assets.
+
+The family rules apply to it as to every web surface. `site/public/styles.css` defines the
+eight web roles of the taoque skill's `tokens.json` and the one serif stack, and nothing
+else; the family audit reads the stylesheet as the `lens` surface, so an unregistered
+colour fails. `scripts/check_consistency.py` scans the two HTML files like any other HTML
+in the tree, so the page text uses the canonical label spellings.
+`scripts/export-marks.sh` copies the mark and the brand PNGs into `site/public/assets/`
+after an export. The band chart is re-cropped from the case by hand when the case is
+rebuilt, and `?v=` is bumped in both pages when an image changes.
+
+Publishing is `npm run deploy` in `site/`, after `npm install` once and `npm run dev` to
+read the page in the local Workers runtime. `site/node_modules/` and `site/.wrangler/` are
+gitignored.
 
 ## Commands
 
@@ -82,6 +103,12 @@ bash scripts/render-examples.sh examples/lens-v019-chain-nvda.html
 python3 scripts/pe_band_chart.py \
   --input examples/data/chain-nvda-band.csv \
   --output pe-band.svg
+
+# The site in site/: preview without a runtime, dry run, local Workers runtime, deploy
+python3 -m http.server 4175 --directory site/public
+(cd site && npm run check)
+(cd site && npm run dev)
+(cd site && npm run deploy)
 ```
 
 `scripts/validate-skills.sh` and `scripts/check-consistency.sh` are thin wrappers around
@@ -406,4 +433,4 @@ output blocks in order and the exact disclaimer, add one ownership row to
 `references/skill-routing.md`, add a case to both README coverage tables, build packages,
 run the full validate / check-consistency / build / REQUIRE_DIST sequence, and record the
 release in `docs/verification.md`. `dist/`, `reports/`, `tmp/`, `research-log/`, `data/`,
-and `.codex/` are gitignored.
+`.codex/`, `site/node_modules/`, and `site/.wrangler/` are gitignored.

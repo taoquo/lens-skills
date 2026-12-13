@@ -183,6 +183,94 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-13e — the product site: a static bilingual page at `lens.taoquo.com`
+
+**Goal.** Give lens a site of its own: one static page in English and Simplified Chinese,
+in the taoque family web language, registered as a family surface and served from a
+Cloudflare Worker. No skill, reference rule, or example changed, and `VERSION` stays 0.19.
+
+**Method.**
+
+- `site/` is new: `site/public/index.html`, `site/public/index-zh.html`,
+  `site/public/styles.css`, `site/public/_headers`, and five images in
+  `site/public/assets/`. The page states the one-line job, the six skills in chain order,
+  the research label's four dimensions with the label line, the case with its band chart,
+  and the install command.
+- The stylesheet defines the eight web roles of the taoque skill's `tokens.json` and the
+  one serif stack, and nothing else: no JavaScript, no webfont, no second colour.
+- `site/wrangler.jsonc` and `site/package.json` serve `site/public/` from the Worker
+  `lens-site`, bound to `lens.taoquo.com` as a custom domain. `site/package-lock.json` pins
+  wrangler 4.162.0. The deployed version is `9cd72783-5cfa-4b9c-8b04-8f8d84e5cd1c`.
+- The taoque skill registered the surface in `tokens.json` → `surfaces.lens`; its deploy
+  reference lists the hostname and the `compatibility_date` limit recorded below.
+- `scripts/export-marks.sh` now copies the mark and three brand PNGs into
+  `site/public/assets/` after an export, so the site's copies cannot drift from `assets/`.
+  `scripts/check_consistency.py` skips `.wrangler`, the directory a dry run writes under
+  `site/`.
+- `AGENTS.md`, `README.md`, `README.zh-CN.md`, `docs/brand.md`, `site/README.md`, and
+  `CHANGELOG.md` carry the site.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Family audit | `bash scripts/audit.sh` in the taoque skill | `PASS lens/site 8 roles + serif, 12 values closed`; `all checks passed, 2 skipped` |
+| Dry run | `(cd site && npm run check)` | 10 files read, no bindings |
+| Local Workers runtime | `(cd site && npm run dev)`, then `curl` against `127.0.0.1:8788` | `/` 200; `/index-zh.html` 307 to `/index-zh`; the stylesheet and five images 200; `/nope` 404; the security headers present |
+| Page capture | a browser at 1280 px (English, Chinese) and at 500 px (English); headless Chrome at 1280 px (English) from the local runtime after the fixes | reviewed; two defects fixed |
+| Live site | `curl` against `lens.taoquo.com` through the local proxy | `/` and `/index-zh` 200; `/index-zh.html` 307; the stylesheet and five images 200 at the local sizes; `/nope` 404; the security headers and the 7-day asset cache present; TLS verified |
+| Live bytes | `shasum -a 256` of the live and local `index.html`, `index-zh.html`, `styles.css` | identical |
+| Neighbours | `curl` against `taoquo.com`, `www.taoquo.com`, `workbench.taoquo.com`, `bikeng.taoquo.com` | all 200 |
+| Export script | `scripts/export-marks.sh` run on a copy of the tree under `tmp/` | the four PNGs are byte-identical to `assets/`; the four brand files were copied into the copy's `site/public/assets/`; the repository's own files untouched |
+| Packages | `bash scripts/build-skills.sh` | 6 packages rebuilt |
+| Structural validation | `bash scripts/validate-skills.sh`; `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass |
+| Wording | `bash scripts/check-consistency.sh` | `0 drift across 20 rules; 104 files scanned` |
+| Script tests | `bash scripts/test.sh` | 709 tests in 8 suites, all pass |
+| English edition against its card | `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html` | `0 failed of 43 checks` |
+| Chinese edition against its card | the same command with `--lang zh-CN` and `examples/lens-v019-chain-nvda.zh-CN.html` | `0 failed of 43 checks` |
+| Card as a log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | exit 0 |
+
+**Failures and what fixed them.**
+
+- `npm run dev` failed with `This Worker requires compatibility date "2026-12-13", but the
+  newest date supported by this server binary is "2026-11-20"`. `site/wrangler.jsonc` now
+  carries `2026-11-15`, the date the other family sites use.
+- `npm install` in `site/` did not finish: the registry answered too slowly through the
+  proxy (over 300 s, no package written). The installed `node_modules` of the family site
+  was copied instead, with its lockfile's name changed to `lens-site`.
+- The first wording run after the site was added reported `105 files scanned` where 104
+  were expected: a dry run writes a README under `site/.wrangler/`, a gitignored directory
+  the checker did not skip, so the count depended on whether the dry run had been run.
+  `.wrangler` is now in the checker's skip set and the run reports `104 files scanned`.
+
+**Review findings, not test failures.**
+
+- The label line in the page's specimen block broke inside a token, after a hyphen, because
+  Chrome breaks there. The hyphenated tokens are now `white-space: nowrap` spans.
+- The figure caption and the paragraph after it had no gap; the paragraph now carries a
+  20px top margin after a figure.
+- `site/README.md` said `scripts/export-marks.sh` refreshes the site's copies, which the
+  script did not do. The script now copies them.
+
+**Not verified.**
+
+- The Chinese page and the 500 px layout were not re-captured after the last two CSS fixes;
+  only the English page at 1280 px was, and only from the local runtime. The site was not
+  opened in a signed-in browser, on a phone, or with a screen reader.
+- The live site was checked with `curl` only; no screenshot was taken from the live host.
+  The live bytes were compared for the two HTML files and the stylesheet; the five images
+  were compared by size only.
+- The share card as `og:image` was not tested on a real surface.
+- A fresh `npm install` in `site/` was not completed, so the lockfile was not exercised by
+  `npm ci`.
+- Direct access to `lens.taoquo.com` by name failed from this machine during the round: the
+  system resolver still held the earlier "no record" answer for that name, while `dig`, the
+  router's nameserver, the public resolver `223.5.5.5`, and a request to either edge
+  address by IP all saw the site. Other names in the zone that had not been queried before
+  resolved normally. The cached answer was not flushed.
+- The taoque repository has no remote, so its commit exists only on this machine.
+- CI on the remote is not part of this round. No person ran any of it.
+
 ### Round 2026-12-13d — brand: the avatar export, the export set, the repository rename, and the family registration
 
 **Goal.** Close the five brand items found on 2026-12-13: re-export the 1024 avatar,

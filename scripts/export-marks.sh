@@ -3,9 +3,10 @@
 # marks; the share card is typeset from scripts/share-card.html. Never edit a PNG by hand.
 #
 #   assets/icon-1024.png   GitHub avatar: the 128 canvas at 6x, centred on a #F6F0EA ground
-#   assets/icon-256.png    favicon / site header, full mark, transparent
+#   assets/icon-256.png    favicon and touch icon on the site, full mark, transparent
 #   assets/icon-128.png    32pt and below, the simplified mark (assets/lens-mark-small.svg)
-#   assets/share.png       1200x630 share card (GitHub social preview)
+#   assets/share.png       1200x630 share card (GitHub social preview, the site's og:image)
+#   site/public/assets/    copies of the mark, icon-256, icon-128, and share.png
 #
 # Needs rsvg-convert (librsvg), python3, and Google Chrome for the share card
 # (set CHROME=/path/to/chrome elsewhere). Run from anywhere:
@@ -50,6 +51,14 @@ mkdir -p "$tmp/chrome-profile"
 "$chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
   --window-size=1200,630 --virtual-time-budget=3000 --user-data-dir="$tmp/chrome-profile" \
   --screenshot="$assets/share.png" "file://$here/share-card.html" >/dev/null 2>&1
+
+# The site serves its own copies of the brand files; refresh them with the exports so the
+# two surfaces cannot drift. The band chart on the site is not a brand file.
+site_assets="$here/../site/public/assets"
+if [ -d "$site_assets" ]; then
+  cp "$assets/lens-mark.svg" "$assets/icon-256.png" "$assets/icon-128.png" "$assets/share.png" \
+    "$site_assets/"
+fi
 
 sips -g pixelWidth -g pixelHeight \
   "$assets/icon-1024.png" "$assets/icon-256.png" "$assets/icon-128.png" "$assets/share.png"
