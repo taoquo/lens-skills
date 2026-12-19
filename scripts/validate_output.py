@@ -3,7 +3,7 @@
 
 Usage:
 
-    python3 scripts/validate_output.py <state-card.json> <output.md|output.html> [--skill NAME] [--lang LANG] [--json]
+    python3 scripts/validate_output.py <state-card.json> <output.md|output.html> [--skill NAME] [--lang LANG] [--companion PATH] [--json]
 
 Exit codes: 0 when every check passes, 1 when any check fails (one
 `FAIL [ID] message` line per failed check on stdout), 2 when an input cannot be read
@@ -11,10 +11,11 @@ or parsed. Nothing printed by this tool carries a timestamp or a path that varie
 between runs of the same inputs, so the output is comparable in CI.
 
 The checklist in `docs/implementation-plan.md` section 4.4 is the contract. Semantic
-checks run on the card; the output text is checked only for the presence of required
-blocks, tables, and strings. Where the checklist is underspecified, this module
-applies the operational rules below, and each rule is stated here so a reader of a
-failure knows which reading produced it.
+checks run on the card; the output text is checked for the presence of required
+blocks, tables, and strings, and, for the reader layer, for the shape of its prose.
+Where the checklist is underspecified, this module applies the operational rules
+below, and each rule is stated here so a reader of a failure knows which reading
+produced it.
 
 Inputs
 ------
@@ -56,15 +57,36 @@ Structure
   `Setup Quality`, or `Regime Axes` heading. An output with no `Score` header cell
   needs none of them.
 * STR-4: only for `profile: condensed`. The must-contain list of section 4.2 is read as:
-  a label line carrying `horizon`, `review`, and `binding constraint`; a table whose
-  header has `Status`, `Provenance`, and `Bounds`; a table carrying `T1` to `T4` when
-  the card has a `valuation` object; the WACC component words when
-  `valuation.tests.T3.status` is not `Missing`; the denominator grade and the word
-  `bridge` when the grade is not `Clean`; a breach count (`breach` or `breaches`); a
-  table whose header has `Cross-check` and `Treatment`; a table whose header has `ID`,
-  `Tier`, `Locator`, and `Used in`; and 2-4 triggers counted on the card. Its wording
-  is defined for English only, so a condensed output in another language fails with
-  that reason.
+  a label line carrying one word from each of `horizon` or `期限`, `review` or
+  `复盘`/`复核`, and `binding constraint` or `约束条件`; a table whose header has
+  `Status`, `Provenance`, and `Bounds` (`状态`, `来源性质`, `上限` in Chinese); a table
+  carrying `T1` to `T4` when the card has a `valuation` object; the WACC component words
+  when `valuation.tests.T3.status` is not `Missing`; the denominator grade and the word
+  `bridge` (`桥接`) when the grade is not `Clean`; a breach count (`breach` or `breaches`,
+  `触发` or `突破` in Chinese); a table whose header has `Cross-check` and `Treatment`; a
+  table whose header has `ID`, `Tier`, `Locator`, and `Used in` (`证据等级`, `定位链接`,
+  `用于` in Chinese); and 2-4 triggers counted on the card. The canonical English label
+  line satisfies the first item in every language.
+
+Reader layer
+------------
+* STR-5: the opening summary. Its block is the first heading before the first required
+  block that is, starts with, or ends with `Conclusion` or `Summary` (`结论`, `总结`, or
+  `摘要` in Chinese). The block carries the label line and three to six sentences outside
+  its tables and code, and the sentences name no rule, test, or screen ID. A sentence ends
+  at a full stop that is neither a decimal point nor an abbreviation.
+* STR-6: the first-use gloss. A code span in prose — outside tables, code blocks, figures,
+  headings, and the label line — whose text is a closed-vocabulary value (a label value, a
+  domain read, a reserved token, a freshness grade, a test status, a treatment) or a rule,
+  test, or screen ID must be followed, on its first such use, by a parenthetical gloss in
+  the reader's language. A token that appears only in a table is not read.
+* STR-7: the audit companion. A card with more than twelve core figures, freshness rows,
+  or pool entries requires a body that prints at most twelve rows of each audit table and
+  names the companion file that carries the full tables. `--companion` supplies that file,
+  and the check then verifies the name and that the file carries every row of each table
+  the card holds more than twelve of.
+* STR-8: the length budget. Prose outside tables, code, figures, and navigation is at most
+  3,000 English words or 7,000 Chinese non-whitespace characters.
 
 Label
 -----
@@ -331,6 +353,56 @@ WACC_COMPONENTS = (
     ("the tax rate", ("tax rate",)),
     ("the weights", ("weights", "weight")),
 )
+# the same line in Chinese, where the components are named in Chinese and the ERP may be either
+ZH_WACC_COMPONENTS = (
+    ("the risk-free rate", ("risk free rate", "risk free", "无风险利率")),
+    ("the ERP family", ("erp", "股权风险溢价")),
+    ("beta", ("beta", "β", "贝塔")),
+    ("the cost of debt", ("cost of debt", "债务成本")),
+    ("the tax rate", ("tax rate", "税率")),
+    ("the weights", ("weights", "weight", "权重")),
+)
+
+# The reader layer. The opening summary is the first heading that is, starts with, or ends
+# with one of these words, in its language, before the first required block.
+SUMMARY_HEADINGS = {
+    "en": ("conclusion", "summary"),
+    "zh-CN": ("结论", "总结", "摘要"),
+}
+SUMMARY_SENTENCES = (3, 6)
+# An audit table prints at most this many rows in the body; a companion file carries the
+# full tables when the card holds more.
+AUDIT_ROW_CAP = 12
+COMPANION_NAME_RE = re.compile(r"[\w.\-]+\.audit\.(?:md|html)")
+# Prose outside tables, code, and figures: words in English, non-whitespace characters in
+# Chinese. The full-chain case is the longest output a run produces, so it sets the scale.
+LENGTH_BUDGET = {"en": 3_000, "zh-CN": 7_000}
+# A rule, test, or screen id: a red flag, gate, or gap id; a hyphenated id such as CC-15 or
+# F1-5; a grammar id; a valuation test id.
+RULE_ID_RE = re.compile(
+    r"^(?:(?:RED-FLAG|GATE|GAP):[A-Za-z0-9_-]+|[A-Z]{1,4}-\d{1,3}|G[1-7]|T[1-4])$"
+)
+RULE_ID_IN_TEXT_RE = re.compile(
+    r"(?<![A-Za-z0-9-])(?:(?:RED-FLAG|GATE|GAP):[A-Za-z0-9_-]+|[A-Z]{1,4}-\d{1,3}|G[1-7]|T[1-4])(?![A-Za-z0-9-])"
+)
+# A sentence ends at a full stop that is not a decimal point and not an abbreviation.
+ABBREVIATION_RE = re.compile(
+    r"(?i)(?<![A-Za-z])(?:vs|approx|est|corp|inc|ltd|co|no|fig|eq|etc|al|dr|mr|ms|st|jr|sr)\."
+    r"|(?:\b[A-Za-z]\.){2,}"
+)
+SENTENCE_END_RE = re.compile(r"\.+(?![.\d])|[!?]+(?!\d)|[。！？]+")
+# The blocks that are not prose: a table, code, a figure, or navigation.
+NON_PROSE_HTML_RE = re.compile(
+    r"(?is)<(table|pre|svg|figure|script|style|head|nav)\b.*?</\1\s*>"
+)
+CODE_SPAN_RES = (
+    re.compile(r"`([^`\n]+)`"),
+    re.compile(r"(?is)<code\b[^>]*>(.*?)</code\s*>"),
+)
+# A gloss is a parenthetical right after the token; it carries no brackets of its own.
+GLOSS_RE = re.compile(r"\s*([（(])([^（）()]{1,200}?)([）)])")
+READER_LANGUAGE_RE = re.compile(r"[A-Za-z]{2,}|[一-鿿]")
+EN_WORD_RE = re.compile(r"[A-Za-z0-9]+(?:[,'’-][A-Za-z0-9]+)*")
 
 # a bound is written with ASCII operators or with the symbols the prose uses
 BOUND_RE = re.compile(r"^(stance|conviction|evidence|contingency)(<=|!=|=|≤|≠)([a-z-]+)$")
@@ -832,6 +904,8 @@ class Context:
         skill: Optional[str] = None,
         repo: Optional[RepoInputs] = None,
         lang: str = "en",
+        companion: Optional[str] = None,
+        companion_name: Optional[str] = None,
     ) -> None:
         if lang not in WORDS:
             raise InputError("lang " + repr(lang) + " is not one of " + ", ".join(sorted(WORDS)))
@@ -846,6 +920,9 @@ class Context:
         self.tables = markdown_tables(text) + html_tables(text)
         self.skill = skill
         self.repo = repo if repo is not None else load_repo_inputs()
+        # the audit companion's own text and file name, when one is supplied
+        self.companion = companion
+        self.companion_name = companion_name
 
 
 # --------------------------------------------------------------------------------------
@@ -919,10 +996,41 @@ def check_str3(ctx: Context) -> List[str]:
     ]
 
 
+def _is_label_line(line: str, words: Words) -> bool:
+    """True when the line carries the label line's three fields, in either language."""
+    haystack = search_text(line)
+    return all(has_word(haystack, *group) for group in words.label_line)
+
+
+def _label_line_offsets(text: str, words: Words) -> set:
+    """The offsets of every line that belongs to a label line, in its one-line or two-line form."""
+    lines = _line_offsets(text)
+    starts: set = set()
+    for index, (offset, line) in enumerate(lines):
+        if not _is_label_line(line, words):
+            continue
+        starts.add(offset)
+        # the canonical form carries the stance on the line above the three fields
+        above = index - 1
+        while above >= 0 and not lines[above][1].strip():
+            above -= 1
+        if above < 0:
+            continue
+        previous = lines[above][1].strip()
+        if previous.startswith(("#", "|")) or HTML_HEADING_RE.match(previous):
+            continue
+        # a finished sentence above the fields is prose, not the label line's first half
+        if re.search(r"[.。!?！？]$", re.sub(r"(?i)</[a-z0-9]+>$", "", previous)):
+            continue
+        starts.add(lines[above][0])
+    return starts
+
+
 def check_str4(ctx: Context) -> List[str]:
     if ctx.card.get("profile") != "condensed":
         return []
-    if not ctx.words.condensed:
+    words = ctx.words
+    if not words.condensed:
         return [
             "a condensed output is not validated in "
             + ctx.lang
@@ -930,21 +1038,13 @@ def check_str4(ctx: Context) -> List[str]:
         ]
     problems: List[str] = []
 
-    label_line = False
-    for line in ctx.plain.splitlines():
-        haystack = search_text(line)
-        if (
-            has_word(haystack, "horizon")
-            and has_word(haystack, "review")
-            and has_word(haystack, "binding constraint")
-        ):
-            label_line = True
-            break
-    if not label_line:
-        problems.append("no label line carrying horizon, review, and binding constraint")
+    if not any(_is_label_line(line, words) for line in ctx.plain.splitlines()):
+        problems.append("no label line carrying " + _join(words.label_line))
 
-    if not any_table_has_headers(ctx.tables, ("Status", "Provenance", "Bounds")):
-        problems.append("no layer table whose header has Status, Provenance, and Bounds")
+    if not any_table_has_headers(ctx.tables, words.layer_table_headers):
+        problems.append(
+            "no layer table whose header has " + " and ".join(words.layer_table_headers)
+        )
 
     valuation = _valuation(ctx.card)
     if valuation is not None:
@@ -952,7 +1052,9 @@ def check_str4(ctx: Context) -> List[str]:
             problems.append("no four-test table carrying T1, T2, T3, and T4")
         if _test_status(valuation, "T3") != "Missing":
             missing = [
-                name for name, words in WACC_COMPONENTS if not has_word(ctx.search, *words)
+                name
+                for name, alternatives in words.wacc_components
+                if not has_word(ctx.search, *alternatives)
             ]
             if missing:
                 problems.append("the WACC component line is missing " + ", ".join(missing))
@@ -960,25 +1062,314 @@ def check_str4(ctx: Context) -> List[str]:
         if isinstance(grade, str) and grade != "Clean":
             if not has_word(ctx.search, grade.lower()):
                 problems.append("the denominator grade " + grade + " is not stated")
-            if not has_word(ctx.search, "bridge"):
+            if not has_word(ctx.search, *words.bridge_words):
                 problems.append("no bridge summary for a denominator graded " + grade)
 
-    if not has_word(ctx.search, "breach", "breaches"):
+    if not has_word(ctx.search, *words.breach_words):
         problems.append("no breach count")
 
-    if not any_table_has_headers(ctx.tables, ctx.words.core_figure_headers):
+    if not any_table_has_headers(ctx.tables, words.core_figure_headers):
         problems.append(
-            "no core figure table whose header has " + " and ".join(ctx.words.core_figure_headers)
+            "no core figure table whose header has " + " and ".join(words.core_figure_headers)
         )
 
-    if not any_table_has_headers(ctx.tables, ("ID", "Tier", "Locator", "Used in")):
-        problems.append("no source pool table whose header has ID, Tier, Locator, and Used in")
+    if not any_table_has_headers(ctx.tables, words.pool_headers):
+        problems.append(
+            "no source pool table whose header has " + " and ".join(words.pool_headers)
+        )
 
     triggers = _list(ctx.card, "triggers")
     if not 2 <= len(triggers) <= 4:
         problems.append("a condensed output needs 2-4 triggers, the card has " + str(len(triggers)))
 
     return problems
+
+
+# --------------------------------------------------------------------------------------
+# the reader layer: the opening summary, first-use glosses, the audit companion, the budget
+# --------------------------------------------------------------------------------------
+
+
+def _join(groups: Sequence[Sequence[str]]) -> str:
+    """`a or b`, `c`, and `d` for the alternatives a check accepts."""
+    parts = [" or ".join(group) for group in groups]
+    if len(parts) == 1:
+        return parts[0]
+    return ", ".join(parts[:-1]) + ", and " + parts[-1]
+
+
+def _line_offsets(text: str) -> List[Tuple[int, str]]:
+    """(offset, line) for every line of the text, line endings kept."""
+    lines: List[Tuple[int, str]] = []
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        lines.append((offset, line))
+        offset += len(line)
+    return lines
+
+
+def _prose_line_offsets(raw: str) -> List[Tuple[int, str]]:
+    """(offset, line) for the output's prose lines: no table, code block, figure, or navigation."""
+    plain = to_plain_text(NON_PROSE_HTML_RE.sub(" ", raw))
+    lines: List[Tuple[int, str]] = []
+    in_fence = False
+    for offset, line in _line_offsets(plain):
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence or line.lstrip().startswith("|"):
+            continue
+        lines.append((offset, line))
+    return lines
+
+
+def _prose_lines(raw: str) -> List[str]:
+    return [line for _, line in _prose_line_offsets(raw)]
+
+
+def _count_sentences(text: str) -> int:
+    return len(SENTENCE_END_RE.findall(ABBREVIATION_RE.sub(" ", text)))
+
+
+def _is_summary_heading(text: str, words: Words) -> bool:
+    for name in words.summary_headings:
+        if text == name or text.startswith(name) or text.endswith(name):
+            return True
+        if text.startswith(name + " ") or text.endswith(" " + name):
+            return True
+    return False
+
+
+def _opening_summary(ctx: Context) -> Optional[Tuple[str, str]]:
+    """(heading, raw text) of the opening summary block, or None when there is none."""
+    first_required: Optional[int] = None
+    for block in ctx.words.blocks:
+        position = first_heading_position(ctx.headings, block)
+        if position is not None and (first_required is None or position < first_required):
+            first_required = position
+    score_headings = {normalize_heading(name) for name in ctx.words.score_headings}
+    for offset, text, _ in ctx.headings:
+        if first_required is not None and offset >= first_required:
+            break
+        # a scorecard heading is not the opening summary, even though it ends with the word
+        if text in score_headings:
+            continue
+        if _is_summary_heading(text, ctx.words):
+            later = [item for item, _, _ in ctx.headings if item > offset]
+            return text, ctx.text[offset : min(later) if later else len(ctx.text)]
+    return None
+
+
+def check_str5(ctx: Context) -> List[str]:
+    """The opening summary: the label line, three to six sentences, and no rule, test, or screen ID."""
+    found = _opening_summary(ctx)
+    if found is None:
+        return [
+            "no opening summary block: the output starts with a Conclusion or Summary block "
+            "carrying the label line and three to six sentences"
+        ]
+    heading, raw = found
+    problems: List[str] = []
+    plain = to_plain_text(NON_PROSE_HTML_RE.sub(" ", raw))
+    label_offsets = _label_line_offsets(plain, ctx.words)
+    sentences = [
+        line for offset, line in _prose_line_offsets(raw) if offset not in label_offsets
+    ]
+    if not label_offsets:
+        problems.append(
+            "the summary block "
+            + repr(heading)
+            + " carries no label line ("
+            + _join(ctx.words.label_line)
+            + ")"
+        )
+    body = "\n".join(sentences)
+    count = _count_sentences(body)
+    if not SUMMARY_SENTENCES[0] <= count <= SUMMARY_SENTENCES[1]:
+        problems.append(
+            "the summary has "
+            + str(count)
+            + " sentences; it needs three to six"
+        )
+    ids = sorted(set(RULE_ID_IN_TEXT_RE.findall(body)))
+    if ids:
+        problems.append(
+            "the summary sentences name "
+            + ", ".join(ids)
+            + "; a rule, test, or screen ID does not belong in the summary"
+        )
+    return problems
+
+
+def _closed_tokens(ctx: Context) -> set:
+    """Every closed-vocabulary value an output may print as a token."""
+    vocabulary = ctx.repo.vocabulary
+    tokens: set = set()
+    for values in ctx.repo.label_values.values():
+        tokens.update(values)
+    layers = vocabulary.get("layers")
+    if isinstance(layers, list):
+        for layer in layers:
+            if isinstance(layer, dict) and isinstance(layer.get("reads"), list):
+                tokens.update(layer["reads"])
+    reserved = vocabulary.get("reserved_tokens")
+    if isinstance(reserved, list):
+        tokens.update(reserved)
+    tokens.update(FRESHNESS_GRADES)
+    tokens.update(TREATMENTS)
+    tokens.update(TEST_STATUSES)
+    tokens.add("Substitute")
+    return tokens
+
+
+def _code_spans(text: str) -> List[Tuple[int, int, str]]:
+    """(start, end, token) for every code span, Markdown or HTML, in document order."""
+    spans: List[Tuple[int, int, str]] = []
+    for pattern in CODE_SPAN_RES:
+        for match in pattern.finditer(text):
+            token = unescape(TAG_RE.sub("", match.group(1))).strip()
+            spans.append((match.start(), match.end(), token))
+    spans.sort()
+    return spans
+
+
+def _non_prose_ranges(text: str) -> List[Tuple[int, int]]:
+    """The spans of the raw text that are not prose: tables, code, figures, headings, navigation."""
+    ranges = [(match.start(), match.end()) for match in NON_PROSE_HTML_RE.finditer(text)]
+    ranges.extend((match.start(), match.end()) for match in HTML_HEADING_RE.finditer(text))
+    offset = 0
+    in_fence = False
+    for line in text.splitlines(keepends=True):
+        start, end = offset, offset + len(line)
+        offset = end
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+            ranges.append((start, end))
+        elif in_fence or line.lstrip().startswith("|"):
+            ranges.append((start, end))
+    return ranges
+
+
+def _gloss_after(text: str, end: int) -> Optional[str]:
+    """The reader-language gloss that follows a code span, or None when there is none."""
+    match = GLOSS_RE.match(text, end)
+    if match is None:
+        return None
+    inner = re.sub(r"`[^`]*`", "", match.group(2))
+    inner = re.sub(r"(?is)<code\b.*?</code\s*>", "", inner)
+    return inner if READER_LANGUAGE_RE.search(inner) else None
+
+
+def check_str6(ctx: Context) -> List[str]:
+    """A closed-vocabulary token or a rule ID is glossed the first time prose uses it."""
+    tokens = _closed_tokens(ctx)
+    ranges = _non_prose_ranges(ctx.text)
+    label_starts = _label_line_offsets(ctx.text, ctx.words)
+    seen: set = set()
+    problems: List[str] = []
+    for start, end, token in _code_spans(ctx.text):
+        if token in seen or (token not in tokens and not RULE_ID_RE.match(token)):
+            continue
+        if any(low <= start < high for low, high in ranges):
+            continue
+        if ctx.text.rfind("\n", 0, start) + 1 in label_starts:
+            continue
+        seen.add(token)
+        if _gloss_after(ctx.text, end) is None:
+            problems.append(
+                "the first use of `"
+                + token
+                + "` in prose carries no gloss; a closed-vocabulary token or a rule ID is "
+                "followed, on first use, by a plain-language gloss in parentheses"
+            )
+    return problems
+
+
+def _audit_tables(words: Words) -> Tuple[Tuple[str, Tuple[str, ...]], ...]:
+    """(name, headers) of the three audit tables a companion file carries in full."""
+    return (
+        ("core figure check", words.core_figure_headers),
+        ("data freshness", words.freshness_headers),
+        ("source pool", words.pool_headers),
+    )
+
+
+def check_str7(ctx: Context) -> List[str]:
+    """A card with more than twelve rows of an audit list keeps the full table in a companion file."""
+    counts = {
+        "core figure check": len(_list(ctx.card, "core_figures")),
+        "data freshness": len(_list(ctx.card, "freshness")),
+        "source pool": len(_list(ctx.card, "source_pool")),
+    }
+    over = {kind: count for kind, count in counts.items() if count > AUDIT_ROW_CAP}
+    if not over:
+        return []
+    problems: List[str] = []
+    named = COMPANION_NAME_RE.search(ctx.plain)
+    if named is None:
+        problems.append(
+            "the card carries "
+            + ", ".join(str(count) + " " + kind + " rows" for kind, count in over.items())
+            + "; the body prints at most "
+            + str(AUDIT_ROW_CAP)
+            + " rows of each and names the companion file that carries the full tables"
+        )
+    for kind, headers in _audit_tables(ctx.words):
+        for table in ctx.tables:
+            if table_has_headers(table, headers) and len(table["rows"]) > AUDIT_ROW_CAP:
+                problems.append(
+                    "the body prints "
+                    + str(len(table["rows"]))
+                    + " rows in the "
+                    + kind
+                    + " table; at most "
+                    + str(AUDIT_ROW_CAP)
+                    + " belong in the body"
+                )
+    if ctx.companion is not None:
+        if named is not None and named.group(0) != ctx.companion_name:
+            problems.append(
+                "the output names "
+                + named.group(0)
+                + " as its companion, but "
+                + str(ctx.companion_name)
+                + " was supplied"
+            )
+        tables = markdown_tables(ctx.companion) + html_tables(ctx.companion)
+        for kind, headers in _audit_tables(ctx.words):
+            if kind not in over:
+                continue
+            rows = sum(len(table["rows"]) for table in tables if table_has_headers(table, headers))
+            if rows < over[kind]:
+                problems.append(
+                    "the companion file carries "
+                    + str(rows)
+                    + " rows of the "
+                    + kind
+                    + " table; the card has "
+                    + str(over[kind])
+                )
+    return problems
+
+
+def check_str8(ctx: Context) -> List[str]:
+    """Prose outside tables, code, and figures stays inside the length budget."""
+    prose = "\n".join(_prose_lines(ctx.text))
+    if ctx.lang == "zh-CN":
+        length = len(re.sub(r"\s+", "", prose))
+    else:
+        length = len(EN_WORD_RE.findall(prose))
+    budget = LENGTH_BUDGET[ctx.lang]
+    if length > budget:
+        return [
+            "prose outside tables, code, and figures runs to "
+            + str(length)
+            + " "
+            + ctx.words.length_unit
+            + "; the budget is "
+            + str(budget)
+        ]
+    return []
 
 
 # --------------------------------------------------------------------------------------
@@ -1139,6 +1530,16 @@ class Words(NamedTuple):
     gap_word: str
     illustrative: str
     condensed: bool
+    summary_headings: Tuple[str, ...]
+    # a label line carries one word from each group; the canonical English words always count
+    label_line: Tuple[Tuple[str, ...], ...]
+    layer_table_headers: Tuple[str, ...]
+    pool_headers: Tuple[str, ...]
+    freshness_headers: Tuple[str, ...]
+    wacc_components: Tuple[Tuple[str, Tuple[str, ...]], ...]
+    bridge_words: Tuple[str, ...]
+    breach_words: Tuple[str, ...]
+    length_unit: str
 
 
 # The Chinese wording is the one the Chinese edition of the full-chain case prints.
@@ -1168,6 +1569,15 @@ WORDS: Dict[str, Words] = {
         gap_word="unavailable",
         illustrative="illustrative",
         condensed=True,
+        summary_headings=SUMMARY_HEADINGS["en"],
+        label_line=(("horizon",), ("review",), ("binding constraint",)),
+        layer_table_headers=("Status", "Provenance", "Bounds"),
+        pool_headers=("ID", "Tier", "Locator", "Used in"),
+        freshness_headers=("Freshness",),
+        wacc_components=WACC_COMPONENTS,
+        bridge_words=("bridge",),
+        breach_words=("breach", "breaches"),
+        length_unit="words",
     ),
     "zh-CN": Words(
         blocks=("风险信号", "决策影响", "什么会改变观点", "数据时效性", "证据来源", "免责声明"),
@@ -1184,7 +1594,20 @@ WORDS: Dict[str, Words] = {
         freshness_blocks=("数据时效性",),
         gap_word="unavailable",
         illustrative="说明性",
-        condensed=False,
+        condensed=True,
+        summary_headings=SUMMARY_HEADINGS["zh-CN"],
+        label_line=(
+            ("horizon", "期限"),
+            ("review", "复盘", "复核"),
+            ("binding constraint", "约束条件"),
+        ),
+        layer_table_headers=("状态", "来源性质", "上限"),
+        pool_headers=("ID", "证据等级", "定位链接", "用于"),
+        freshness_headers=("时效等级",),
+        wacc_components=ZH_WACC_COMPONENTS,
+        bridge_words=("bridge", "桥接"),
+        breach_words=("breach", "breaches", "触发", "突破"),
+        length_unit="characters",
     ),
 }
 
@@ -2074,6 +2497,10 @@ CHECKS: List[Tuple[str, Callable[[Context], List[str]]]] = [
     ("STR-2", check_str2),
     ("STR-3", check_str3),
     ("STR-4", check_str4),
+    ("STR-5", check_str5),
+    ("STR-6", check_str6),
+    ("STR-7", check_str7),
+    ("STR-8", check_str8),
     ("L1", check_l1),
     ("L2", check_l2),
     ("L3", check_l3),
@@ -2124,13 +2551,23 @@ def run_checks(
     skill: Optional[str] = None,
     repo: Optional[RepoInputs] = None,
     lang: str = "en",
+    companion: Optional[str] = None,
+    companion_name: Optional[str] = None,
 ) -> List[Result]:
     """Run the schema check and every semantic check; one result per check id."""
     repo = repo if repo is not None else load_repo_inputs()
     results: List[Result] = []
     for message in mini_schema.validate(card, repo.schema):
         results.append(Result("SCHEMA", False, message))
-    ctx = Context(card, text, skill=skill, repo=repo, lang=lang)
+    ctx = Context(
+        card,
+        text,
+        skill=skill,
+        repo=repo,
+        lang=lang,
+        companion=companion,
+        companion_name=companion_name,
+    )
     for check_id, function in CHECKS:
         try:
             problems = function(ctx)
@@ -2165,6 +2602,13 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--companion",
+        help=(
+            "path to the audit companion file the output names, whose full tables STR-7 "
+            "then verifies; without it STR-7 checks the body only"
+        ),
+    )
+    parser.add_argument(
         "--json",
         dest="as_json",
         action="store_true",
@@ -2181,12 +2625,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         repo = load_repo_inputs()
         card = _read_json(Path(args.card))
         text = Path(args.output).read_text(encoding="utf-8")
+        companion = Path(args.companion).read_text(encoding="utf-8") if args.companion else None
     except (InputError, OSError) as exc:
         print("ERROR: " + str(exc), file=sys.stderr)
         return 2
 
     try:
-        results = run_checks(card, text, skill=args.skill, repo=repo, lang=args.lang)
+        results = run_checks(
+            card,
+            text,
+            skill=args.skill,
+            repo=repo,
+            lang=args.lang,
+            companion=companion,
+            companion_name=Path(args.companion).name if args.companion else None,
+        )
     except mini_schema.UnsupportedSchema as exc:
         print("ERROR: the state card schema cannot be used: " + str(exc), file=sys.stderr)
         return 2

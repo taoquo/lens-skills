@@ -136,7 +136,7 @@ Degrade conclusions as follows:
 Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
-[Setup read, the upstream label it rests on, the bounds, conviction, and the main reason.]
+[Label line first, then 3–6 sentences: the setup read, the upstream label it rests on, the bounds, the main reason, and the review date.]
 
 ## Research Basis
 [Market regime, sector, company, catalyst, and portfolio inputs used. State missing inputs.]

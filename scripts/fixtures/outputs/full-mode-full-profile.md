@@ -2,8 +2,12 @@
 
 Illustrative fixture, not a real observation: the issuer, every source, and every figure below are invented for scripts/validate_output.py. Nothing here is research.
 
+## Conclusion
+
 hold · conviction medium · evidence partial · standing
   | horizon 180d | review 2027-02-23 | binding constraint: CC-13
+
+The evidence filed by 2026-11-19 supports no action on Fictitious Industries: the label is hold, with medium conviction and partial evidence. The first reason is valuation: two of the four valuation tests ran in full and two ran in part, so the level read is history-relative only. The second reason is the rate-adjusted test, which could not be completed because the fixture real-yield series is shorter than 250 observations. The review is due 2027-02-23; the view would downgrade if the rate-adjusted earnings yield spread against the real yield fell below 1.5 percentage points by 2027-01-31.
 
 ## Layer Reads
 
@@ -34,7 +38,7 @@ hold · conviction medium · evidence partial · standing
 | T3 implied requirement | Above the fixture WACC base | Full |
 | T4 cross-section | One fictional peer only | Partial |
 
-Two of the four tests are Full, so the valuation layer carries evidence partial and cannot raise the stance (CC-12). T2 is Partial, so every level statement here is history-relative only (CC-13).
+Two of the four tests are `Full` (the test ran on every input), so the valuation layer carries evidence partial and cannot raise the stance: `CC-12` (two or fewer full tests cannot raise the stance). T2 is `Partial` (the test ran on a substitute input), so every level statement here is history-relative only: `CC-13` (a partial rate-adjusted test caps the valuation evidence).
 
 ## Core Figure Check
 
@@ -52,7 +56,7 @@ The consensus snapshot behind the forward read is dated 2026-11-18 with 12 contr
 
 ## Decision Impact
 
-The label is hold. The valuation layer is the binding constraint: two Full tests cap valuation evidence at partial (CC-12) and the Partial rate-adjusted test makes every level statement history-relative only (CC-13). The company and regime layers support the name; neither can raise the stance while that constraint stands.
+The label is `hold` (no action). The valuation layer is the binding constraint: two Full tests cap valuation evidence at partial (CC-12) and the Partial rate-adjusted test makes every level statement history-relative only (CC-13). The company and regime layers support the name; neither can raise the stance while that constraint stands.
 
 ## What Would Change The View
 

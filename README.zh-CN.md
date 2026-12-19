@@ -92,7 +92,7 @@ Use $trade-plan-risk-manager 复盘一笔交易属于 thesis 错误、时机错�
 
 ## 共享契约
 
-`references/skill-contract.md` 存放所有 skill 继承的操作规则：只做公开市场研究、不做个性化建议、强制共享路由（`skill-contract.md` 加四份共享引用）、证据分级纪律、结论门禁行为、三个时间戳与五个时效等级，以及六个必需输出块及其顺序。审稿闸门把作者、审稿人、修订人和发布/终校分开，对 stance 不是 `hold` 的标签执行红队检查，并要求 `What Would Change The View` 使用可测量触发器。
+`references/skill-contract.md` 存放所有 skill 继承的操作规则：只做公开市场研究、不做个性化建议、强制共享路由（`skill-contract.md` 加四份共享引用）、证据分级纪律、结论门禁行为、三个时间戳与五个时效等级，以及六个必需输出块及其顺序。它还规定了开头 `## Conclusion` 块的总结规则——面向不熟悉这套方法的读者写三到六句，不出现规则、测试或屏幕 ID——并要求封闭词表的术语在首次出现时用读者的语言解释。审稿闸门把作者、审稿人、修订人和发布/终校分开，对 stance 不是 `hold` 的标签执行红队检查，并要求 `What Would Change The View` 使用可测量触发器。
 
 它还定义了跨 skill 运行的研究状态卡：同一张卡携带问题、日期、模式、各层读数、标签、约束条件、时效性、来源池 ID 和待解问题。各份 `SKILL.md` 只保留自己领域特有的 Core Rule、证据来源、门禁、降级矩阵、工作流和输出模板。
 
@@ -174,23 +174,23 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 | Skill | 案例 | 页数 | 文件 |
 |---|---|---:|---|
-| `equity-research` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `equity-research` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `market-regime-monitor` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `market-regime-monitor` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `sector-industry-research` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `sector-industry-research` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `catalyst-event-monitor` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `catalyst-event-monitor` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `portfolio-risk-monitor` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `portfolio-risk-monitor` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `trade-plan-risk-manager` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `trade-plan-risk-manager` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `equity-research` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `equity-research` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `market-regime-monitor` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `market-regime-monitor` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `sector-industry-research` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `sector-industry-research` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `catalyst-event-monitor` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `catalyst-event-monitor` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `portfolio-risk-monitor` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `portfolio-risk-monitor` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `trade-plan-risk-manager` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `trade-plan-risk-manager` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
 
 ### 案例预览
 
 <details>
-<summary><strong>全链条 · NVIDIA 全链条研究案例</strong> — 30 页</summary>
+<summary><strong>全链条 · NVIDIA 全链条研究案例</strong> — 24 页</summary>
 
 以 2026-08-27 为基准日重建的一次 full 模式运行：市场环境、行业、公司与估值、催化剂、组合、交易计划，最后给出研究标签 `hold` / 置信度 `low` / 证据 `gap` / 条件 `standing`，约束来自盈利质量红旗。估值带跑在示意价格路径上，不支撑任何结论。每个数字都可追溯到 `examples/data/chain-nvda-state.json` 中的研究状态卡。
 
@@ -199,7 +199,7 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 </details>
 
 <details>
-<summary><strong>全链条 · NVIDIA 全链条研究案例（中文版）</strong> — 32 页</summary>
+<summary><strong>全链条 · NVIDIA 全链条研究案例（中文版）</strong> — 26 页</summary>
 
 同一次运行的简体中文版。章节、表格和图表的序列标签都已翻译；标签取值、时效等级、检验状态、规则 ID 和来源 ID 保持英文，每个数字都是状态卡里的那个数字。
 
@@ -209,7 +209,7 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 ### 输出与覆盖
 
-案例把六个强制输出块作为收尾一章的六个小节：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。`Data Freshness` 表记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此确信度上限能追溯到具体某一项缺失或滞后的输入。核心数字核对表列出决定性数字的发布方、定位链接、交叉核对和处理方式。带评分的层额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。中文版把同样六个块印成 风险信号 / 决策影响 / 什么会改变观点 / 数据时效性 / 证据来源 / 免责声明，免责声明为 本报告为公开市场研究，仅供参考，不构成投资建议。 `scripts/validate_output.py --lang zh-CN` 按这套措辞读取；不带该参数时它会去找英文块并失败。案例只用于展示输出预览，不构成投资建议。
+案例把六个强制输出块作为收尾一章的六个小节：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。三张审计表在正文里只列决定性的 12 行，并点名输出旁边的附件文件，由它承载全部行：`examples/lens-v019-chain-nvda.audit.md` 和 `examples/lens-v019-chain-nvda.zh-CN.audit.md`；开头的总结先于第一张表给出结论、最强的理由和复盘日期，每个封闭词表术语首次出现时都附带解释。`Data Freshness` 表记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此确信度上限能追溯到具体某一项缺失或滞后的输入。核心数字核对表列出决定性数字的发布方、定位链接、交叉核对和处理方式。带评分的层额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。中文版把同样六个块印成 风险信号 / 决策影响 / 什么会改变观点 / 数据时效性 / 证据来源 / 免责声明，免责声明为 本报告为公开市场研究，仅供参考，不构成投资建议。 `scripts/validate_output.py --lang zh-CN` 按这套措辞读取；不带该参数时它会去找英文块并失败。案例只用于展示输出预览，不构成投资建议。
 
 v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器、T2 名义替代和基准率表要求；v0.17 用全链条案例替换了此前的 7 个案例，新案例由研究状态卡生成，并把案例的数字与发布标签纳入 CI，还在案例的状态卡上演示了校准闭环；v0.18 关闭了 v0.17 全量复跑留下的修正项，并重命名了案例。v0.19 把估值带整理成七阶段制作流程，按它重建了案例，并增加了案例的中文版。
 
@@ -264,8 +264,8 @@ REQUIRE_DIST=1 bash scripts/validate-skills.sh
 python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
 
 # CI 对案例做的检查：输出对照它的状态卡，状态卡作为研究日志记录
-python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html
-python3 scripts/validate_output.py --lang zh-CN examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html
+python3 scripts/validate_output.py --companion examples/lens-v019-chain-nvda.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html
+python3 scripts/validate_output.py --lang zh-CN --companion examples/lens-v019-chain-nvda.zh-CN.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html
 python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # 列出数据源 registry、检查已启用的数据源、抓取一个数据源、重放快照

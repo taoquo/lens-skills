@@ -8,7 +8,8 @@ Chinese one, `lens-v019-chain-nvda.zh-CN.html`.
 ## Pipeline
 
 ```bash
-# 1. Rebuild both editions of the full-chain case (writes the HTML and the traced SVGs)
+# 1. Rebuild both editions of the full-chain case and their audit companions (writes the HTML,
+#    the companions, and the traced SVGs)
 python3 tools/examples/build_chain_case.py
 
 # 2. Render the case to PDF + continuous PNG
@@ -22,10 +23,19 @@ card. It writes the line-chart fixture to `reports/` (gitignored), runs the Foli
 the example under `examples/assets/folio/`. The cover's release label is read from `VERSION`,
 so the case is rebuilt after a version bump.
 
+Each edition writes an audit companion beside it, `examples/lens-v019-chain-nvda.audit.md` and
+`examples/lens-v019-chain-nvda.zh-CN.audit.md`: the card's full core-figure, freshness, and
+source-pool tables, with the cells quoted as the card writes them. The body prints the twelve
+decisive rows of each and names the companion. The reader layer is built the same way: the label
+line is one block both editions share, the opening summary is a paragraph with no closed token
+in it, and a gloss follows the first prose use of every code-marked token, taken from the
+`GLOSSES` table in the builder, so the Chinese edition cannot lose one.
+
 The two editions share one content model. The English blocks are written once; the Chinese
 edition looks every heading, paragraph, list item, table cell, and chart label up in
 `chain_case_zh.py`, a translation memory keyed on the English string with its numbers lifted
-out as `{0}`, `{1}`, ... and its code spans kept. Numbers are carried over, never retyped. A
+out as `{0}`, `{1}`, ... and its code spans kept. Numbers are carried over, never retyped; a
+comma that follows a number stays in the text and is not carried into a figure. A
 string with no entry, a dropped or extra number, or a changed code token stops the build, so
 the editions cannot drift apart. Record columns (a figure key, its value, a publisher, a
 locator) are quoted, not translated, and the closed vocabularies stay in English: label
@@ -53,11 +63,11 @@ only; the Folio CLI runs under `python3.12` (override with `FOLIO_PYTHON`).
   the export cannot disagree.
 - The builder writes into `reports/` for intermediates; `reports/` stays gitignored.
 - After regenerating, run
-  `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html`,
-  the same command with `--lang zh-CN` and `examples/lens-v019-chain-nvda.zh-CN.html`, and
-  `bash scripts/validate-skills.sh`. The first two check each edition against its state card;
-  the last checks that both editions have a README coverage row and that the `.html`, `.pdf`,
-  and `.png` all exist.
+  `python3 scripts/validate_output.py --companion examples/lens-v019-chain-nvda.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html`,
+  `python3 scripts/validate_output.py --lang zh-CN --companion examples/lens-v019-chain-nvda.zh-CN.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html`,
+  and `bash scripts/validate-skills.sh`. The first two check each edition and its companion against
+  the state card; the last checks that both editions have a README coverage row and that the
+  `.html`, `.pdf`, and `.png` all exist.
 - Add a Chinese string to `chain_case_zh.py` when the English content changes; the build
   names the missing key. Do not edit the Chinese HTML by hand.
 - The chart carries a Folio host-fit warning at 3.9pt. It is the expected result of a 960-unit

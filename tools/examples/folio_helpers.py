@@ -139,14 +139,17 @@ def table(
     rows: list[list[str]],
     css: str = "compact",
     widths: list[int] | None = None,
+    keep: bool | None = None,
 ) -> str:
     """A Folio table. `css` names the size class; a short table also carries `keep`.
 
     A column whose every cell is a figure is right-aligned, header included. `widths` fixes the
     column widths in millimetres: the table is then laid out from those widths and not from its
-    content, which is what a table of long locators and cross-check notes needs.
+    content, which is what a table of long locators and cross-check notes needs. `keep` forces
+    the keep-together class on or off; left alone, a table of at most `KEEP_ROWS` rows carries it.
     """
-    classes = css + (" keep" if len(rows) <= KEEP_ROWS else "")
+    together = len(rows) <= KEEP_ROWS if keep is None else keep
+    classes = css + (" keep" if together else "")
     cols = ""
     if widths:
         if len(widths) != len(headers):

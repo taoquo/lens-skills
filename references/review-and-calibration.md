@@ -21,7 +21,7 @@ draft. Run the following as distinct passes, even when one model performs all of
 | Pass | May do | Must not do | Output |
 |---|---|---|---|
 | Author | Build the analysis, select the label, write the draft | Approve its own draft | Draft with source-pool IDs |
-| Reviewer | Apply the six dimensions and the red-team pass | Rewrite, add facts, or change the label | `PASS` or `REVISE`, with blocking items |
+| Reviewer | Apply the seven dimensions and the red-team pass | Rewrite, add facts, or change the label | `PASS` or `REVISE`, with blocking items |
 | Reviser | Fix blocking items, apply the label the reviewer requires, and add cited evidence | Change the thesis or relabel on its own authority, or introduce unsourced facts | Revised draft plus a response to every item |
 | Publisher | Format, check links, units, periods, block order, and the disclaimer | Change content or conclusions | Final output |
 
@@ -44,9 +44,9 @@ Rules:
 Run this gate before a research output is presented as complete. It checks content, not
 structure; `scripts/validate_skills.py` already checks frontmatter, routing, output blocks,
 versions, and example coverage. Structure is still a gate: run `scripts/validate_output.py`
-on the card and the draft; a failed structure check (STR-1 to STR-4) is `REVISE`.
+on the card and the draft; a failed structure check (STR-1 to STR-8) is `REVISE`.
 
-Review the draft against six dimensions:
+Review the draft against seven dimensions:
 
 | Dimension | Required check |
 |---|---|
@@ -56,6 +56,7 @@ Review the draft against six dimensions:
 | Depth | The conclusion rests on a mechanism, dated evidence, and a falsifiable condition; `## What Would Change The View` uses measurable triggers |
 | Structure | The output uses the relevant layer of the decision chain and does not let a downstream read outrun its inputs |
 | Format | The six required output blocks are present in the contract order, with the three timestamps, freshness grades, and exact disclaimer |
+| Comprehension | A reader new to this method can restate the conclusion, its strongest reasons, and the review date from the opening summary; every closed-vocabulary term is explained on first use, and the audit tables carry the decisive rows only |
 
 Return one of two verdicts:
 
@@ -76,6 +77,8 @@ Blocking conditions are limited to:
   case defeats the binding constraint but the label was not changed.
 - `## What Would Change The View` has no measurable trigger, or no trigger tests the binding
   constraint.
+- The opening summary does not let a reader new to this method restate the conclusion, or a
+  closed-vocabulary term is used without an explanation.
 
 Allow at most one revision round for a single-skill output and two for a multi-skill report.
 If blocking issues remain after the limit, publish only with evidence `gap` and conviction `low`

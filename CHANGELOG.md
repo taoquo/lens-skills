@@ -6,10 +6,51 @@ top-level `VERSION` file.
 ## Unreleased
 
 The brand exports completed, the repository renamed, the mark registered in the taoque
-family, and the product site published at `lens.taoquo.com`. No skill, reference rule, or
-example changed; the two script changes are the export's copy step and the checker's scan
-scope.
+family, and the product site published at `lens.taoquo.com`. An output now opens with a
+summary a reader new to the method can restate, explains every closed-vocabulary term on
+first use, keeps its audit tables in a companion file, and stays inside a length budget. The
+validator, the review gate, the skill templates, and the example enforce it. No skill was
+added or removed and the version is unchanged.
 
+- `references/skill-contract.md`: the template's `## Conclusion` block is the output's
+  summary — the label line, then three to six sentences for a reader new to the method: the
+  conclusion in ordinary words, the two strongest reasons each with one number, its unit,
+  and its date, the review date and the evidence that would change the view, and no rule,
+  test, or screen ID. A closed-vocabulary token (label value, domain read, freshness grade,
+  test status, treatment) is explained in the reader's language on first use, with a rule ID
+  named in words; later uses carry the token alone. The audit tables leave the body: when the
+  card holds more than twelve core figures, freshness rows, or pool entries, the body prints at
+  most twelve decisive rows of each and names a companion file beside the output that carries
+  the full tables. Prose outside tables, code, and figures stays within 3,000 English words or
+  7,000 Chinese characters. The contract's budget moved from 8 KB to 9 KB and the five always-on
+  files' total from 54 KB to 55 KB, so the reader-layer rules fit.
+- `references/review-and-calibration.md`: the review table gains a Comprehension dimension — a
+  reader new to the method can restate the conclusion, its strongest reasons, and the review
+  date from the opening summary, and every closed-vocabulary term is explained on first use —
+  and an eighth blocking condition. A failed structure check now reads STR-1 to STR-8.
+- `scripts/validate_output.py`: four structure checks. STR-5 reads the opening summary (the
+  label line, three to six sentences, no rule, test, or screen ID); STR-6 the first-use gloss;
+  STR-7 the audit companion, which `--companion` supplies; STR-8 the length budget. A Chinese
+  output is read with `condensed` as a profile value, so a Chinese condensed output is
+  validated like the English one.
+- `scripts/fixtures/outputs/`: every fixture carries the opening summary and the glosses;
+  `scripts/fixtures/outputs/event-mode-condensed.zh-CN.md` is new.
+- `*/SKILL.md`: each Output Template's `## Conclusion` block asks for the label line first and
+  then three to six sentences.
+- `examples/lens-v019-chain-nvda.*`: rebuilt on the reader layer — the opening summary, the
+  glosses, and twelve decisive rows per audit table — with the new
+  `examples/lens-v019-chain-nvda.audit.md` and `examples/lens-v019-chain-nvda.zh-CN.audit.md`.
+  The English edition is 24 pages and the Chinese 26.
+- `tools/examples/build_chain_case.py`, `tools/examples/chain_case_zh.py`,
+  `tools/examples/folio_helpers.py`: the audit companions, the gloss table, a number mask that
+  no longer carries a comma into a translated figure, and the core-figure table's opt-out of
+  the keep-together class, which left a near-empty page in the Chinese edition.
+- `scripts/check_consistency.py`, `scripts/test_check_consistency.py`, `AGENTS.md`: the
+  `skill-contract.md` budget of 9,000 bytes and the core total of 55,000.
+- `.github/workflows/validate.yml`, `README.md`, `README.zh-CN.md`,
+  `docs/implementation-plan.md`, `tools/examples/README.md`: the example is validated with its
+  companion, the checklist carries STR-5 to STR-8, and the page counts are the rendered ones.
+- `README.md`, `README.zh-CN.md`: the shared-contract section names the summary rule.
 - `assets/icon-1024.png`: re-exported. The inner frame was filled solid black in the export
   the rebrand added, which hid the lens symbol; the avatar now shows the mark on its
   `#F6F0EA` ground.

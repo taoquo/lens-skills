@@ -661,11 +661,11 @@ class CoreSizeBudgetTest(TreeCase):
 
     def test_flags_a_file_over_its_budget(self):
         findings = self.run_rule(
-            cc.rule_core_size_budget, self.core_files(**{"skill-contract.md": 8_001})
+            cc.rule_core_size_budget, self.core_files(**{"skill-contract.md": 9_001})
         )
         self.assertEqual(
             findings,
-            ["references/skill-contract.md: 8001 bytes exceeds its budget of 8000"],
+            ["references/skill-contract.md: 9001 bytes exceeds its budget of 9000"],
         )
 
     def test_flags_a_total_over_the_budget(self):
@@ -674,7 +674,7 @@ class CoreSizeBudgetTest(TreeCase):
             self.core_files(**cc.CORE_FILE_BUDGETS),
         )
         self.assertEqual(len(findings), 1, findings)
-        self.assertIn("total 56000 bytes, over the budget of 54000", findings[0])
+        self.assertIn("total 57000 bytes, over the budget of 55000", findings[0])
 
     def test_flags_a_missing_core_file(self):
         files = self.core_files()

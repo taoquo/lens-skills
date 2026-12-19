@@ -21,7 +21,7 @@ jobs:
         run: bash scripts/test.sh
       - name: Validate the example against its state card
         run: |
-          python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html
-          python3 scripts/validate_output.py --lang zh-CN examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html
+          python3 scripts/validate_output.py --companion examples/lens-v019-chain-nvda.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html
+          python3 scripts/validate_output.py --lang zh-CN --companion examples/lens-v019-chain-nvda.zh-CN.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html
       - name: Validate the example's state card as a research-log record
         run: python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json

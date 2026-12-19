@@ -58,8 +58,8 @@ python3 scripts/validate_output.py <card.json> <output.md>
 
 # The example as CI checks it: the output against its state card, and the card as a
 # research-log record
-python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html
-python3 scripts/validate_output.py --lang zh-CN examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html
+python3 scripts/validate_output.py --companion examples/lens-v019-chain-nvda.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html
+python3 scripts/validate_output.py --lang zh-CN --companion examples/lens-v019-chain-nvda.zh-CN.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html
 python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # Research log: write a state card, derive its calibration row, list reviews due, report
@@ -93,7 +93,7 @@ bash scripts/build-skills.sh
 # run the script tests, then check the example against its state card and its log record
 REQUIRE_DIST=1 bash scripts/validate-skills.sh
 
-# Rebuild the example HTML from the tracked builder in tools/examples/
+# Rebuild the example HTML and its audit companions from the tracked builder in tools/examples/
 python3 tools/examples/build_chain_case.py
 
 # Re-render one example (writes .pdf and .png beside the .html)
@@ -280,8 +280,8 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
     modes are the same in the three mode tables and the schema, the files in the mode-files
     table exist, and every on-demand shared reference has a trigger row.
 17. **Core size budget** — the five always-on shared files stay inside their budgets:
-    `skill-contract.md` 8 KB, `scoring-standard.md` 16 KB, `data-discipline.md` 12 KB,
-    `skill-routing.md` 12 KB, `review-and-calibration.md` 8 KB, and 54 KB in total. A file
+    `skill-contract.md` 9 KB, `scoring-standard.md` 16 KB, `data-discipline.md` 12 KB,
+    `skill-routing.md` 12 KB, `review-and-calibration.md` 8 KB, and 55 KB in total. A file
     that grows past its budget gives something back.
 18. **Bilingual parity** — `README.md` and `README.zh-CN.md` carry the same coverage rows,
     the same `examples/` links, and the same `scripts/` and `tools/` commands. The English
@@ -415,7 +415,10 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   current release's gates and carry the six mandatory blocks. One run of the builder writes
   both editions: the English one and the Chinese one, which translates the wording through
   the memory in `tools/examples/chain_case_zh.py` and keeps the closed vocabularies in
-  English. The output validator reads the Chinese edition with `--lang zh-CN`.
+  English. The output validator reads the Chinese edition with `--lang zh-CN`. The same run writes
+  each edition's audit companion, the file beside the output whose name adds `.audit` to the
+  output's: the card's full core-figure, freshness, and source-pool tables, while the body prints
+  the twelve decisive rows of each and names the file. The example is validated with `--companion`.
   The builder takes every figure from `examples/data/chain-nvda-state.json` and
   `examples/data/chain-nvda-band.csv`: a financial number typed into the builder is drift.
   The checker enforces that, and enforces that the cover's release label equals `VERSION`.

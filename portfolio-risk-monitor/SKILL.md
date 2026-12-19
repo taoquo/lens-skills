@@ -134,7 +134,7 @@ Degrade conclusions as follows:
 Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
-[Top portfolio/watchlist risk, the portfolio read (`risk-concentrated` or `balanced`), the bounds it adds, conviction, and key limitation.]
+[Label line first, then 3–6 sentences: the top risk, the portfolio read (`risk-concentrated` or `balanced`), the bounds it adds, the key limitation, and the review date.]
 
 ## Portfolio Snapshot
 | Name | Ticker | Market | Sector | Currency | Direction | Weight / Assumption | Portfolio Date | FX Rate | FX Date | Thesis Tag | Data Date |

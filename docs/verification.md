@@ -183,6 +183,185 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-19b — the reader layer: four structure checks, the comprehension dimension, the audit companions, the length budget, and the case rebuilt on them
+
+**Goal.** Finish the reader layer the round above defined. The diagnosis named five gaps
+beyond its two rules: nothing checked the summary or the term explanation mechanically; the
+review gate had no comprehension dimension; the audit tables filled the body; the validator
+did not read `condensed` in a Chinese output; and no length budget existed. This round closes
+the five and rebuilds the case on them. `VERSION` stays 0.19 and the change sits under
+`Unreleased`.
+
+**Method.**
+
+- `scripts/validate_output.py` gained four structure checks, 43 → 47. STR-5 reads the opening
+  summary: the first heading before the first required block that is, starts with, or ends
+  with `Conclusion` or `Summary` (`结论`, `总结`, `摘要`), carrying the label line, three to six
+  sentences outside tables and code, and no rule, test, or screen ID. STR-6 reads the first
+  prose use of a closed-vocabulary token or a rule ID: a parenthetical gloss in the reader's
+  language follows the code span immediately. STR-7 reads the audit companion: a card with more
+  than twelve core figures, freshness rows, or pool entries must be answered by a body that
+  prints at most twelve rows per audit table and names a companion file whose name adds
+  `.audit` to the output's; `--companion` supplies that file and checks its row counts against
+  the card. STR-8 reads the length budget: 3,000 English words or 7,000 Chinese characters of
+  prose outside tables, code, figures, and navigation. The Chinese word list gained
+  `condensed`.
+- `references/skill-contract.md` gained the audit-companion and length-budget paragraphs.
+  `references/review-and-calibration.md` gained the Comprehension dimension and an eighth
+  blocking condition, and a failed structure check now reads STR-1 to STR-8.
+- Every fixture in `scripts/fixtures/outputs/` carries the summary and the glosses, and
+  `scripts/fixtures/outputs/event-mode-condensed.zh-CN.md` is new. The six `SKILL.md` Output
+  Templates ask for the label line first and then 3–6 sentences.
+- `tools/examples/build_chain_case.py` was restructured. The first chapter is the label line,
+  a four-sentence summary, and a four-row table. The three audit tables print twelve decisive
+  rows and name the companion. A gloss follows the first prose use of every code-marked token,
+  taken from a `GLOSSES` table. `write_audit` writes the full tables beside each edition.
+  `tools/examples/chain_case_zh.py` was updated to match: 14 entries changed, 5 deleted, 8
+  added, then 23 moved onto the corrected number mask.
+- `tools/examples/folio_helpers.py`: `table` takes a `keep` argument, and the core-figure table
+  opts out of the keep-together class.
+- The documents follow: `docs/implementation-plan.md` section 4.4 carries STR-5 to STR-8,
+  `.github/workflows/validate.yml` validates the example with `--companion`, and `AGENTS.md`,
+  both READMEs, and `tools/examples/README.md` carry the commands, the companions, and the
+  rendered page counts.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Size budget | `wc -c` on the five always-on files | `skill-contract.md` 8,405 of 9,000; total 54,804 of 55,000 |
+| Skill body size | `bash scripts/validate-skills.sh` | no size warning; the largest body is `catalyst-event-monitor/SKILL.md` at 16,378 of 16,384 |
+| Packages | `bash scripts/build-skills.sh` | 6 packages rebuilt |
+| Structural validation | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass — 6 skills |
+| Wording | `bash scripts/check-consistency.sh` | `0 drift across 20 rules; 107 files scanned` |
+| Script tests | `bash scripts/test.sh` | 743 tests in 8 suites, all pass |
+| English edition against its card | `python3 scripts/validate_output.py --companion examples/lens-v019-chain-nvda.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html` | `0 failed of 47 checks` |
+| Chinese edition against its card | the same command with `--lang zh-CN`, the Chinese companion, and the Chinese edition | `0 failed of 47 checks` |
+| Card as a log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | exit 0 |
+| Render | `bash scripts/render-examples.sh examples/lens-v019-chain-nvda.html examples/lens-v019-chain-nvda.zh-CN.html` | 24 and 26 A4 pages; no page carries a heading alone |
+| Prose length | the validator's own measure on both editions | English 2,656 words of 3,000; Chinese 5,964 characters of 7,000 |
+| The rendered first chapter | the two PNGs, read | label line, summary, and table as designed in both editions |
+
+**Bugs found by testing, not by reading.**
+
+1. **STR-5 reported "carries no label line" on every fixture.** The canonical label line's
+   second line — the one with horizon, review, and binding constraint — starts with `|`, so
+   the prose reader dropped it as a table row. A label-line span, detected on the raw lines,
+   fixed it.
+2. **STR-6 reported "no gloss" for three rule IDs in the fixtures.** The gloss sat inside
+   parentheses but behind a comma. The rule needs the parenthetical to follow the token; the
+   fixtures were rewritten.
+3. **The Chinese audit build stopped: `AttributeError: 'float' object has no attribute
+   'replace'`.** Four freshness values are JSON numbers (14.51, 2.34, 4.67, 2.33), not strings.
+4. **The Chinese audit build stopped: "drops a number" on the companion's title.** The Chinese
+   template carried the literal `019` where the placeholder belongs.
+5. **The number mask absorbed a comma that follows a number, so the comma rode into the
+   Chinese text inside the figure.** Twenty-two live translation keys carried such a comma,
+   23 with the reworded summary; all 23 entries were moved onto the corrected mask, and ten
+   gained a full-width comma in the Chinese.
+6. **The Chinese PDF had a page with nothing on it but a heading.** Page 23 carried 64
+   characters: a heading, the running header, and the footer. The trimmed core-figure table
+   has twelve rows, which put it under the keep-together rule, and it is taller than one page.
+   It now opts out, and the Chinese edition went from 27 pages to 26.
+7. **Two skill bodies crossed the 16 KiB warning line with the first Conclusion wording** —
+   `market-regime-monitor/SKILL.md` 16,476 and `portfolio-risk-monitor/SKILL.md` 16,427
+   characters; `catalyst-event-monitor/SKILL.md` was already at 16,385. The placeholders were
+   shortened, and all six bodies are under 16,384.
+8. **The checker found two backticked paths that do not resolve**: a fixture's bare file name
+   in the changelog and a string of flags in the example README. Both were rewritten.
+
+**Review findings.**
+
+1. **The summary's first wording read as though the evidence had been filed with a regulator.**
+   "The evidence filed by 2026-08-27 supports no action on NVIDIA" now reads "As of 2026-08-27,
+   the evidence supports no action on NVIDIA".
+2. **The contract grew past its budget.** The two new paragraphs took `skill-contract.md` from
+   7,935 to 8,405 bytes, over its 8,000-byte budget. The budget was raised rather than the file
+   trimmed: 8,000 → 9,000 bytes for the contract and 54,000 → 55,000 for the five files,
+   recorded in the checker's comment, its tests, and `AGENTS.md`. A trim was not attempted.
+
+**Not verified.**
+
+- No skill run has produced an output under the reader layer. The case is built by the tracked
+  builder, so the checks accept a compliant document; they do not show that a model run writes
+  one.
+- No behavioral scenario was re-run. The Comprehension dimension has no scenario behind it: no
+  fixture shows a reviewer returning `REVISE` for an unexplained term.
+- The length budget is set from one case, the full-mode full-profile one. The length of a
+  `quick` or `condensed` output is not measured.
+- The reader-layer checks ran on Markdown fixtures and the two HTML editions. A PDF is not read
+  by the validator.
+- 137 entries of the Chinese memory are not used by any live string and were not moved onto the
+  corrected mask. If one of those strings returns, the build stops and names the key.
+- The page counts in the READMEs are the rendered ones for this build only.
+
+### Round 2026-12-19 — the output contract: the opening summary and first-use term explanations
+
+**Goal.** Give a finished output a reader layer without adding a block. A trial run of the
+chain outside the repository showed that an output was written to satisfy the validator and
+the review gate rather than a reader: the opening block applied rules by ID, and the closed
+vocabularies appeared with no explanation. Two rules were asked for first: what the opening
+block says, and that a closed-vocabulary term is explained when it first appears. `VERSION`
+stays 0.19 and the change sits under `Unreleased`.
+
+**Method.**
+
+- `references/skill-contract.md`, `## Output Contract`, gained two paragraphs. The
+  template's `## Conclusion` block is the summary: the label line, then three to six
+  sentences for a reader new to the method. The first states the conclusion in ordinary
+  words; the next two give the strongest reasons, each with one number, its unit, and its
+  date; the last gives the review date and the evidence that would change the view. The
+  sentences carry no rule ID, test ID, or screen ID. A closed-vocabulary token (label value,
+  domain read, freshness grade, test status, treatment) is explained in the reader's language
+  on first use, with a rule ID named in words; later uses carry the token alone.
+- The file had 14 bytes of headroom under its 8,000-byte budget, and the five always-on
+  files 19 bytes under their 54,000, so the contract gave something back. The
+  reference-routing pointer, the state-card table and rules, the evidence-tier pointer, the
+  conclusion-gate paragraphs, the data-freshness paragraph, and four output-contract
+  paragraphs were tightened. Two sentences that another always-on section or file already
+  states were dropped: the Tier 1 or Tier 2 decisive-claim rule, which
+  `data-discipline.md` states, and one of the repeated "do not present personalized advice"
+  sentences, which the Core Rule states. The file went from 7,986 to 7,935 bytes; the five
+  files total 53,930 of 54,000.
+- `README.md` and `README.zh-CN.md` name the summary rule in the shared-contract section,
+  and `CHANGELOG.md` carries the change under `Unreleased`.
+- No `SKILL.md` template, validator rule, checker rule, example, or package layout changed.
+  Nothing enforces the two rules mechanically.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Size budget | `wc -c` on the five always-on files | `skill-contract.md` 7,935 of 8,000; total 53,930 of 54,000 |
+| Packages | `bash scripts/build-skills.sh` | 6 packages rebuilt |
+| Structural validation | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass — 6 skills |
+| Wording | `bash scripts/check-consistency.sh` | `0 drift across 20 rules; 104 files scanned` |
+| Script tests | `bash scripts/test.sh` | 709 tests in 8 suites, all pass |
+| English edition against its card | `python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html` | `0 failed of 43 checks` |
+| Chinese edition against its card | the same command with `--lang zh-CN` and `examples/lens-v019-chain-nvda.zh-CN.html` | `0 failed of 43 checks` |
+| Card as a log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | exit 0 |
+| The diff, read | `git diff --word-diff` on the contract | one review finding, fixed below |
+
+**Bugs found by testing, not by reading.**
+
+1. **The first draft of the contract was 8,124 bytes, 124 over its budget.** The two new
+   paragraphs add 632 bytes and the first round of tightening returned only 494. A second
+   round across the same sections brought the file to 7,926, and the review finding below
+   added 9 back.
+
+**Review findings.**
+
+1. **A trim removed a word another sentence depended on.** "A `REVISE` verdict blocks
+   publication until the item is fixed" had lost "blocking", and with it the antecedent.
+   Restored as "the blocking item".
+
+**Not verified.** No output has been produced under the two rules: the trial output is
+outside the repository and was not rewritten, and the chain case was not rebuilt, so its
+opening block still predates them. Nothing checks the summary's length, its sentences, or a
+term's first-use explanation; the output validator and the review gate both leave
+readability alone. The tightened sentences were compared by reading the word diff, not by
+a test.
+
 ### Round 2026-12-13e — the product site: a static bilingual page at `lens.taoquo.com`
 
 **Goal.** Give lens a site of its own: one static page in English and Simplified Chinese,

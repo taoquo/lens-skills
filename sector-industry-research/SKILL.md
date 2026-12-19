@@ -135,7 +135,7 @@ Degrade conclusions as follows:
 Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
-[One sector domain read from the seven in `../references/scoring-standard.md`, the bounds it sets, conviction, and the main reason. When segments differ, the read per segment.]
+[Label line first, then 3–6 sentences: one sector domain read from the seven in `../references/scoring-standard.md`, the bounds it sets, the main reason, and the review date. When segments differ, the read per segment.]
 
 ## Key Forces
 [1-3 forces. Each states the mechanism, the dated evidence, the profit pool it affects, and the direction.]

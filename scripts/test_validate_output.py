@@ -2,9 +2,9 @@
 """Tests for scripts/validate_output.py.
 
 One passing case and one failing case for every check id in the section 4.4
-checklist, the schema validator's own cases, the three fixtures, and the command
-line contract. Standard library only, no network, no files written outside a
-temporary directory.
+checklist, the schema validator's own cases, the fixtures (three in English, one
+in Chinese), and the command line contract. Standard library only, no network,
+no files written outside a temporary directory.
 """
 
 from __future__ import annotations
@@ -74,8 +74,8 @@ class CheckCase(unittest.TestCase):
 
 class FixtureTests(CheckCase):
     def test_every_check_id_is_registered_once(self):
-        self.assertEqual(len(vo.CHECK_IDS), 43)
-        self.assertEqual(len(set(vo.CHECK_IDS)), 43)
+        self.assertEqual(len(vo.CHECK_IDS), 47)
+        self.assertEqual(len(set(vo.CHECK_IDS)), 47)
 
     def test_full_mode_fixture_passes_every_check(self):
         card, text = self.full()
@@ -101,7 +101,7 @@ class FixtureTests(CheckCase):
     def test_a_broken_card_never_crashes_a_check(self):
         results = vo.run_checks("not a card", "no output", repo=REPO)
         self.assertTrue(any(result.id == "SCHEMA" and not result.ok for result in results))
-        self.assertEqual(len([r for r in results if r.id != "SCHEMA"]), 43)
+        self.assertEqual(len([r for r in results if r.id != "SCHEMA"]), 47)
 
 
 class SchemaValidatorTests(unittest.TestCase):
@@ -361,6 +361,233 @@ class StructureTests(CheckCase):
     def test_s4_is_not_applied_to_a_full_profile(self):
         card, text = self.full()
         self.assertPasses("STR-4", card, text.replace("## Core Figure Check", "## Figures"))
+
+    # ---- the reader layer: STR-5 to STR-8 ----
+
+    def summary_paragraph(self, text):
+        block = text.split("## Conclusion\n\n", 1)[1].split("\n\n## Layer Reads", 1)[0]
+        return block.split("\n\n", 1)[1]
+
+    def html_summary(self, paragraph, label_break=""):
+        """The fixture's summary as inline HTML, followed by the six required blocks."""
+        return (
+            "<html><body><h1>Fictitious Industries</h1>"
+            "<h2>Conclusion</h2>"
+            "<p><code>hold</code> · conviction <code>medium</code> · evidence <code>partial</code>"
+            " · <code>standing</code>" + label_break + " | horizon 180d | review 2027-02-23"
+            " | binding constraint: <code>CC-13</code></p>"
+            "<p>" + paragraph + "</p>"
+            "<h2>Red Flags</h2><p>None.</p>"
+            "<h2>Decision Impact</h2><p>Hold.</p>"
+            "<h2>What Would Change The View</h2><p>Two triggers.</p>"
+            "<h2>Data Freshness</h2><p>Four rows.</p>"
+            "<h2>Evidence Sources</h2><p>S1.</p>"
+            "<h2>Disclaimer</h2><p>" + vo.DISCLAIMER + "</p>"
+            "</body></html>"
+        )
+
+    def test_s5_passes(self):
+        card, text = self.full()
+        self.assertPasses("STR-5", card, text)
+
+    def test_s5_accepts_a_heading_that_ends_with_the_word(self):
+        card, text = self.full()
+        self.assertPasses("STR-5", card, text.replace("## Conclusion", "## Question And Summary"))
+
+    def test_s5_fails_without_an_opening_summary(self):
+        card, text = self.full()
+        result = self.result_for("STR-5", card, text.replace("## Conclusion", "## Overview"))
+        self.assertFalse(result.ok)
+        self.assertIn("no opening summary block", result.message)
+
+    def test_s5_does_not_read_the_score_heading_as_the_summary(self):
+        card, text = self.full()
+        result = self.result_for("STR-5", card, text.replace("## Conclusion", "## Overview"))
+        self.assertNotIn("score summary", result.message)
+
+    def test_s5_fails_when_the_label_line_is_outside_the_summary(self):
+        card, text = self.full()
+        paragraph = self.summary_paragraph(text)
+        label = text.split("## Conclusion\n\n", 1)[1].split("\n\n", 1)[0]
+        moved = text.replace(
+            "## Conclusion\n\n" + label + "\n\n" + paragraph, "## Conclusion\n\n" + paragraph
+        )
+        moved = moved.replace("## Layer Reads\n\n", "## Layer Reads\n\n" + label + "\n\n", 1)
+        self.assertFails("STR-5", card, moved)
+
+    def test_s5_fails_when_the_summary_has_too_few_sentences(self):
+        card, text = self.full()
+        paragraph = self.summary_paragraph(text)
+        first = paragraph.split(". ", 1)[0] + "."
+        result = self.result_for("STR-5", card, text.replace(paragraph, first))
+        self.assertFalse(result.ok)
+        self.assertIn("1 sentences", result.message)
+
+    def test_s5_fails_when_the_summary_has_too_many_sentences(self):
+        card, text = self.full()
+        paragraph = self.summary_paragraph(text)
+        longer = paragraph + " A fifth sentence. A sixth sentence. A seventh sentence."
+        result = self.result_for("STR-5", card, text.replace(paragraph, longer))
+        self.assertFalse(result.ok)
+        self.assertIn("7 sentences", result.message)
+
+    def test_s5_fails_when_a_sentence_names_a_rule_id(self):
+        card, text = self.full()
+        paragraph = self.summary_paragraph(text)
+        named = paragraph.replace(
+            "The review is due", "The binding constraint is CC-13. The review is due"
+        )
+        result = self.result_for("STR-5", card, text.replace(paragraph, named))
+        self.assertFalse(result.ok)
+        self.assertIn("CC-13", result.message)
+
+    def test_s5_allows_the_binding_constraint_on_the_label_line(self):
+        card, text = self.full()
+        self.assertPasses(
+            "STR-5", card, text.replace("binding constraint: CC-13", "binding constraint: GAP:sector_read")
+        )
+
+    def test_s5_reads_an_html_summary(self):
+        card, text = self.full()
+        paragraph = self.summary_paragraph(text)
+        self.assertPasses("STR-5", card, self.html_summary(paragraph))
+        self.assertPasses("STR-5", card, self.html_summary(paragraph, "<br>\n"))
+
+    def test_s6_passes(self):
+        card, text = self.full()
+        self.assertPasses("STR-6", card, text)
+
+    def test_s6_fails_when_a_token_has_no_gloss(self):
+        card, text = self.full()
+        result = self.result_for("STR-6", card, text.replace("`hold` (no action)", "`hold`"))
+        self.assertFalse(result.ok)
+        self.assertIn("`hold`", result.message)
+
+    def test_s6_needs_the_gloss_only_on_the_first_use(self):
+        card, text = self.full()
+        later = text + "\n\nA later paragraph repeats `hold` and `CC-12` with no gloss.\n"
+        self.assertPasses("STR-6", card, later)
+
+    def test_s6_does_not_read_an_unmarked_token(self):
+        card, text = self.full()
+        self.assertPasses("STR-6", card, text.replace("`hold` (no action)", "hold"))
+
+    def test_s6_does_not_read_a_table_cell(self):
+        card, text = self.full()
+        table = "| Item | Read | Note |\n|---|---|---|\n| Later | `trim-review` | a token in a cell |\n"
+        self.assertPasses(
+            "STR-6", card, text.replace("## Layer Reads\n\n", "## Layer Reads\n\n" + table + "\n", 1)
+        )
+
+    def test_s6_does_not_read_either_line_of_the_label_line(self):
+        card, text = self.full()
+        marked = text.replace(
+            "hold · conviction medium · evidence partial · standing",
+            "`hold` · conviction `medium` · evidence `partial` · `standing`",
+        )
+        self.assertPasses("STR-6", card, marked)
+        self.assertPasses("STR-6", card, self.html_summary(self.summary_paragraph(text), "<br>\n"))
+
+    def test_s6_reads_a_rule_id_in_prose(self):
+        card, text = self.full()
+        bare = text.replace("## Layer Reads\n\n", "## Layer Reads\n\nThe bound is `CC-07` here.\n\n", 1)
+        result = self.result_for("STR-6", card, bare)
+        self.assertFalse(result.ok)
+        self.assertIn("`CC-07`", result.message)
+        glossed = text.replace(
+            "## Layer Reads\n\n",
+            "## Layer Reads\n\nThe bound is `CC-07` (a missing required layer caps the evidence at gap) here.\n\n",
+            1,
+        )
+        self.assertPasses("STR-6", card, glossed)
+
+    def test_s6_rejects_a_gloss_that_only_repeats_a_token(self):
+        card, text = self.full()
+        result = self.result_for(
+            "STR-6",
+            card,
+            text.replace("`CC-12` (two or fewer full tests cannot raise the stance)", "`CC-12` (`CC-12`)"),
+        )
+        self.assertFalse(result.ok)
+
+    AUDIT_HEADER = "| Metric | Value | Unit | Period | Source | Cross-check | Treatment |"
+    AUDIT_RULE = "|---|---:|---|---|---|---|---|"
+
+    def audit_rows(self, count):
+        return [
+            "| Figure " + str(index) + " | 1 | USD | 2026 | S1 | checked | Use |"
+            for index in range(count)
+        ]
+
+    def audit_case(self):
+        """A card with more than twelve core figures, and an output that names a companion file."""
+        card, text = self.full()
+        card["core_figures"] = [copy.deepcopy(card["core_figures"][0]) for _ in range(13)]
+        text = text.replace(
+            "## Layer Reads\n\n",
+            "## Layer Reads\n\nThe full core figure check is in full-mode-full-profile.audit.md.\n\n",
+            1,
+        )
+        return card, text
+
+    def companion_result(self, card, text, companion, name):
+        for result in vo.run_checks(card, text, repo=REPO, companion=companion, companion_name=name):
+            if result.id == "STR-7":
+                return result
+        self.fail("the run produced no result for STR-7")
+
+    def test_s7_is_not_applied_to_a_small_card(self):
+        card, text = self.full()
+        self.assertPasses("STR-7", card, text)
+
+    def test_s7_fails_when_the_output_names_no_companion(self):
+        card, text = self.full()
+        card["core_figures"] = [copy.deepcopy(card["core_figures"][0]) for _ in range(13)]
+        result = self.result_for("STR-7", card, text)
+        self.assertFalse(result.ok)
+        self.assertIn("13 core figure check rows", result.message)
+
+    def test_s7_passes_when_the_companion_is_named(self):
+        card, text = self.audit_case()
+        self.assertPasses("STR-7", card, text)
+
+    def test_s7_fails_when_the_body_prints_more_than_twelve_rows(self):
+        card, text = self.audit_case()
+        table = "\n".join([self.AUDIT_HEADER, self.AUDIT_RULE] + self.audit_rows(13))
+        result = self.result_for(
+            "STR-7", card, text.replace("## Layer Reads\n\n", "## Layer Reads\n\n" + table + "\n\n", 1)
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("13 rows in the core figure check table", result.message)
+
+    def test_s7_reads_the_companion_that_was_supplied(self):
+        card, text = self.audit_case()
+        full_companion = "\n".join([self.AUDIT_HEADER, self.AUDIT_RULE] + self.audit_rows(13))
+        result = self.companion_result(card, text, full_companion, "full-mode-full-profile.audit.md")
+        self.assertTrue(result.ok, result.message)
+        short = self.companion_result(
+            card, text, "\n".join([self.AUDIT_HEADER, self.AUDIT_RULE] + self.audit_rows(12)), "full-mode-full-profile.audit.md"
+        )
+        self.assertFalse(short.ok)
+        self.assertIn("12 rows of the core figure check table; the card has 13", short.message)
+        other = self.companion_result(card, text, full_companion, "another-output.audit.md")
+        self.assertFalse(other.ok)
+        self.assertIn("was supplied", other.message)
+
+    def test_s8_passes(self):
+        card, text = self.full()
+        self.assertPasses("STR-8", card, text)
+
+    def test_s8_fails_over_the_budget(self):
+        card, text = self.full()
+        result = self.result_for("STR-8", card, text + "\n\n" + ("filler " * 3_000) + "\n")
+        self.assertFalse(result.ok)
+        self.assertIn("the budget is 3000", result.message)
+
+    def test_s8_does_not_count_a_table(self):
+        card, text = self.full()
+        table = "\n".join(["| A |", "|---|"] + ["| " + ("word " * 100) + "|" for _ in range(50)])
+        self.assertPasses("STR-8", card, text + "\n\n" + table + "\n")
 
 
 class LabelTests(CheckCase):
@@ -1305,6 +1532,7 @@ class ChainTests(CheckCase):
 # closed vocabularies (label values, freshness grades, test statuses, rule ids, source ids)
 # stay in English, the way the Chinese edition of the full-chain case is produced.
 ZH_WORDS = (
+    ("## Conclusion", "## 结论"),
     ("## Red Flags", "## 风险信号"),
     ("## Decision Impact", "## 决策影响"),
     ("## What Would Change The View", "## 什么会改变观点"),
@@ -1418,12 +1646,55 @@ class ChineseOutputTests(CheckCase):
         self.assertIn("数据时效性", result.message)
         self.assertNotIn("valuation is a gap", result.message)
 
-    def test_a_condensed_output_is_reported_as_not_validated(self):
+    def zh_event(self):
+        return load_card(EVENT), load_output(EVENT + ".zh-CN")
+
+    def test_the_chinese_condensed_fixture_passes_every_check(self):
+        card, text = self.zh_event()
+        self.assertEqual(self.failures(card, text), [])
+
+    def test_a_condensed_output_is_read_with_the_chinese_words(self):
+        card, text = self.zh_event()
+        self.assertPasses("STR-4", card, text, lang="zh-CN")
+        self.assertFails(
+            "STR-4", card, text.replace("| 状态 | 来源性质 | 上限 |", "| Status | Provenance | Bounds |"), lang="zh-CN"
+        )
+        self.assertFails("STR-4", card, text.replace("桥接摘要", "摘要"), lang="zh-CN")
+        self.assertFails("STR-4", card, text.replace("无风险利率", "利率"), lang="zh-CN")
+        self.assertFails(
+            "STR-4",
+            card,
+            text.replace(
+                "盈利质量触发计数：触发 2 项，均在虚构应计筛子中，低于 CC-15 的四项触发门槛。",
+                "盈利质量计数：2 项，均在虚构应计筛子中。",
+            ),
+            lang="zh-CN",
+        )
+
+    def test_the_english_condensed_output_is_not_read_as_chinese(self):
         card, text = self.event()
-        result = self.result_for("STR-4", card, zh(text), lang="zh-CN")
+        result = self.result_for("STR-4", card, text, lang="zh-CN")
         self.assertFalse(result.ok)
-        self.assertIn("not validated in zh-CN", result.message)
-        self.assertPasses("STR-4", card, text)
+        self.assertIn("no layer table whose header has 状态", result.message)
+
+    def test_the_summary_is_read_in_chinese(self):
+        card, text = self.zh_event()
+        self.assertPasses("STR-5", card, text, lang="zh-CN")
+        self.assertFails("STR-5", card, text.replace("## 结论", "## 概述"), lang="zh-CN")
+
+    def test_a_chinese_gloss_is_read(self):
+        card, text = self.zh_event()
+        self.assertPasses("STR-6", card, text, lang="zh-CN")
+        result = self.result_for("STR-6", card, text.replace("`CC-05`（该事件自身的上限）", "`CC-05`"), lang="zh-CN")
+        self.assertFalse(result.ok)
+        self.assertIn("`CC-05`", result.message)
+
+    def test_the_length_budget_counts_chinese_characters(self):
+        card, text = self.zh_event()
+        self.assertPasses("STR-8", card, text, lang="zh-CN")
+        result = self.result_for("STR-8", card, text + "\n\n" + ("字" * 7_000) + "\n", lang="zh-CN")
+        self.assertFalse(result.ok)
+        self.assertIn("characters; the budget is 7000", result.message)
 
 
 class CommandLineTests(unittest.TestCase):
@@ -1439,7 +1710,7 @@ class CommandLineTests(unittest.TestCase):
             str(CARDS / (FULL + ".json")), str(OUTPUTS / (FULL + ".md"))
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("0 failed of 43 checks", result.stdout)
+        self.assertIn("0 failed of 47 checks", result.stdout)
 
     def test_a_failing_card_exits_one_with_one_line_per_check(self):
         card = load_card(FULL)
@@ -1478,9 +1749,9 @@ class CommandLineTests(unittest.TestCase):
         report = json.loads(result.stdout)
         self.assertTrue(report["ok"])
         self.assertEqual(report["exit_code"], 0)
-        self.assertEqual(report["checks"], 43)
+        self.assertEqual(report["checks"], 47)
         self.assertEqual(report["failed"], [])
-        self.assertEqual(len(report["results"]), 43)
+        self.assertEqual(len(report["results"]), 47)
         self.assertIsNone(report["owning_skill"])
 
     def test_the_json_report_names_the_inferred_owning_skill(self):
@@ -1527,6 +1798,53 @@ class CommandLineTests(unittest.TestCase):
             str(OUTPUTS / (FULL + ".md")),
         )
         self.assertEqual(result.returncode, 2)
+
+    def test_the_chinese_condensed_fixture_exits_zero(self):
+        result = self.run_tool(
+            "--lang", "zh-CN", str(CARDS / (EVENT + ".json")), str(OUTPUTS / (EVENT + ".zh-CN.md"))
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("0 failed of 47 checks", result.stdout)
+
+    def test_an_unreadable_companion_exits_two(self):
+        result = self.run_tool(
+            "--companion",
+            str(OUTPUTS / "missing.audit.md"),
+            str(CARDS / (FULL + ".json")),
+            str(OUTPUTS / (FULL + ".md")),
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("ERROR", result.stderr)
+
+    def test_a_supplied_companion_is_read(self):
+        card = load_card(FULL)
+        card["core_figures"] = [copy.deepcopy(card["core_figures"][0]) for _ in range(13)]
+        text = load_output(FULL).replace(
+            "## Layer Reads\n\n",
+            "## Layer Reads\n\nThe full core figure check is in output.audit.md.\n\n",
+            1,
+        )
+        companion = "\n".join(
+            [
+                "| Metric | Value | Unit | Period | Source | Cross-check | Treatment |",
+                "|---|---:|---|---|---|---|---|",
+            ]
+            + ["| Figure " + str(index) + " | 1 | USD | 2026 | S1 | checked | Use |" for index in range(13)]
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "card.json").write_text(json.dumps(card), encoding="utf-8")
+            (Path(tmp) / "output.md").write_text(text, encoding="utf-8")
+            (Path(tmp) / "output.audit.md").write_text(companion, encoding="utf-8")
+            result = self.run_tool(
+                "--json",
+                "--companion",
+                str(Path(tmp) / "output.audit.md"),
+                str(Path(tmp) / "card.json"),
+                str(Path(tmp) / "output.md"),
+            )
+        report = json.loads(result.stdout)
+        str7 = next(item for item in report["results"] if item["id"] == "STR-7")
+        self.assertTrue(str7["ok"], str7["message"])
 
     def test_an_unknown_skill_exits_two(self):
         result = self.run_tool(

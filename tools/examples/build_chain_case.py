@@ -3,14 +3,21 @@
 
 Usage: python3 tools/examples/build_chain_case.py
 
-Writes `examples/lens-v019-chain-nvda.html` and `examples/lens-v019-chain-nvda.zh-CN.html`.
-Each document is one full-chain run on one name: regime, sector, company and valuation,
-catalyst, portfolio, trade plan, and the research label. Every number it prints is read from
+Writes `examples/lens-v019-chain-nvda.html` and `examples/lens-v019-chain-nvda.zh-CN.html`, each
+with its audit companion beside it (`examples/lens-v019-chain-nvda.audit.md` and
+`examples/lens-v019-chain-nvda.zh-CN.audit.md`). Each document is one full-chain run on one
+name: regime, sector, company and valuation, catalyst, portfolio, trade plan, and the research
+label. Every number it prints is read from
 `examples/data/chain-nvda-state.json`, the state card of the run, or from
 `examples/data/chain-nvda-band.csv`, the point-in-time band the valuation calculator produced;
 the builder types no financial figure. The band chart is a Folio line chart built from the last
 `band.window` rows of that CSV, embedded with `embed-drawing` and checked with
 `verify-drawing-host`.
+
+The body opens with the label line and a summary written for a reader new to the method, every
+closed-vocabulary token the prose uses is glossed on first use, and each audit table prints the
+decisive rows only: the companion file carries the core figure check, the freshness rows, and
+the source pool in full, as the state card records them.
 
 The two editions are one content model: the Chinese edition is the English block list put
 through the translation memory in `chain_case_zh.py`, which keys on the English string with its
@@ -31,8 +38,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT / "scripts"))
 import chain_case_zh  # noqa: E402
 import folio_helpers as folio  # noqa: E402
+import validate_output as vo  # noqa: E402
 
 CARD = ROOT / "examples" / "data" / "chain-nvda-state.json"
 BAND = ROOT / "examples" / "data" / "chain-nvda-band.csv"
@@ -67,13 +76,32 @@ CONCLUSION_SECTIONS = (
     "Disclaimer",
 )
 SUMMARY_TITLE = "Question And Summary"
-SUMMARY_LEAD = "One question, one mode, one as-of date, and the label the evidence supports."
 CONCLUSION_LEAD = (
     "The blocks every lens output carries, in order: red flags, decision impact, the triggers that "
     "would change the view, data freshness with the core figure check, the evidence sources, and "
     "the disclaimer."
 )
 EYEBROW = "lens · full-chain research case"
+# The body prints at most this many rows of each audit table, the number the output contract
+# and the validator both use; the companion file carries every row.
+AUDIT_ROW_CAP = vo.AUDIT_ROW_CAP
+# The companion file's name is written into the body through this sentinel, so each edition
+# names its own file and the translation memory never sees a file name.
+COMPANION = "\x04"
+# The rows each audit table prints in the body: the figures that carry the label, the inputs
+# behind them, and the gaps that explain what is missing.
+DECISIVE_FIGURES = (
+    "company.revenue_ttm", "company.net_income_ttm", "company.ocf_ttm",
+    "screen.ocf_ni_ttm", "screen.ocf_ni_prior_ttm", "screen.breaches_latest", "screen.count",
+    "screen.cf_accrual_ttm", "screen.bs_accrual_latest", "company.invested_capital",
+    "company.score_earnings_quality", "band.pe_latest",
+)
+DECISIVE_FRESHNESS = (
+    "Cboe VIX close", "10-year real Treasury yield", "NVIDIA income statement, trailing twelve months",
+    "NVIDIA cash flow, trailing twelve months", "NVIDIA balance sheet at the second-quarter end",
+    "NVIDIA fiscal 2022-2025", "Notes to the Form 10-Q", "NVIDIA daily unadjusted close",
+    "Consensus estimates", "Equity risk premium family", "Dated daily returns", "Current price, average daily volume",
+)
 # Column widths in millimetres for the nine-column core figure check, which sums to the 166 mm
 # text block. The columns hold long locators and cross-check notes, so an automatic layout
 # starves the link column and turns every row into a column of eight-character URL fragments.
@@ -96,18 +124,21 @@ def p(text):
     return {"kind": "para", "text": text}
 
 
-def table(header, rows, widths=None, keep=()):
+def table(header, rows, widths=None, keep=(), together=None):
     """One table; `keep` names the columns that carry a record's own wording.
 
     A publisher, a filing title, a locator, an identifier, or a figure's own value is
     quoted, not translated, so the Chinese edition prints those cells as the card writes
-    them and the document's language layer leaves them alone.
+    them and the document's language layer leaves them alone. `together` says whether the
+    table is kept on one page; left alone, a short table is.
     """
     block = {"kind": "table", "header": header, "rows": [[str(cell) for cell in row] for row in rows]}
     if widths:
         block["widths"] = widths
     if keep:
         block["keep"] = tuple(keep)
+    if together is not None:
+        block["together"] = together
     return block
 
 
@@ -122,6 +153,11 @@ def figure(fid, caption):
 def code(text):
     """Mark inline code; the HTML renderer turns the sentinels into a `<code>` element."""
     return folio.CODE_OPEN + text + folio.CODE_CLOSE
+
+
+def label_line(values, fields):
+    """The label line: the values on one line, the horizon, review date and binding constraint on the next."""
+    return {"kind": "label", "text": values + "\n" + fields}
 
 
 def money(value):
@@ -286,6 +322,40 @@ def build(c, band_rows):
         )
     )
     blocking = ", ".join(c.review["blocking"]) or "none"
+    values = (
+        f"{code(label['stance'])} · conviction {code(label['conviction'])} · evidence {code(label['evidence'])}"
+        f" · {code(label['contingency'])}"
+    )
+    if label.get("event"):
+        values += f" · event {label['event']} on {label['event_date']}"
+    if label.get("short"):
+        values += f" · {code('short-candidate')}"
+    out.append(
+        label_line(
+            values,
+            f"| horizon {label['horizon_days']}d | review {label['review_due']}"
+            f" | binding constraint: {code(label['binding_constraint'])}",
+        )
+    )
+    now = c.period("screen.ocf_ni_ttm").split(" to ")[-1]
+    prior = c.period("screen.ocf_ni_prior_ttm").split(" to ")[-1]
+    upgrade = next(row for row in raw["triggers"] if row["direction"] == "upgrade")
+    upgrade_count = upgrade["threshold"].split(",")[0]
+    upgrade_ratio = re.search(r"\d+(?:\.\d+)?", upgrade["threshold"]).group(0)
+    out.append(
+        p(
+            f"As of {as_of}, the evidence supports no action on NVIDIA: the research label is hold, with low "
+            f"conviction, because decisive evidence is missing. The first reason is earnings quality: operating cash "
+            f"flow of {c.f('company.ocf_ttm')} USD million covered {c.f('screen.ocf_ni_ttm')} times net income of "
+            f"{c.f('company.net_income_ttm')} USD million in the twelve months to {now}. In the twelve months to "
+            f"{prior} the ratio was {c.f('screen.ocf_ni_prior_ttm')} times, and {c.v('screen.breaches_latest')} of "
+            f"the {c.v('screen.count')} earnings-quality screens are in breach. The second reason is valuation: none "
+            f"of the {words[len(val['tests'])].lower()} valuation tests could run, so no valuation level is "
+            f"established. The review is due {label['review_due']}; the view would upgrade if the next Form 10-Q for "
+            f"the quarter ending {c.s('catalyst.next_10q_quarter_end')} showed {upgrade_count} and operating cash flow "
+            f"to net income at or above {upgrade_ratio}."
+        )
+    )
     out.append(
         table(
             ["Item", "Value"],
@@ -293,12 +363,6 @@ def build(c, band_rows):
                 ["Question", raw["question"]],
                 ["Mode", f"{raw['mode']} — regime, sector, company, valuation, catalyst and portfolio, then the trade plan"],
                 ["As of", as_of],
-                ["Horizon", f"{label['horizon_days']} days; review due {label['review_due']}"],
-                [
-                    "Research label",
-                    f"{code(label['stance'])} · conviction {code(label['conviction'])} · evidence {code(label['evidence'])} · contingency {code(label['contingency'])}",
-                ],
-                ["Binding constraint", code(label["binding_constraint"])],
                 ["Pre-publication review", f"{code(c.review['verdict'])}; blocking items: {blocking}"],
             ],
         )
@@ -313,7 +377,7 @@ def build(c, band_rows):
             f"no axis score and no regime matrix. The read is {code(regime['read'])}: the sentiment indicator is "
             f"{c.s('regime.sentiment_axis_status')} and the liquidity indicator is {c.s('regime.liquidity_axis_status')}, "
             f"and the context table reads {code('neutral')} when one indicator is in a watch status. Conviction is "
-            f"{regime['conviction']}."
+            f"{code(regime['conviction'])}."
         )
     )
     out.append(h(3, "Regime Axes"))
@@ -364,7 +428,7 @@ def build(c, band_rows):
             f"Those years end between {peer_ends[0]} and {peer_ends[-1]}, on {c.f('sector.peer_fiscal_year_ends')} distinct dates, "
             f"so every peer figure is used with that caveat. "
             f"The cycle stage is not measured: segment revenue and margin, industry capacity, inventory and pricing series, and "
-            f"policy notices are Unavailable, so no segment ranking is made and no key force is asserted."
+            f"policy notices are {code('Unavailable')}, so no segment ranking is made and no key force is asserted."
         )
     )
     out.append(h(3, "Peer Set"))
@@ -490,7 +554,7 @@ def build(c, band_rows):
             f"company-layer {code('gap')}, never a rating of D. The earnings-quality aggregate read is "
             f"{code(val['quality_read'])}: {counts['breaches']} breaches on the latest-period basis, "
             f"{counts['breaches'] + counts['fiscal_only']} counting the fiscal-year-only hits, {counts['unavailable']} screens "
-            f"Unavailable and {counts['passed']} passes, out of {counts['screens']} screens. Weighting: each breach is counted "
+            f"{code('Unavailable')} and {counts['passed']} passes, out of {counts['screens']} screens. Weighting: each breach is counted "
             f"once on the latest period; the cash-conversion-trend screen is defined on three consecutive annual declines and "
             f"carries the persistence; the fiscal-year-only hits are listed but not counted."
         )
@@ -505,7 +569,7 @@ def build(c, band_rows):
     )
     out.append(
         p(
-            f"The other screens: {counts['passed']} pass and {counts['unavailable']} are Unavailable: "
+            f"The other screens: {counts['passed']} pass and {counts['unavailable']} are {code('Unavailable')}: "
             f"{c.freshness('Inputs behind')['value']}. The cash-conversion series is "
             f"{c.f('screen.ocf_ni_fy2022')}, {c.f('screen.ocf_ni_fy2023')}, {c.f('screen.ocf_ni_fy2024')}, "
             f"{c.f('screen.ocf_ni_fy2025')} and {c.f('screen.ocf_ni_fy2026')} across the five fiscal years, and "
@@ -569,15 +633,16 @@ def build(c, band_rows):
     out.append(
         p(
             f"Aggregate read {code(val['aggregate_read'])}; valuation evidence {code(val['evidence'])}. With no full test, the "
-            f"level wording is {code(val['level_wording'])}: neither the word cheap nor the word expensive is used. The "
+            f"level wording is {val['level_wording']}: neither the word cheap nor the word expensive is used. The "
             f"valuation layer is a {c.layers['valuation']['status']}."
         )
     )
     out.append(h(3, "Discount Rate"))
     out.append(
         p(
-            "The WACC cannot be built: the equity risk premium family, a bottom-up beta and market-value weights are "
-            "Unavailable. A guessed rate would make T3 not solvable, so T3 is Missing and the implied requirement is not computed."
+            f"The WACC cannot be built: the equity risk premium family, a bottom-up beta and market-value weights are "
+            f"{code('Unavailable')}. A guessed rate would make {code('T3')} not solvable, so {code('T3')} is "
+            f"{code('Missing')} and the implied requirement is not computed."
         )
     )
     out.append(h(3, "Reported To Normalized Bridge"))
@@ -680,7 +745,7 @@ def build(c, band_rows):
             f"The decomposition runs from {c.period('band.window_start_price')} (price {c.f('band.window_start_price')}, EPS "
             f"{c.f('band.window_start_eps')}, PE {c.f('band.window_start_pe')}) to {as_of} (price {c.f('band.price_last')}, EPS "
             f"{c.f('band.eps_last')}, PE {c.f('band.pe_latest')}) on the post-split basis. The move is earnings-led. The whole "
-            f"exhibit carries treatment Exclude: it is shown to exercise the band method, and it supports no conclusion, no "
+            f"exhibit carries treatment {code('Exclude')}: it is shown to exercise the band method, and it supports no conclusion, no "
             f"level and no probability of reversion."
         )
     )
@@ -812,7 +877,7 @@ def build(c, band_rows):
             f"The catalyst layer is {catalyst['status']} with read {code(catalyst['read'])} and conviction {catalyst['conviction']}. "
             f"The next quarterly report is expected on or about {c.s('catalyst.next_10q_expected')} for the quarter ending "
             f"{c.s('catalyst.next_10q_quarter_end')}; the date is a cadence estimate and the company had not confirmed it on the "
-            f"as-of date. Expectation gap, market pricing and crowding are Unavailable, so no variant-perception claim, no "
+            f"as-of date. Expectation gap, market pricing and crowding are {code('Unavailable')}, so no variant-perception claim, no "
             f"implied-move arithmetic and no scenario tree with dated price paths are produced."
         )
     )
@@ -832,8 +897,8 @@ def build(c, band_rows):
     out.append(
         p(
             f"Partial total {c.f('catalyst.score_total_partial')} points from {c.f('catalyst.score_dimensions_scored')} scored "
-            f"dimensions; {c.f('catalyst.score_dimensions_unavailable')} dimensions are Unavailable. The band for that total is "
-            f"{code('watchlist only')}, and any Unavailable dimension caps the tier at {code('watchlist only')}. A watchlist-only "
+            f"dimensions; {c.f('catalyst.score_dimensions_unavailable')} dimensions are {code('Unavailable')}. The band for that total is "
+            f"{code('watchlist only')}, and any {code('Unavailable')} dimension caps the tier at {code('watchlist only')}. A watchlist-only "
             f"catalyst cannot support an action stance, so the bound is {code('stance!=add-candidate')}."
         )
     )
@@ -899,7 +964,7 @@ def build(c, band_rows):
             f"The portfolio layer is a {portfolio['status']} with read {code(portfolio['read'])} on an assumed book: a "
             f"hypothetical {c.f('portfolio.names')}-name equal-weight book in which the subject is one name at "
             f"{c.f('portfolio.weight_each_pct')} percent. The aggregates are illustrative and describe no real portfolio. "
-            f"Provenance is {code(portfolio['provenance'])}, so CC-21 bounds conviction at {code('low')}."
+            f"Provenance is {code(portfolio['provenance'])}, so {code('CC-21')} bounds conviction at {code('low')}."
         )
     )
     out.append(
@@ -928,7 +993,7 @@ def build(c, band_rows):
     )
     out.append(
         p(
-            "Dated return history is Unavailable, so the quant risk snapshot block is omitted and portfolio evidence is "
+            f"Dated return history is {code('Unavailable')}, so the quant risk snapshot block is omitted and portfolio evidence is "
             f"{code('gap')}. A balanced read adds no bound of its own."
         )
     )
@@ -1089,6 +1154,9 @@ def build(c, band_rows):
         )
     )
     out.append(h(2, "Data Freshness"))
+    freshness_rows = [row for row in raw["freshness"] if row["data"].startswith(DECISIVE_FRESHNESS)]
+    if len(freshness_rows) != len(DECISIVE_FRESHNESS) or len(freshness_rows) > AUDIT_ROW_CAP:
+        raise SystemExit("the decisive freshness rows no longer match the card")
     out.append(
         table(
             ["Data", "Value", "As of", "Retrieved", "Source", "Freshness", "Provenance"],
@@ -1102,34 +1170,25 @@ def build(c, band_rows):
                     row["freshness"],
                     row["provenance"] or "—",
                 ]
-                for row in raw["freshness"]
+                for row in freshness_rows
             ],
+        )
+    )
+    out.append(
+        p(
+            f"{len(freshness_rows)} of the {len(raw['freshness'])} freshness rows are printed here; the companion "
+            f"file {COMPANION} carries all {len(raw['freshness'])} rows as the card records them."
         )
     )
     out.append(bullets(
         [
-            f"Company layer: Unavailable for a rating — {words[len(score_keys) - scored].lower()} of six scorecard dimensions are not scored, so no company rating exists.",
-            f"Valuation layer: Unavailable for a level — all four tests are Missing, so the read is {code('not solvable')}.",
-            "Portfolio layer: Unavailable for a quantitative snapshot — dated return history is missing, so the quant block is omitted.",
+            f"Company layer: {code('Unavailable')} for a rating — {words[len(score_keys) - scored].lower()} of six scorecard dimensions are not scored, so no company rating exists.",
+            f"Valuation layer: {code('Unavailable')} for a level — all four tests are {code('Missing')}, so the read is {code('not solvable')}.",
+            f"Portfolio layer: {code('Unavailable')} for a quantitative snapshot — dated return history is missing, so the quant block is omitted.",
         ]
     ))
-    decisive = [
-        "regime.vix_close", "regime.real_10y", "regime.nominal_10y", "regime.breakeven_10y",
-        "sector.peer_count", "sector.peer_revenue_total", "sector.peer_revenue_growth_total", "sector.peer_median_gross_margin", "sector.peer_median_operating_margin",
-        "company.revenue_ttm", "company.revenue_growth_ttm", "company.net_income_ttm", "company.ocf_ttm", "company.capex_ttm", "company.fcf_ttm",
-        "company.net_cash", "company.invested_capital", "company.score_balance_sheet", "company.score_fcf_quality", "company.score_earnings_quality",
-        "company.investment_gains_after_tax", "company.interest_income_after_tax", "company.core_net_income_candidate",
-        "screen.ocf_ni_ttm", "screen.bs_accrual_latest", "screen.cf_accrual_ttm", "screen.dso_latest", "screen.dio_latest",
-        "screen.breaches_latest", "screen.breaches_fiscal_only", "screen.count", "screen.unavailable_count",
-        "capital.sources_total", "capital.uses_total", "capital.buybacks", "capital.roiic_5y_incl", "capital.shareholder_return_rate", "capital.aggregate_read_status",
-        "band.pe_latest", "band.lower", "band.middle", "band.upper", "band.effective_sample", "band.pinned_observations", "band.band_width_percentile",
-        "band.rows", "band.quarters", "band.share_count_filings", "band.known_at_steps", "band.provisional_sessions", "band.tail_days",
-        "band.mean", "band.stdev", "band.mean_lower", "band.mean_upper", "band.mean_coverage", "band.percentile_coverage",
-        "band.decomp_price_change_pct", "band.decomp_eps_change_pct", "band.decomp_pe_change_pct",
-        "catalyst.next_10q_expected", "catalyst.score_total_partial", "catalyst.base_rate_sample", "catalyst.base_rate_ocf_ni_below_half",
-        "portfolio.top3_weight_pct", "portfolio.largest_cluster_pct",
-        "plan.score_thesis_clarity", "plan.score_edge", "plan.score_timing", "plan.score_asymmetry", "plan.score_regime_alignment", "plan.score_invalidation_clarity",
-    ]
+    if len(DECISIVE_FIGURES) > AUDIT_ROW_CAP:
+        raise SystemExit("the decisive core figures exceed the body's row cap")
     out.append(h(3, "Core Figure Check"))
     out.append(
         table(
@@ -1146,26 +1205,41 @@ def build(c, band_rows):
                     c.x(key),
                     c.fig[key]["treatment"],
                 ]
-                for key in decisive
+                for key in DECISIVE_FIGURES
             ],
             widths=CORE_WIDTHS,
             keep=(0, 1, 2, 5, 6),
+            # The rows are tall: twelve of them run past one page, so the table breaks
+            # across pages instead of being kept whole.
+            together=False,
         )
     )
     out.append(
         p(
-            f"The table lists the decisive figures; the state card carries all {len(c.fig)} core figures with the same columns."
+            f"{len(DECISIVE_FIGURES)} of the {len(c.fig)} core figures are listed here; the companion file "
+            f"{COMPANION} carries all {len(c.fig)} with the same columns."
         )
     )
+    decisive_sources = {sid for key in DECISIVE_FIGURES for sid in c.fig[key]["source_ids"]}
+    decisive_sources.update(row["source_id"] for row in freshness_rows if row["source_id"])
+    shown_sources = [entry for entry in raw["source_pool"] if entry["id"] in decisive_sources]
+    if len(shown_sources) > AUDIT_ROW_CAP:
+        raise SystemExit("the decisive sources exceed the body's row cap")
     out.append(h(2, "Evidence Sources"))
     out.append(
         table(
             ["ID", "Tier", "Publisher", "Title", "As of", "Retrieved", "Locator", "Used in"],
             [
                 [entry["id"], entry["tier"], entry["publisher"], entry["title"], entry["as_of"] or "—", date_part(entry["retrieved_at"]), entry["locator"], ", ".join(entry["used_in"])]
-                for entry in raw["source_pool"]
+                for entry in shown_sources
             ],
             keep=(0, 2, 6),
+        )
+    )
+    out.append(
+        p(
+            f"{len(shown_sources)} of the {len(raw['source_pool'])} sources are listed here; the companion file "
+            f"{COMPANION} carries all {len(raw['source_pool'])}."
         )
     )
     out.append(
@@ -1186,7 +1260,9 @@ def build(c, band_rows):
 # --------------------------------------------------------------------------------------
 
 # a number is never translated: it is lifted out of a string, looked up, and put back
-NUMBER_RE = re.compile(r"[−+-]?\d[\d,]*(?:\.\d+)?")
+# A comma belongs to a number only between digits, so a comma that follows a number stays
+# in the text and is not carried into a translation as part of the figure.
+NUMBER_RE = re.compile(r"[−+-]?\d(?:[\d,]*\d)?(?:\.\d+)?")
 PLACEHOLDER_RE = re.compile(r"\{(\d+)\}")
 
 
@@ -1251,6 +1327,9 @@ def translate(block, words):
     kind = block["kind"]
     if kind in ("heading", "para"):
         return {**block, "text": words(block["text"])}
+    if kind == "label":
+        # the label line is the same in every language: its field names and values are English
+        return dict(block)
     if kind == "list":
         return {**block, "items": [words(item) for item in block["items"]]}
     if kind == "table":
@@ -1266,6 +1345,187 @@ def translate(block, words):
     if kind == "figure":
         return {**block, "id": SLOTS[words.lang], "caption": words(block["caption"])}
     raise SystemExit(f"unknown block {kind!r}")
+
+
+# A plain-language gloss, in the reader's language, for every code-marked token the prose uses.
+# It follows the token's first use in prose, in parentheses; a token without one stops the build.
+GLOSSES = {
+    "en": {
+        "regime-context": "the light regime read",
+        "neutral": "neither risk-on nor risk-off",
+        "low": "little confidence in the read",
+        "improving": "conditions are getting better",
+        "Unavailable": "no dated source could be reached",
+        "hold": "no action",
+        "gap": "the layer could not be completed",
+        "Quality failure": "the earnings screens fail",
+        "not solvable": "no valuation level can be established",
+        "T3": "the implied-requirement test",
+        "Missing": "the test could not run",
+        "Unverified": "the earnings base is not verified",
+        "restated, not point-in-time": "paired by period and restated when a report arrives",
+        "Exclude": "kept out of every conclusion",
+        "watchlist only": "worth monitoring, not a tradable catalyst",
+        "stance!=add-candidate": "the stance cannot be add-candidate",
+        "balanced": "the book is not concentrated",
+        "assumed": "supplied, not researched",
+        "CC-21": "an assumed upstream layer caps conviction",
+        "conditional setup": "a setup that depends on its conditions",
+        "add-candidate": "the strongest stance, a candidate to add",
+        "RED-FLAG:earnings-quality": "the earnings-quality red flag",
+        "medium": "some confidence in the read",
+    },
+    "zh-CN": {
+        "regime-context": "轻量的市场环境读法",
+        "neutral": "既非风险偏好回升，也非风险偏好回落",
+        "low": "对判读的确信度低",
+        "improving": "行业环境在改善",
+        "Unavailable": "没有可用的、带日期的来源",
+        "hold": "不行动",
+        "gap": "该层无法完成",
+        "Quality failure": "盈利筛子未通过",
+        "not solvable": "无法得出估值水平",
+        "T3": "隐含要求检验",
+        "Missing": "该检验无法运行",
+        "Unverified": "盈利基数未经核实",
+        "restated, not point-in-time": "按期间配对，报告到达时重述整条序列",
+        "Exclude": "不进入任何结论",
+        "watchlist only": "只值得观察，不构成可交易催化",
+        "stance!=add-candidate": "立场不得为 add-candidate",
+        "balanced": "组合未集中",
+        "assumed": "假设值，并非研究所得",
+        "CC-21": "依赖假设的上游层会压低确信度",
+        "conditional setup": "取决于前提条件是否成立的设定",
+        "add-candidate": "最强立场：可列为加仓候选",
+        "RED-FLAG:earnings-quality": "盈利质量红旗",
+        "medium": "对判读有一定确信",
+    },
+}
+
+
+def gloss(blocks, lang):
+    """A gloss in parentheses after the first prose use of every code-marked token."""
+    table = GLOSSES[lang]
+    opener, closer = ("(", ")") if lang == "en" else ("（", "）")
+    seen = set()
+    for block in blocks:
+        if block["kind"] == "para":
+            block["text"] = _gloss_text(block["text"], table, opener, closer, seen, lang)
+        elif block["kind"] == "list":
+            block["items"] = [_gloss_text(item, table, opener, closer, seen, lang) for item in block["items"]]
+    return blocks
+
+
+def _gloss_text(text, table, opener, closer, seen, lang):
+    parts = []
+    position = 0
+    for match in folio.CODE_RE.finditer(text):
+        token = match.group(1)
+        parts.append(text[position : match.end()])
+        position = match.end()
+        if token in seen:
+            continue
+        seen.add(token)
+        if token not in table:
+            raise SystemExit(f"no {lang} gloss for the token {token!r}")
+        parts.append(opener + table[token] + closer)
+    parts.append(text[position:])
+    return "".join(parts)
+
+
+# --------------------------------------------------------------------------------------
+# the audit companion
+# --------------------------------------------------------------------------------------
+
+
+def markdown_table(header, rows):
+    """One pipe table; a pipe or a line break inside a cell is escaped so a row stays one row."""
+    def cell(text):
+        # A card cell is not always a string: a freshness value may be a JSON number.
+        text = text if isinstance(text, str) else str(text)
+        for sentinel in (folio.BREAK, folio.CODE_OPEN, folio.CODE_CLOSE):
+            text = text.replace(sentinel, "")
+        return " ".join(text.splitlines()).replace("|", "\\|").strip()
+
+    lines = ["| " + " | ".join(cell(item) for item in header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    lines.extend("| " + " | ".join(cell(item) for item in row) + " |" for row in rows)
+    return "\n".join(lines)
+
+
+def audit_tables(c):
+    """The three audit tables in full: every core figure, every freshness row, every pool entry."""
+    raw = c.raw
+    core = [
+        [
+            key,
+            c.fig[key].get("original_wording") or "—",
+            c.f(key),
+            c.fig[key]["unit"],
+            c.fig[key]["period"],
+            c.publisher(key),
+            c.locator(key),
+            c.x(key),
+            c.fig[key]["treatment"],
+        ]
+        for key in c.fig
+    ]
+    freshness = [
+        [
+            row["data"],
+            row["value"] if row["value"] is not None else "—",
+            row["as_of"] or row.get("event_date") or "—",
+            date_part(row["retrieved_at"]),
+            row["source_id"] or "—",
+            row["freshness"],
+            row["provenance"] or "—",
+        ]
+        for row in raw["freshness"]
+    ]
+    pool = [
+        [
+            entry["id"],
+            entry["tier"],
+            entry["publisher"],
+            entry["title"],
+            entry["as_of"] or "—",
+            date_part(entry["retrieved_at"]),
+            entry["locator"],
+            ", ".join(entry["used_in"]),
+        ]
+        for entry in raw["source_pool"]
+    ]
+    return (
+        ("Core Figure Check", ["Metric", "Original Wording", "Value", "Unit", "Period", "Publisher", "Link", "Cross-check", "Treatment"], core),
+        ("Data Freshness", ["Data", "Value", "As of", "Retrieved", "Source", "Freshness", "Provenance"], freshness),
+        ("Evidence Sources", ["ID", "Tier", "Publisher", "Title", "As of", "Retrieved", "Locator", "Used in"], pool),
+    )
+
+
+def write_audit(c, words, path):
+    """The companion file beside one edition: the audit tables in full, in the edition's language.
+
+    The headers are translated; every cell is quoted as the state card writes it, so the file
+    is the record the validator checks the body's row counts against.
+    """
+    lines = [
+        words(f"# {path.name} — audit tables"),
+        "",
+        words(
+            f"The full audit tables of the case, as the state card records them: every core figure with its "
+            f"cross-check and treatment, every freshness row, and every source-pool entry. The body of the "
+            f"case prints the {AUDIT_ROW_CAP} decisive rows of each."
+        ),
+        "",
+    ]
+    for title, header, rows in audit_tables(c):
+        lines += [f"## {words(title)}", "", markdown_table([words(item) for item in header], rows), ""]
+    lines.append(
+        words(
+            "Generated by tools/examples/build_chain_case.py from examples/data/chain-nvda-state.json; "
+            "do not edit by hand."
+        )
+    )
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 # --------------------------------------------------------------------------------------
@@ -1345,6 +1605,7 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
 figure[data-folio-diagram-slot^="chain-band"] { margin: 10pt 0 12pt; }
 figure[data-folio-diagram-slot^="chain-band"] svg { width: 100%; height: auto; display: block; }
 figure[data-folio-diagram-slot^="chain-band"] figcaption { font-size: 8pt; line-height: 1.4; }
+p.label-line { margin: 6pt 0 10pt; }
 .folio-data-summary { font-size: 7pt !important; margin: 4pt 0 2pt !important; }
 .folio-data-fallback { margin-top: 4pt !important; }
 .folio-data-fallback table { font-size: 6.8pt !important; }
@@ -1355,22 +1616,23 @@ figure[data-folio-diagram-slot^="chain-band"] figcaption { font-size: 8pt; line-
 def chapters(blocks, words):
     """Group the flat block list into the chapters of the typeset document.
 
-    The first three blocks are the title, the banner, and the summary table: they become the
-    cover and the first chapter. Each layer section then opens a chapter of its own, and the
-    six required blocks share the closing chapter.
+    The first five blocks are the title, the banner, the label line, the summary, and the
+    question table: they become the cover and the first chapter. Each layer section then
+    opens a chapter of its own, and the six required blocks share the closing chapter.
     """
     opening = words(CONCLUSION_SECTIONS[0])
     layers = {words(name) for name in LAYER_CHAPTERS}
     grouped = [
         {
             "title": words(SUMMARY_TITLE),
-            "lead": words(SUMMARY_LEAD),
-            "parts": [folio.table(blocks[2]["header"], blocks[2]["rows"])],
+            "label": blocks[2]["text"],
+            "lead": blocks[3]["text"],
+            "parts": [folio.table(blocks[4]["header"], blocks[4]["rows"])],
         }
     ]
     current = grouped[0]
     closing = False
-    for block in blocks[3:]:
+    for block in blocks[5:]:
         kind = block["kind"]
         if kind == "heading" and block["level"] == 2:
             name = block["text"]
@@ -1395,7 +1657,9 @@ def chapters(blocks, words):
                 current["parts"].append(folio.para(block["text"]))
         elif kind == "table":
             css = "dense" if len(block["header"]) >= 7 else "compact"
-            current["parts"].append(folio.table(block["header"], block["rows"], css, block.get("widths")))
+            current["parts"].append(
+                folio.table(block["header"], block["rows"], css, block.get("widths"), block.get("together"))
+            )
         elif kind == "list":
             current["parts"].append(folio.ul(block["items"]))
         elif kind == "figure":
@@ -1437,6 +1701,9 @@ def render_body(c, blocks, version, words):
         body.append('<div class="chapter-opener">')
         body.append(f'<div class="chapter-num">{index:02d} · {folio.inline(chapter["title"])}</div>')
         body.append(folio.heading(1, chapter["title"]))
+        if chapter.get("label"):
+            values, fields = chapter["label"].split("\n", 1)
+            body.append(f'<p class="label-line">{folio.inline(values)}<br>\n{folio.inline(fields)}</p>')
         if chapter["lead"]:
             body.append(folio.para(chapter["lead"], "lead"))
         body.append("</div>")
@@ -1448,7 +1715,12 @@ def render_body(c, blocks, version, words):
 def write_case(c, band_rows, blocks, version, words):
     """One edition: the typeset document with its band chart embedded and verified."""
     lang = words.lang
+    audit = CASE.with_name(CASE.stem + (".audit.md" if lang == "en" else f".{lang}.audit.md"))
     local = [translate(block, words) for block in blocks]
+    for block in local:
+        if block["kind"] == "para":
+            block["text"] = block["text"].replace(COMPANION, audit.name)
+    gloss(local, lang)
     case = CASE if lang == "en" else CASE.with_suffix(f".{lang}.html")
     text = folio.fill_head(
         folio.load(TEMPLATES[lang]),
@@ -1479,6 +1751,8 @@ def write_case(c, band_rows, blocks, version, words):
     for block in local:
         kinds[block["kind"]] = kinds.get(block["kind"], 0) + 1
     print(f"wrote {case.relative_to(ROOT)}: {version} label, {len(local)} blocks {kinds}")
+    write_audit(c, words, audit)
+    print(f"wrote {audit.relative_to(ROOT)}: {sum(len(rows) for _, _, rows in audit_tables(c))} rows")
 
 
 def main():

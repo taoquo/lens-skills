@@ -94,7 +94,7 @@ Use $trade-plan-risk-manager to review whether a completed trade was a thesis er
 
 ## Shared Contract
 
-`references/skill-contract.md` holds the operating rules every skill inherits: public-market research only, no personalized advice, the mandatory shared routes (the contract plus four references), evidence-tier discipline, conclusion-gate behavior, the three timestamps and five freshness grades, and the six mandatory output blocks in order. The review gate separates author, reviewer, reviser, and publisher, runs a red-team pass for a label whose stance is anything other than `hold`, and requires measurable `What Would Change The View` triggers. It also defines the research state card that carries one question, date, mode, layer reads, label, binding constraint, freshness, and source-pool IDs across a multi-skill run. Each `SKILL.md` keeps only its domain-specific Core Rule, evidence sources, gates, degradation table, workflow, and output template.
+`references/skill-contract.md` holds the operating rules every skill inherits: public-market research only, no personalized advice, the mandatory shared routes (the contract plus four references), evidence-tier discipline, conclusion-gate behavior, the three timestamps and five freshness grades, and the six mandatory output blocks in order. It sets the summary rule for the opening `## Conclusion` block — three to six sentences for a reader new to the method, with no rule, test, or screen ID — and requires a closed-vocabulary term to be explained in the reader's language on first use. The review gate separates author, reviewer, reviser, and publisher, runs a red-team pass for a label whose stance is anything other than `hold`, and requires measurable `What Would Change The View` triggers. It also defines the research state card that carries one question, date, mode, layer reads, label, binding constraint, freshness, and source-pool IDs across a multi-skill run. Each `SKILL.md` keeps only its domain-specific Core Rule, evidence sources, gates, degradation table, workflow, and output template.
 
 `VERSION` is the single release source. `scripts/validate-skills.sh` checks that every `SKILL.md`, `VERSION`, and the latest `CHANGELOG.md` heading agree, and that README example coverage and image paths match `examples/`. It also checks that `scripts/feeds.json` and the registry tables in `references/market-data-feeds.md` agree.
 
@@ -171,23 +171,23 @@ Coverage is at least one case per skill: six skills, one case in two editions, t
 
 | Skill | Case | Pages | Files |
 |---|---|---:|---|
-| `equity-research` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `equity-research` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `market-regime-monitor` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `market-regime-monitor` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `sector-industry-research` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `sector-industry-research` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `catalyst-event-monitor` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `catalyst-event-monitor` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `portfolio-risk-monitor` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `portfolio-risk-monitor` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
-| `trade-plan-risk-manager` | `lens-v019-chain-nvda` | 30 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
-| `trade-plan-risk-manager` | `lens-v019-chain-nvda.zh-CN` | 32 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `equity-research` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `equity-research` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `market-regime-monitor` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `market-regime-monitor` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `sector-industry-research` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `sector-industry-research` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `catalyst-event-monitor` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `catalyst-event-monitor` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `portfolio-risk-monitor` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `portfolio-risk-monitor` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
+| `trade-plan-risk-manager` | `lens-v019-chain-nvda` | 24 | [HTML](examples/lens-v019-chain-nvda.html) · [PDF](examples/lens-v019-chain-nvda.pdf) · [PNG](examples/lens-v019-chain-nvda.png) |
+| `trade-plan-risk-manager` | `lens-v019-chain-nvda.zh-CN` | 26 | [HTML](examples/lens-v019-chain-nvda.zh-CN.html) · [PDF](examples/lens-v019-chain-nvda.zh-CN.pdf) · [PNG](examples/lens-v019-chain-nvda.zh-CN.png) |
 
 ### Case Preview
 
 <details>
-<summary><strong>full chain · NVIDIA full-chain research case</strong> — 30 pages</summary>
+<summary><strong>full chain · NVIDIA full-chain research case</strong> — 24 pages</summary>
 
 One full-mode run on NVIDIA reconstructed as of 2026-08-27: regime, sector, company and valuation, catalyst, portfolio, trade plan, and the research label `hold` / `low` conviction / `gap` evidence / `standing` contingency, bound by the earnings-quality red flag. The valuation band runs on an illustrative price path and supports no conclusion. Every figure traces to the research state card in `examples/data/chain-nvda-state.json`.
 
@@ -196,7 +196,7 @@ One full-mode run on NVIDIA reconstructed as of 2026-08-27: regime, sector, comp
 </details>
 
 <details>
-<summary><strong>full chain · NVIDIA full-chain research case, Chinese edition</strong> — 32 pages</summary>
+<summary><strong>full chain · NVIDIA full-chain research case, Chinese edition</strong> — 26 pages</summary>
 
 The same run in Simplified Chinese. The chapters, the tables, and the chart's series labels are translated; the label values, freshness grades, test statuses, rule ids, and source ids stay in English, and every figure is the one the state card carries.
 
@@ -206,7 +206,7 @@ The same run in Simplified Chinese. The chapters, the tables, and the chart's se
 
 ### Output And Coverage
 
-The case carries the six mandatory blocks as the sections of its closing chapter: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. Its `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound is traceable to a named missing or lagged input. The core figure check lists the decisive figures with their publisher, locator, cross-check, and treatment. Scored layers add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. The Chinese edition prints the same six blocks as 风险信号 / 决策影响 / 什么会改变观点 / 数据时效性 / 证据来源 / 免责声明, with the disclaimer 本报告为公开市场研究，仅供参考，不构成投资建议。 `scripts/validate_output.py --lang zh-CN` reads that wording; without the flag it looks for the English blocks and fails. The case is an output-format preview and does not constitute investment advice.
+The case carries the six mandatory blocks as the sections of its closing chapter: `Red Flags`, `Decision Impact`, `What Would Change The View`, `Data Freshness`, `Evidence Sources`, and `Disclaimer`. Its three audit tables print the twelve decisive rows and name the companion file beside the output that carries all of them, `examples/lens-v019-chain-nvda.audit.md` and `examples/lens-v019-chain-nvda.zh-CN.audit.md`; the opening summary states the conclusion, its strongest reasons, and the review date before the first table, and every closed-vocabulary term is explained the first time it appears. Its `Data Freshness` table records the three timestamps from `references/data-discipline.md` and grades every input with one of the five closed grades `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable`, so the conviction bound is traceable to a named missing or lagged input. The core figure check lists the decisive figures with their publisher, locator, cross-check, and treatment. Scored layers add a `Score Summary` table; `trade-plan-risk-manager` uses `Setup Quality` instead, as allowed by `references/scoring-standard.md`. The Chinese edition prints the same six blocks as 风险信号 / 决策影响 / 什么会改变观点 / 数据时效性 / 证据来源 / 免责声明, with the disclaimer 本报告为公开市场研究，仅供参考，不构成投资建议。 `scripts/validate_output.py --lang zh-CN` reads that wording; without the flag it looks for the English blocks and fails. The case is an output-format preview and does not constitute investment advice.
 
 v0.9 rebuilt the examples in English; v0.10 added the historical valuation band method and a seventh case; v0.11 added the research quality layer; v0.12 added adversarial review, falsifiable triggers, silent-failure checks, and a behavioral verification record; v0.13 added the four-test valuation read and rebuilt the valuation case around it; v0.14 added the earnings-normalization and cost-of-capital construction steps, the label ladder, the peer-set protocol, the consensus record, the calibration log, and the source-to-field playbook; v0.15 replaced the label ladder with the four-dimension research label and added the research state card, the output validator, and the research log; v0.16 added the feed registry, the fetching tool, the point-in-time stitch, the valuation calculator, the T2 nominal substitute, and the base-rate table requirement; v0.17 replaced the seven earlier cases with the full-chain case, which is generated from a research state card, put the example's numbers and release label in CI, and demonstrated the calibration loop on the case's card; v0.18 closed the corrections the v0.17 matrix re-run left open and renamed the case. v0.19 organised the valuation band as a seven-stage production process, rebuilt the case on it, and added its Chinese edition.
 
@@ -262,8 +262,8 @@ python3 scripts/validate_output.py research-log/runs/<run_id>.json output.md
 
 # the example as CI checks it: the output against its state card, and the card as a
 # research-log record
-python3 scripts/validate_output.py examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html
-python3 scripts/validate_output.py --lang zh-CN examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html
+python3 scripts/validate_output.py --companion examples/lens-v019-chain-nvda.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html
+python3 scripts/validate_output.py --lang zh-CN --companion examples/lens-v019-chain-nvda.zh-CN.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.zh-CN.html
 python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json
 
 # list the feed registry, check the enabled feeds, fetch one feed, replay a snapshot

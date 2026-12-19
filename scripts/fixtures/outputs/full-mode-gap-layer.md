@@ -2,8 +2,12 @@
 
 Illustrative fixture, not a real observation: the issuer, every source, and every figure below are invented for scripts/validate_output.py. Nothing here is research.
 
+## Conclusion
+
 hold · conviction low · evidence gap · standing
   | horizon 90d | review 2027-01-22 | binding constraint: GAP:sector_read
+
+The evidence filed by 2026-11-19 supports no action on Fictitious Industries: the label is hold, with low conviction and a gap in the evidence. The first reason is the sector layer, which could not be researched because the fictional sector capacity series is not published by the fixture sources. The second reason is the valuation layer, which carries no read because it has no sector read to rest on. The review is due 2027-01-22; the view would upgrade if a dated sector capacity print above 75 percent were published by then.
 
 ## Layer Reads
 
@@ -17,7 +21,7 @@ hold · conviction low · evidence gap · standing
 | Portfolio | balanced | complete | user-provided | none |
 | Trade plan | not run | skipped | — | none |
 
-The sector layer is a required layer in full mode and it is a gap: the fictional sector capacity series is not published by the fixture sources. A missing layer is Unavailable, never neutral, so it contributes evidence gap and CC-07 sets conviction to low. The valuation layer is a gap for the same reason: no test could rest on a sector read that does not exist.
+The sector layer is a required layer in full mode and it is a gap: the fictional sector capacity series is not published by the fixture sources. A missing layer is `Unavailable` (no dated source could be reached), never neutral, so it contributes evidence gap, and `CC-07` (a missing required layer caps the evidence at gap) sets conviction to low. The valuation layer is a gap for the same reason: no test could rest on a sector read that does not exist.
 
 ## Domain Read Table
 
@@ -42,7 +46,7 @@ The sector layer is a required layer in full mode and it is a gap: the fictional
 
 ## Decision Impact
 
-The label is hold with conviction low and evidence gap. A required layer is a gap, so evidence is gap and a constructive stance would carry conviction low (CC-07). The gap is named in the binding constraint, and the single dated evidence that would move the label is the sector capacity print in the trigger list.
+The label is `hold` (no action) with conviction `low` (little confidence in the read) and evidence `gap` (decisive evidence is missing). A required layer is a gap, so evidence is gap and a constructive stance would carry conviction low (CC-07). The gap is named in the binding constraint, and the single dated evidence that would move the label is the sector capacity print in the trigger list.
 
 ## What Would Change The View
 

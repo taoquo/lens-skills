@@ -187,14 +187,18 @@ PROVENANCE_VALUES = ["reported", "vendor-derived", "derived", "estimated", "illu
 # v0.15 diet took it from 19.1 KB to 15.0 KB, and reaching 12 KB would mean deleting
 # chain constraints or domain reads. The total is 54 KB rather than 52 KB for the same
 # reason. Both numbers are recorded in docs/verification.md.
+# skill-contract.md is 9 KB rather than 8 KB: the reader layer (the opening summary, the
+# first-use gloss, the audit companion, the length budget) added 0.5 KB to a file that was
+# already at 7.9 KB, and the total is 55 KB for the same reason. Both numbers are recorded
+# in docs/verification.md.
 CORE_FILE_BUDGETS = {
-    "skill-contract.md": 8_000,
+    "skill-contract.md": 9_000,
     "scoring-standard.md": 16_000,
     "data-discipline.md": 12_000,
     "skill-routing.md": 12_000,
     "review-and-calibration.md": 8_000,
 }
-CORE_TOTAL_BUDGET = 54_000
+CORE_TOTAL_BUDGET = 55_000
 
 # the shared files every skill loads; every other references/*.md is loaded by trigger
 ALWAYS_LOADED_REFERENCES = {

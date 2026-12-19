@@ -176,7 +176,7 @@ Severe funding, Treasury-liquidity, HKD, CNH/FX, or forced-flow stress is a red-
 Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
-[Regime read, the bounds it sets on downstream stances, conviction, and the main reason. In `regime-context`: the three-tier read, the two indicator names, and their dates.]
+[Label line first, then 3–6 sentences: the regime read, the bounds it sets, the main reason, and the review date. In `regime-context`: the three-tier read, the two indicator names, and their dates.]
 
 ## Liquidity Dashboard
 | Indicator | Latest | Date | Status | Read-through |

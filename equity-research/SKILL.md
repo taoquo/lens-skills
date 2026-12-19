@@ -139,7 +139,7 @@ Degrade conclusions as follows:
 Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
-[The label line first: stance, conviction, evidence, contingency, horizon, review, binding constraint. Then the company read and why.]
+[Label line first, then 3–6 sentences: the company read, the strongest reasons, and the review date.]
 
 ## Key Forces
 [1-3 decisive forces, each tied to evidence.]

@@ -136,7 +136,7 @@ Degrade conclusions as follows:
 Profile: `full` by default; `condensed` in the research desk's `quick` mode or on request; layer read, core figure check, and source pool tables are in `../references/skill-contract.md`.
 
 ## Conclusion
-[Most important upcoming event, its catalyst read and type, the bounds it sets, conviction, and why.]
+[Label line first, then 3–6 sentences: the key event, its read, the bounds, why, the review date.]
 
 ## Event Calendar
 | Event | Date / Window | Time Zone | Status | Type | Source | Watch Data |
