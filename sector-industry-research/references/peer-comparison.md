@@ -74,7 +74,7 @@ Record for every peer: name, ticker, listing venue, share class, the multiple an
 denominator convention, the date of the price, and the filing date of the denominator. A peer
 table without dates is a spreadsheet of opinions.
 
-- The price and the multiple are Tier 2; the denominator is Tier 1 when taken from filings.
+- The price carries the tier of its source: Tier 2 from an exchange close file or a licensed `price-*` feed, Tier 3 from a vendor close that passed the two-source fidelity check in `../../references/market-data-feeds.md`, and that bound is `medium` conviction. The denominator is Tier 1 when taken from filings.
 - A vendor peer-multiple screen is Tier 3 and must be reconciled by hand to at least the three
   largest names by market cap inside the peer set before it can carry a conclusion.
 

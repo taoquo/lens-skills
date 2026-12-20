@@ -50,7 +50,7 @@ For a basket, the members must be comparable as a set: one accounting standard, 
 ### Stage 3 — Market Cap, One Value Per Trading Day
 
 - The numerator is total market capitalisation: the unadjusted close of the trading day times total shares of all classes. Use total market cap and total shares, not free-float, so splits and bonus issues do not break the series. For A+H or B-share structures, include all share classes.
-- The close is Tier 2 and is the unadjusted close of that day; a forward-adjusted or re-based series restates the past on today's basis and is not point-in-time.
+- The close is the unadjusted close of that day; a forward-adjusted or re-based series restates the past on today's basis and is not point-in-time. It is Tier 2 from an exchange close file or a licensed `price-*` feed. A vendor daily close is Tier 3 and may be used only when the two-source fidelity check in `../../references/market-data-feeds.md` passes on its snapshots; then the price carries provenance `vendor-derived`, conviction is bounded at `medium`, and the band cannot by itself support an action stance.
 - The share count is the count known on that date. `scripts/lens_data.py pit` reads the cover-page count of the latest filing known on each date and restates the count and EPS for the splits it confirms.
 - Collect one value per trading day. A weekly sample, the last trading day of each week, is a lighter collection for long histories; it changes the window arithmetic, so see `Data Collection Density`. Never interpolate a missing day and never mix two frequencies in one series.
 
@@ -58,7 +58,7 @@ For a basket, the members must be comparable as a set: one accounting standard, 
 
 - `PE(t) = market_cap(t) / TTM known on t`. A quarter enters the TTM on its `published_at`, not on its period end. Between a quarter's end and its disclosure the multiple still runs on the previous TTM, and the step to the new TTM falls on the disclosure date. For A-shares the disclosure deadlines are 30 April for the annual report and the first quarter, 31 August for the half-year, and 31 October for the third quarter, so the provisional tail after a period end is up to four months.
 - A restatement is a second fact for the same period: before its `published_at` the earlier figure is used, so rebuilding today gives the same row as rebuilding then. For a backtest, use the figures as originally reported at that date.
-- Record `as_of`, `published_at`, and `retrieved_at`. Price and market cap are Tier 2. A vendor PE series is Tier 3: use it as a cross-check, and bound conviction at `medium` if the denominator is not reconciled to filings.
+- Record `as_of`, `published_at`, and `retrieved_at`, and the price record: the feed id and snapshot digest, which `scripts/lens_data.py pit --price-source` writes into each row's `basis`. Price and market cap are Tier 2 from an exchange close file or a licensed `price-*` feed, and Tier 3 from a vendor close that passed the fidelity check, with the bound Stage 3 states. A vendor PE series is Tier 3: use it as a cross-check, and bound conviction at `medium` if the denominator is not reconciled to filings.
 - **Period-aligned view.** Some practitioners divide every date in a quarter by the TTM that ends with that quarter, and recompute the quarter once its report arrives. That view shows the multiple against the earnings of its own quarter and removes the disclosure-date step, but it uses figures that were not public on those dates. Label it `restated, not point-in-time`, keep it beside the as-known series, and never read a percentile, a band position, or a backtest from it.
 
 ### Stage 5 — Window, Distribution Check, And Reference Lines
@@ -78,7 +78,7 @@ For a basket, the members must be comparable as a set: one accounting standard, 
 - Members: a point-in-time list, the index as it was on each date, or a fixed list, today's members carried back. State which. A fixed list carries survivorship bias and is descriptive.
 - A member is in both sums on a date or in neither. A member whose TTM is not yet known on that date is out of both sums. If the summed profit is at or below zero, the multiple is unavailable.
 - Weights: none. The ratio of sums is not the cap-weighted average of member P/Es that an index provider publishes, which is what `market-regime-monitor` means by `Index PE(TTM)`. The two are different numbers; keep one construction per series.
-- Evidence: member earnings are Tier 1 from filings and member market caps are Tier 2. A vendor's ready-made industry or index P/E is Tier 3 and usually a different construction; use it as a cross-check only.
+- Evidence: member earnings are Tier 1 from filings, and member market caps carry the tier of their closes under the Stage 3 rule. A vendor's ready-made industry or index P/E is Tier 3 and usually a different construction; use it as a cross-check only.
 - The aggregate band is context for the layer that owns the subject. It is not a company T1 and cannot support a company label.
 
 ### Stage 7 — Reading
@@ -194,7 +194,7 @@ When a historical band is used, state:
 - The window diagnostics: effective sample, pinned segment with its dates, band width and its percentile.
 - The EPS(TTM) and multiple contribution to the price move over the same window.
 - The failure checks and any that are unavailable.
-- The resulting valuation read and the conviction bound. If the denominator is not reconciled to filings, bound conviction at `medium`; if the history is shorter than 750 observations, set evidence to `gap` rather than give a strong read.
+- The resulting valuation read and the conviction bound. If the denominator is not reconciled to filings, bound conviction at `medium`; if the history is shorter than 750 observations, set evidence to `gap` rather than give a strong read. A band built on a vendor close says that the price is `vendor-derived` and carries the `medium` bound.
 
 A worked arithmetic check:
 

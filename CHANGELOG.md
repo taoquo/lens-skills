@@ -12,6 +12,13 @@ first use, keeps its audit tables in a companion file, and stays inside a length
 validator, the review gate, the skill templates, and the example enforce it. No skill was
 added or removed and the version is unchanged.
 
+A point-in-time band can now be built from a vendor daily close, under a condition. Two
+vendor kline feeds are registered, a second source on another host must reproduce the
+first's dates and closes, and a price that passes is `vendor-derived`: Tier 3, conviction
+bounded at `medium`, and the band cannot by itself support an action stance. An exchange
+close file or a licensed `price-*` feed stays Tier 2 and carries no such bound. No skill
+was added or removed and the version is unchanged.
+
 - `references/skill-contract.md`: the template's `## Conclusion` block is the output's
   summary — the label line, then three to six sentences for a reader new to the method: the
   conclusion in ordinary words, the two strongest reasons each with one number, its unit,
@@ -74,6 +81,33 @@ added or removed and the version is unchanged.
   dry run was run.
 - `AGENTS.md`, `README.md`, `README.zh-CN.md`, and `docs/brand.md`: the site is documented
   as a place the identity appears, with its preview and deploy commands.
+- `scripts/feeds.json`, `references/market-data-feeds.md`: two feeds, `vendor-eastmoney-kline`
+  and `vendor-tencent-kline` (25 feeds). Both are Tier 3, need no auth, and stay `disabled`:
+  the licence is not established, so a fetch needs `--allow-disabled` and the payload stays
+  on the machine.
+- `scripts/lens_data.py`: per-feed readers for the two kline payloads, so a business code
+  inside a `200` is unrecognized rather than an empty market, and a JSON body labelled
+  `text/html` is parsed as JSON. `health --allow-disabled --feed-id` records a check date
+  without changing a disabled feed's status. `pit --price-source` writes the price record
+  into every row's `basis`.
+- `scripts/price_feed_check.py` (new): the eight-check fidelity check on two local snapshots.
+  It opens no connection and writes `date,close` only when no check fails.
+  `scripts/test_price_feed_check.py` (new) covers it.
+- `references/market-data-feeds.md`: the Two-Source Fidelity Check section, the vendor-close
+  rule under Point-In-Time Rules, six Known Traps rows (business code inside HTTP 200, US
+  identifier form, row-count cap, JSON served as `text/html`, damaged bar segment, unstable
+  intraday cells), and the rule that a `200` carrying a business code is unrecognized.
+- `equity-research/references/valuation-band.md`, `docs/valuation-band.md`,
+  `docs/valuation-band.zh-CN.md`: the price stages carry the two-branch rule, and the guide
+  gains the fetch, check, and `pit` commands.
+- `sector-industry-research/references/peer-comparison.md`,
+  `catalyst-event-monitor/references/data-sources.md`,
+  `portfolio-risk-monitor/references/data-inputs.md`,
+  `portfolio-risk-monitor/references/quant-risk-framework.md`,
+  `trade-plan-risk-manager/references/risk-and-execution.md`: the price's tier and the feed
+  lists follow the same rule.
+- `AGENTS.md`, `README.md`, `README.zh-CN.md`: the commands, the feed count, and the
+  checker.
 
 ## v0.19 The Band Production Process And The Case's Chinese Edition
 

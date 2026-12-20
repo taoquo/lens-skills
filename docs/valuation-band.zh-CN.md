@@ -141,14 +141,37 @@ python3 scripts/pe_band_chart.py --input nvda-pit.csv --output nvda-pe-band.svg 
 - `known_at` 是所用事实中最晚的 `filed` 日期，即该行可以算出来的日子。
 - `status` 为 `ok`、`missing:ttm`、`missing:shares`、`missing:eps`、`non-positive-earnings`
   或 `basis_unverified`。只有 `ok` 的行带倍数；绘图脚本丢弃其余行并计数。
-- `basis` 写明标签、方法和数字被重述所依据的拆股；`fact_ids` 列出每条所用事实的
-  `concept|start|end|filed|accession`。
+- `basis` 写明标签、方法、数字被重述所依据的拆股，以及传入 `--price-source` 时的价格记录；`fact_ids`
+  列出每条所用事实的 `concept|start|end|filed|accession`。
 - 输出的 JSON 摘要在 `splits` 里列出拆股，在 `basis_unverified` 里给出因口径无法确认而没有
   倍数的行数。
 - 市值法下 `ttm_eps` 是 `ttm_ni / shares`，是派生值，不是披露的 EPS。
 
 价格文件是 `date,close`，用未复权收盘价。`--as-of` 限定重建的截止日，`--cik` 校验发行人。
 缺失的序列不做估算，行内写明原因。
+
+厂商日线收盘价是 Tier 3，只有通过双源一致性检查才能替代交易所收盘价。两个厂商 K 线数据源
+默认关闭，所以每次抓取都是带 `--allow-disabled` 的本地快照运行，载荷不离开本机。
+
+```bash
+python3 -I scripts/lens_data.py fetch vendor-eastmoney-kline --allow-disabled \
+  --param secid=105.NVDA --param klt=101 --param fqt=0 --param beg=20210827 --param end=20260827
+python3 -I scripts/lens_data.py fetch vendor-tencent-kline --allow-disabled \
+  --param symbol=usNVDA.OQ --param beg=2021-08-27 --param end=2026-08-27 --param count=2000
+python3 -I scripts/price_feed_check.py \
+  --primary data/snapshots/vendor-eastmoney-kline/<snapshot>.json \
+  --secondary data/snapshots/vendor-tencent-kline/<snapshot>.json \
+  --symbol NVDA --start 2021-08-27 --end 2026-08-27 \
+  --splits 2024-06-10:10 --output nvda-close.csv
+```
+
+`scripts/price_feed_check.py` 比对两份快照的日期与收盘价，只有在没有任何检查失败时才写出价格文件。
+它会打印 `price-source` 的取值，传给 `pit --price-source`，工具就会把数据源和快照摘要写进
+每一行的 `basis`。检查项以及它们不能证明什么，见 `references/market-data-feeds.md` 的
+`Two-Source Fidelity Check`。
+
+用这种价格构建的带是 Tier 3：价格标注 provenance `vendor-derived`，确信度封顶 `medium`，
+这条带本身不能支撑 action stance。
 
 `--ni-tag` 传承担归母净利润的标签，美国发行人用 `us-gaap:NetIncomeLoss`。`us-gaap:ProfitLoss`
 含少数股东损益；当发行人披露了 `us-gaap:NetIncomeLossAttributableToNoncontrollingInterest`
@@ -165,7 +188,7 @@ python3 scripts/pe_band_chart.py --input nvda-pit.csv --output nvda-pe-band.svg 
 | 业绩快报、给出具体数字的业绩预告 | 每次公告一个值 | 不进入 TTM；用到它的临时序列在正式报告披露前标为 `estimated` | 该数字、日期，以及后来的披露值 |
 | TTM 净利润 | 每个市值日期重算 | `published_at` 不晚于该日的最近四个连续季度 | `known_at`，即四个季度中最晚的 `published_at` |
 | 扣非归母净利润 | 每季度一个值 | 在扣非序列上做同样的推导 | 同样的字段 |
-| 收盘价 | 每个交易日一个值 | 未复权收盘价；不做前复权 | 日期、收盘价、来源 |
+| 收盘价 | 每个交易日一个值 | 未复权收盘价；不做前复权 | 日期、收盘价、来源及其层级 |
 | 总股本 | 每次披露一个值 | 当日已知的封面或期末全部类别股数 | 股数、其时点日期、其 `published_at` |
 | 总市值 | 每个交易日一个值 | 当日收盘价 × 当日总股本，同一股本口径 | 日期、市值 |
 | 交易日历 | 每个交易日 | 交易所日历；不插值 | 所用日历 |
@@ -198,7 +221,7 @@ python3 scripts/pe_band_chart.py --input nvda-pit.csv --output nvda-pe-band.svg 
 - 成分：时点名单（每个日期当时的指数成分），或固定名单（用今天的成分回溯）。须说明用的是哪一种。固定名单带幸存者偏差，只能作描述。
 - 一个成分在某个日期要么同时进入两个加总，要么都不进。当日 TTM 尚未可知的成分，两个加总都不进。加总利润为零或为负时，倍数不可用。
 - 权重：不做加权。加总之比不等于指数编制机构发布的成分 PE 市值加权平均，后者才是 `market-regime-monitor` 所说的 `Index PE(TTM)`。两者是不同的数字，一条序列只用一种构造。
-- 证据：成分盈利是来自 filings 的 Tier 1，成分市值是 Tier 2。供应商现成的行业或指数 PE 是 Tier 3，且通常是另一种构造；只作交叉校验。
+- 证据：成分盈利是来自 filings 的 Tier 1，成分市值的层级按 Stage 3 的价格规则。供应商现成的行业或指数 PE 是 Tier 3，且通常是另一种构造；只作交叉校验。
 - 汇总带是标的所属层的上下文，不是公司的 T1，也不能支撑公司标签。
 
 ## 3. 快速开始
@@ -494,8 +517,8 @@ python3 scripts/pe_band_chart.py \
 结果：当前 PE 43.55x，下轨 36.01x，中轨 45.17x，上轨 59.63x，百分位 44.27，斜率 rising。
 倍数落在自身带内，略低于滚动中轨。
 
-在案例里这不算 T1。T1 为 `Missing`：唯一带日期的价格序列是示例性的，没有 Tier 2 的未复权收盘价
-可以构建 point-in-time PE 带；而且即使价格是真实的，示例里被钉住的下轨和处在自身历史第 2.98
+在案例里这不算 T1。T1 为 `Missing`：唯一带日期的价格序列是示例性的，没有来自任何记录的未复权
+收盘价（Tier 2 或厂商）可以构建 point-in-time PE 带；而且即使价格是真实的，示例里被钉住的下轨和处在自身历史第 2.98
 百分位的带宽度也支撑不了读数。T2 为 `Missing`（2026-08-27 的 10 年期实际收益率为 2.34%，但盈利
 收益率需要真实价格，且分母为 `Unverified`），T3 为 `Missing`（WACC 无法构造：没有 ERP 族、没有
 自下而上的 beta、没有市值权重），T4 为 `Missing`（8 家同业分布在 6 个财年末日期，没有市场中位数，
@@ -554,6 +577,7 @@ Folio `embed-drawing` 路径会根据 fixture 的序列自动生成可见表格�
 - [ ] 已说明采集密度：盈利每季度一个值并带披露日期；市值每个交易日一个值，或按周并说明窗口后果。
 - [ ] 序列已标注为按当日已知口径，或按期间对齐且仅作描述。
 - [ ] TTM 分母对回 filings，或把确信度封顶在 `medium`。
+- [ ] 已说明价格记录：Tier 2 来源，或通过双源一致性检查的厂商收盘价，标 `vendor-derived` 并把确信度封顶在 `medium`。
 - [ ] 明确 reported 与 adjusted 口径，且不混用。
 - [ ] 使用总市值和全部股份类别；处理股本变化。
 - [ ] 篮子：已说明成分规则、两个加总使用同一批成分、不做加权。

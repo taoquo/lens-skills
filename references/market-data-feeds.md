@@ -114,7 +114,8 @@ that carries it is `equity-research/references/data-sources.md`.
 | `feed_id` | Market | Endpoint | Carries | Tier | Auth | Rate limit | Licence | Traps | Last checked | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `vendor-tencent-quote` | all | qt.gtimg.cn/q={symbols} | Last price, change, volume, turnover, market cap, PE, a per-market field tail, and quote time for A-share, HK, and US symbols | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Per-market field tail; Symbol case; Quote-time spelling; Host instability | 2026-11-29 | disabled |
-| `vendor-tencent-kline` | all | web.ifzq.gtimg.cn (kline) | OHLCV for A-share, HK, and US symbols at daily, weekly, or monthly frequency; forward-adjusted unless an adjustment is requested | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Forward-adjusted history; Host instability | 2026-11-29 | disabled |
+| `vendor-tencent-kline` | all | https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,{beg},{end},{count}, | Unadjusted daily OHLCV for A-share, HK, and US symbols over a date range, at most `count` bars; a US symbol takes its exchange suffix, as in `usNVDA.OQ` and `usJPM.N` | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | US identifier form; Row-count cap; JSON served as text/html; Host instability | 2026-12-20 | disabled |
+| `vendor-eastmoney-kline` | all | https://push2his.eastmoney.com/api/qt/stock/kline/get?secid={secid}&klt={klt}&fqt={fqt}&beg={beg}&end={end}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61 | Daily, weekly, or monthly OHLCV for A-share, HK, and US symbols over a date range, one row per session as date, open, close, high, low, volume, and the vendor's own columns; `fqt=0` is the unadjusted series and `fqt=1` the forward-adjusted one | Tier 3 | none | unknown; the host drops connections after a burst | unknown; local snapshot only | Business code inside HTTP 200; US identifier form; Host instability | 2026-12-20 | disabled |
 | `price-*` | all | user-supplied | Prices for a market the public feeds do not cover, registered locally under this prefix | Tier 2 | api-key-env | provider-specific | the user's agreement with the provider | The tier is the provider's, not the prefix's; the key stays in the environment and is never written to a snapshot | — | manual |
 
 ## Availability Matrix
@@ -142,6 +143,9 @@ after the fact.
   curves, so the figure is read from the publisher and its locator recorded.
 - A `candidate`, `manual`, or `disabled` feed does not make a cell available. The cell is
   available when the record exists; the feed says only whether a script can fetch it.
+- The two vendor kline feeds make the price side of the T1 row reachable in all three
+  markets for a local snapshot run. They change nothing on the filing side: Hong Kong and
+  A-share disclosures stay on HKEXnews, CNINFO, the exchange sites, and issuer IR.
 - The nominal substitute, its inflation rule, and the limit on what it may support are
   defined in `equity-research/references/valuation-read.md`.
 
@@ -159,10 +163,16 @@ after the fact.
 | Fixed-point scaling | Limit-pool prices are scaled by 1,000 rather than 100 | Cross-check one name against a live quote | `Use with caveat` or `Exclude` |
 | Host instability | A host drops connections after a burst and stays down for minutes | Bounded retry, then a second host, then `Unavailable` | Say the failure was transient |
 | Pre-disclosure nulls | The newest dividend row has a null amount because the plan is `预披露` | Read the status or progress field | `Use with caveat`; a null is not zero |
+| Business code inside HTTP 200 | An identifier the host does not resolve answers `200` with `rc: 100` and `data: null`; a request with no date range answers `rc: 102` | Read the business code and the data object, not the transport status | Unrecognized, with the code quoted; never an empty market |
+| US identifier form | A US symbol without its exchange suffix (`usNVDA.OQ`, `usJPM.N`) or its market prefix (`105.NVDA`, `106.JPM`) answers a short or empty series that reads as a real history | Fetch one known identifier per market and compare the first and last bar with the requested window | Unrecognized, with the form that failed; the other identifier form is not a substitute record |
+| Row-count cap | A `count` smaller than the window returns only the most recent bars, and a count above about 2,000 returns none, both inside a `200` | Compare the first and last bar with the requested window | Re-request with a larger count or a shorter window; record the window actually returned |
+| JSON served as `text/html` | A kline host labels its JSON body `text/html`, which a strict reader takes for an error page | The feed declares its own payload kind, and the body is parsed as JSON and never rendered | The declared kind wins for that feed only |
+| Damaged bar segment | A vendor series carries a stretch where the low is zero, the high sits below the open, or the volume is scaled by 100, while the rest of the series is correct | Check every bar's own high-low bounds and compare every day against a second source | Exclude the series; a damaged segment is a data failure, not a market event |
+| Unstable intraday cells | A repeat fetch of the same kline request carries the same dates and closes but a different open, high, low, or volume on a few bars: the 2022-01-07 open came back as 281.410 and then 281.580, and the high as 284.220 and then 284.210 | Fetch the request twice and compare the two payloads cell by cell; the fidelity check holds determinism on the dates and the closes | Take the close only; a band takes no open, high, or low from a vendor kline, and the cells that moved are reported |
 
-Two traps above were seen in this repository's own runs; the rest were seen in the sibling
-project's runs on the dates shown. A trap that changes a conclusion is recorded in the
-round log in `docs/verification.md`.
+Seven traps above were seen in this repository's own runs and the eighth in the output of
+the local WorkBuddy tools; the rest were seen in the sibling project's runs. A trap that
+changes a conclusion is recorded in the round log in `docs/verification.md`.
 
 ## Point-In-Time Rules
 
@@ -180,6 +190,11 @@ Re-basing either side to the present answers a different question.
 - A vendor PE history is an index of the vendor's own restatements. When a decision rests
   on it, rebuild the denominator from filings at each date, or mark the series `Proxy only`
   and bound conviction at `medium`.
+- A vendor daily close is Tier 3. It may carry a point-in-time band only when the
+  two-source fidelity check below passes; then the price carries provenance
+  `vendor-derived`, conviction is bounded at `medium`, and the band cannot by itself
+  support an action stance. An exchange close file or a licensed `price-*` feed is Tier 2
+  and carries no such bound.
 - A band is rolling: each date is compared with the window that ended on that date. A single
   percentile for one fixed window is descriptive, and cannot stand in for the own-history
   test.
@@ -188,6 +203,36 @@ Re-basing either side to the present answers a different question.
 - When the point-in-time input cannot be reconstructed, say so and report the band as
   current-basis only. Do not present a full-sample band as if it were the price history a
   holder would have seen.
+
+## Two-Source Fidelity Check
+
+A vendor daily close stands in for the exchange record in a point-in-time band only when a
+second source, reached through a different host, reproduces its dates and closes. The check is a
+condition of use, not a convenience; `scripts/price_feed_check.py` runs it on two local
+snapshots.
+
+| # | Check | Passes when |
+|---|---|---|
+| 1 | Identifier echo | Each payload names the symbol that was requested |
+| 2 | Window span | The first and last bar fall inside the requested window, and the bar count is at least the declared share of the window's weekdays (0.9 unless stated) |
+| 3 | Date-set equality | Both sources carry the same trading dates |
+| 4 | Close equality | On every common date the two closes differ by no more than the tolerance (0.005 unless stated) |
+| 5 | Bar consistency | In every bar the low is positive, the open and close lie between the low and the high, and the volume is not negative |
+| 6 | Adjustment basis | Every declared split shows its price gap; a forward-adjusted series does not |
+| 7 | Determinism | A repeat fetch of the same request carries the same dates and closes; open, high, low, or volume cells that moved are reported, not failed |
+| 8 | Visible failure states | Each snapshot matches its envelope, and each payload was recognized: no business code, no error message, a data object |
+
+Determinism is held on the cells the price file carries, the date and the close. A repeat
+that moves an open, a high, a low, or a volume does not fail the check: the check reports
+how many bars moved and by how much, and the band takes none of those cells.
+
+What the check proves is that one mirror reproduces another mirror of the same upstream, on
+the dates checked, at the unadjusted basis. What it does not prove is that the close is the
+exchange's official close: two vendors serving one upstream are one source, not two, so the
+price stays Tier 3.
+
+A failed check is a data failure. The price file is not written and the band is not built
+from it. A check that was not run is a gap and is reported as one.
 
 ## Absent, Empty, And Unrecognized
 
@@ -214,6 +259,9 @@ Rules:
   whether the run reached it. "Not in the vendor feed" is not "not disclosed".
 - A generic provider error message is not a finding. Quote it, and classify the state
   before drawing any conclusion from the call.
+- A vendor payload that answers `200` with a business code, an error message, or no data
+  object is unrecognized, not an empty market. `data: null` under `rc: 100` is the host
+  saying it does not resolve the identifier.
 
 ## Payload Envelope
 

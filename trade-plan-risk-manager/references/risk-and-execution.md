@@ -14,7 +14,7 @@ Risk unit language can be used only as a framework:
 
 | Risk | What to check | Registry | If no source |
 |---|---|---|---|
-| Volatility | ATR, realized volatility, implied volatility, or recent gap behavior if sourced | `price-*`, `vendor-tencent-kline` for realized volatility; none for implied volatility | Mark the input `Unavailable`; no volatility-scaled stop distance or R arithmetic |
+| Volatility | ATR, realized volatility, implied volatility, or recent gap behavior if sourced | `price-*`, `vendor-eastmoney-kline`, `vendor-tencent-kline` for realized volatility; none for implied volatility | Mark the input `Unavailable`; no volatility-scaled stop distance or R arithmetic |
 | Liquidity | Average daily turnover, free float, bid-ask spread, suspension or limit risk | `vendor-tencent-quote` for turnover (Tier 3, disabled); none for spread or depth; float is a filing or exchange record | Liquidity is unmeasured; cap the read at `conditional setup` |
 | Event gap | Earnings, FDA/regulatory decision, policy decision, litigation, lockup, index change | `sec-submissions` for US filings; calendars are records a person reads | Add an event-risk caveat; no time stop can be set until the calendar is verified |
 | Borrow / short | Borrow availability, borrow cost, short-sale rules, squeeze risk | none | Conditional row: omit it or mark it `Unavailable` |

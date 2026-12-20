@@ -661,6 +661,179 @@ class HealthTests(LensDataCase):
             )
 
 
+EASTMONEY_PARAMS = {"secid": "105.NVDA", "klt": "101", "fqt": "0", "beg": "20240101", "end": "20240131"}
+TENCENT_PARAMS = {"symbol": "usNVDA.OQ", "beg": "2024-01-01", "end": "2024-01-31", "count": "300"}
+
+
+def eastmoney_body(*klines):
+    return json.dumps({"rc": 0, "rt": 17, "data": {"code": "NVDA", "market": 105, "klines": list(klines)}}).encode()
+
+
+def tencent_body(*bars, symbol="usNVDA.OQ", message="", day=True):
+    series = {"day": [list(bar) for bar in bars], "qt": {symbol: ["1", "2"]}} if day else {"qt": {}}
+    return json.dumps({"code": 0, "msg": message, "data": {symbol: series}}).encode()
+
+
+class VendorKlineTests(LensDataCase):
+    """The two vendor kline feeds, read by the readers this tool declares for them."""
+
+    def test_an_eastmoney_kline_counts_its_bars_and_reads_the_latest_date(self):
+        body = eastmoney_body(
+            "2024-01-02,492.440,481.680,492.950,475.950,41125422",
+            "2024-01-03,480.000,485.000,490.000,479.000,30000000",
+            "2024-01-04,485.000,488.000,489.000,484.000,25000000",
+        )
+        opener = FakeOpener(response(200, body))
+        envelope, code = self.fetch("vendor-eastmoney-kline", opener, params=EASTMONEY_PARAMS, allow_disabled=True)
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(envelope["state"], "ok")
+        self.assertEqual(envelope["periods"], 3)
+        self.assertEqual(envelope["as_of"], "2024-01-04")
+        self.assertIsNone(envelope["freshness"])
+        self.assertEqual(envelope["error"], None)
+        self.assertIn("secid=105.NVDA", opener.calls[0]["url"])
+        self.assertIn("fqt=0", opener.calls[0]["url"])
+        self.assertEqual(Path(envelope["snapshot"]).read_bytes(), body)
+        self.assertTrue(ld.sidecar_path(Path(envelope["snapshot"])).is_file())
+
+    def test_an_eastmoney_business_code_is_unrecognized_and_not_an_empty_market(self):
+        body = json.dumps({"rc": 100, "rt": 1, "data": None}).encode()
+        envelope, code = self.fetch("vendor-eastmoney-kline", FakeOpener(response(200, body)), params=EASTMONEY_PARAMS, allow_disabled=True)
+        self.assertEqual(code, ld.EXIT_UNRECOGNIZED)
+        self.assertEqual(envelope["state"], "unrecognized")
+        self.assertIn("business code 100", envelope["error"])
+        self.assertEqual(envelope["periods"], 0)
+
+    def test_a_tencent_kline_is_json_although_the_host_calls_it_html(self):
+        body = tencent_body(
+            ["2024-01-02", "492.440", "481.680", "492.950", "475.950", "41125422.000"],
+            ["2024-01-03", "480.000", "485.000", "490.000", "479.000", "30000000.000"],
+        )
+        opener = FakeOpener(response(200, body, "text/html; charset=UTF-8"))
+        envelope, code = self.fetch("vendor-tencent-kline", opener, params=TENCENT_PARAMS, allow_disabled=True)
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(envelope["state"], "ok")
+        self.assertEqual(envelope["periods"], 2)
+        self.assertEqual(envelope["as_of"], "2024-01-03")
+        self.assertTrue(opener.calls[0]["url"].endswith("param=usNVDA.OQ,day,2024-01-01,2024-01-31,300,"))
+
+    def test_a_tencent_series_with_no_bars_is_empty(self):
+        envelope, code = self.fetch("vendor-tencent-kline", FakeOpener(response(200, tencent_body(day=False), "text/html")), params=TENCENT_PARAMS, allow_disabled=True)
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(envelope["state"], "empty")
+        self.assertEqual(envelope["periods"], 0)
+        self.assertEqual(envelope["freshness"], "Unavailable")
+
+    def test_a_tencent_param_error_is_unrecognized(self):
+        body = json.dumps({"code": 0, "msg": "param error", "data": []}).encode()
+        envelope, code = self.fetch("vendor-tencent-kline", FakeOpener(response(200, body, "text/html")), params=TENCENT_PARAMS, allow_disabled=True)
+        self.assertEqual(code, ld.EXIT_UNRECOGNIZED)
+        self.assertEqual(envelope["state"], "unrecognized")
+        self.assertIn("param error", envelope["error"])
+
+    def test_the_generic_parser_would_misread_what_the_reader_reads(self):
+        # The reader exists because the generic parser counts these rows as one record with
+        # no market time, and reads a vendor's error payload as a success.
+        body = eastmoney_body("2024-01-02,492.440,481.680,492.950,475.950,41125422")
+        self.assertEqual(ld.parse_json(body), ld.Parsed("json", 1, None, None))
+        self.assertEqual(ld.parse_feed_json("vendor-eastmoney-kline", body), ld.Parsed("json", 1, "2024-01-02", None))
+        error = json.dumps({"rc": 100, "data": None}).encode()
+        self.assertEqual(ld.parse_json(error), ld.Parsed("json", 1, None, None))
+        self.assertIsNotNone(ld.parse_feed_json("vendor-eastmoney-kline", error).problem)
+
+    def test_offline_replays_a_vendor_kline(self):
+        body = eastmoney_body("2024-01-02,492.440,481.680,492.950,475.950,41125422")
+        online, online_code = self.fetch("vendor-eastmoney-kline", FakeOpener(response(200, body)), params=EASTMONEY_PARAMS, allow_disabled=True)
+        args = ld.build_parser().parse_args(["--offline", "fetch", "vendor-eastmoney-kline"] + [f"--param={key}={value}" for key, value in EASTMONEY_PARAMS.items()])
+        offline, offline_code = ld.command_fetch(args, registry=self.registry, snapshot_root=self.snapshots, environ=self.environ, opener=FakeOpener())
+        self.assertEqual(offline_code, online_code)
+        self.assertEqual(offline["retrieval"], "snapshot")
+        self.assertEqual(offline["periods"], 1)
+        self.assertEqual({k: v for k, v in offline.items() if k != "retrieval"}, {k: v for k, v in online.items() if k != "retrieval"})
+
+    def test_a_vendor_kline_is_refused_without_the_flag(self):
+        with self.assertRaises(ld.RefusedError):
+            self.fetch("vendor-eastmoney-kline", FakeOpener(response(200, eastmoney_body())), params=EASTMONEY_PARAMS)
+
+
+class VendorKlineHealthTests(LensDataCase):
+    """A disabled vendor feed is checked only when it is named and the flag is passed."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry_path = self.root / "feeds.json"
+        self.registry_path.write_text(ld.REGISTRY_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        self.catalogue_path = self.root / "market-data-feeds.md"
+        self.catalogue_path.write_text(ld.CATALOGUE_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def row(self):
+        return ld.feeds_by_id(json.loads(self.registry_path.read_text(encoding="utf-8")))["vendor-eastmoney-kline"]
+
+    def test_a_disabled_feed_is_refused_without_the_flag(self):
+        report, code = self.health(FakeOpener(response(200, eastmoney_body())), "--feed-id", "vendor-eastmoney-kline")
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(report["feeds"][0]["state"], "refused")
+        self.assertIn("--allow-disabled", report["feeds"][0]["error"])
+        self.assertEqual(report["recorded"], [])
+        self.assertEqual(report["verified"], [])
+
+    def test_a_disabled_feed_that_answers_records_its_date_and_keeps_its_status(self):
+        before = self.row()
+        opener = FakeOpener(response(200, eastmoney_body("2024-01-02,492.440,481.680,492.950,475.950,41125422")))
+        report, code = self.health(opener, "--feed-id", "vendor-eastmoney-kline", "--allow-disabled")
+        self.assertEqual(code, ld.EXIT_OK)
+        self.assertEqual(report["ok"], 1)
+        self.assertEqual(report["verified"], [])
+        self.assertEqual(report["recorded"], ["vendor-eastmoney-kline"])
+        after = self.row()
+        self.assertEqual(after["status"], "disabled")
+        self.assertEqual(after["last_checked"], "2026-12-06")
+        self.assertEqual(before["status"], "disabled")
+        lines = [line for line in self.catalogue_path.read_text(encoding="utf-8").split("\n") if line.startswith("| `vendor-eastmoney-kline` |")]
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].rstrip().endswith("| 2026-12-06 | disabled |"), lines[0])
+        errors = []
+        import validate_skills
+
+        validate_skills.check_feed_registry_parity(errors, self.registry_path, self.catalogue_path)
+        self.assertEqual(errors, [])
+
+    def test_a_tencent_probe_is_json_although_the_host_calls_it_html(self):
+        body = tencent_body(["2024-01-02", "492.440", "481.680", "492.950", "475.950", "41125422.000"])
+        opener = FakeOpener(response(200, body, "text/html; charset=UTF-8"))
+        report, _ = self.health(opener, "--feed-id", "vendor-tencent-kline", "--allow-disabled")
+        self.assertEqual(report["feeds"][0]["state"], "ok")
+        self.assertEqual(report["recorded"], ["vendor-tencent-kline"])
+        self.assertTrue(opener.calls[0]["url"].endswith("param=usNVDA.OQ,day,2024-01-01,2024-12-31,300,"))
+
+    def test_a_probe_that_carries_a_business_code_is_not_recorded(self):
+        before = self.row()
+        report, _ = self.health(
+            FakeOpener(response(200, json.dumps({"rc": 100, "data": None}).encode())),
+            "--feed-id",
+            "vendor-eastmoney-kline",
+            "--allow-disabled",
+        )
+        self.assertEqual(report["feeds"][0]["state"], "unrecognized")
+        self.assertIn("business code 100", report["feeds"][0]["error"])
+        self.assertEqual(report["recorded"], [])
+        self.assertEqual(self.row()["last_checked"], before["last_checked"])
+
+    def test_an_empty_probe_is_not_recorded(self):
+        report, _ = self.health(
+            FakeOpener(response(200, tencent_body(day=False), "text/html")),
+            "--feed-id",
+            "vendor-tencent-kline",
+            "--allow-disabled",
+        )
+        self.assertEqual(report["feeds"][0]["state"], "empty")
+        self.assertEqual(report["recorded"], [])
+
+    def test_allow_disabled_without_a_feed_id_is_a_usage_error(self):
+        with self.assertRaises(ld.UsageError):
+            self.health(FakeOpener(response(200, b"[]")), "--allow-disabled")
+
+
 class FilingDocumentTests(LensDataCase):
     """A filing document is fetched by its archive path and written as bytes."""
 

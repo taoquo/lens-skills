@@ -169,7 +169,7 @@ The output columns are `date,price,ttm_ni,shares,ttm_eps,pe,known_at,status,basi
 - `status` is `ok`, `missing:ttm`, `missing:shares`, `missing:eps`,
   `non-positive-earnings`, or `basis_unverified`. Only `ok` rows carry a multiple; the chart
   drops the others and counts them.
-- `basis` names the tags, the method, and any split a figure was restated for. `fact_ids`
+- `basis` names the tags, the method, any split a figure was restated for, and the price record when `--price-source` is given. `fact_ids`
   lists `concept|start|end|filed|accession` for every fact used.
 - The JSON summary lists the splits in `splits` and the rows left without a multiple by an
   unconfirmed basis in `basis_unverified`.
@@ -177,6 +177,30 @@ The output columns are `date,price,ttm_ni,shares,ttm_eps,pe,known_at,status,basi
 
 The price file is `date,close`, the unadjusted close. `--as-of` caps the rebuild and `--cik`
 asserts the filer. A missing series is never estimated; the row says why.
+
+A vendor daily close is Tier 3 and may stand in for the exchange close only when the two-source
+fidelity check passes. The two vendor kline feeds are disabled by default, so each fetch is a
+local snapshot run with `--allow-disabled`, and the payloads stay on the machine.
+
+```bash
+python3 -I scripts/lens_data.py fetch vendor-eastmoney-kline --allow-disabled \
+  --param secid=105.NVDA --param klt=101 --param fqt=0 --param beg=20210827 --param end=20260827
+python3 -I scripts/lens_data.py fetch vendor-tencent-kline --allow-disabled \
+  --param symbol=usNVDA.OQ --param beg=2021-08-27 --param end=2026-08-27 --param count=2000
+python3 -I scripts/price_feed_check.py \
+  --primary data/snapshots/vendor-eastmoney-kline/<snapshot>.json \
+  --secondary data/snapshots/vendor-tencent-kline/<snapshot>.json \
+  --symbol NVDA --start 2021-08-27 --end 2026-08-27 \
+  --splits 2024-06-10:10 --output nvda-close.csv
+```
+
+`scripts/price_feed_check.py` compares the two snapshots' dates and closes and writes the price
+file only when no check failed. It prints the `price-source` value to pass to `pit --price-source`,
+which records the feed and the snapshot digest in every row's `basis`. The checks, and what
+they do not prove, are the `Two-Source Fidelity Check` in `references/market-data-feeds.md`.
+
+A band built on this price is Tier 3: the price carries provenance `vendor-derived`, conviction
+is bounded at `medium`, and the band cannot by itself support an action stance.
 
 `--ni-tag` takes the tag that carries net income attributable to parent, which for a US filer
 is `us-gaap:NetIncomeLoss`. `us-gaap:ProfitLoss` includes noncontrolling interests; when the
@@ -194,7 +218,7 @@ The density of the collection decides what a window means. Each row is one serie
 | Preliminary results (a flash report, or a pre-announcement that states a figure) | One value per announcement | Not part of the TTM; a provisional series that uses one is labelled `estimated` until the report is filed | The figure, its date, and the later reported figure |
 | TTM net profit | Recomputed at every market-cap date | The latest four consecutive quarters with `published_at` on or before that date | `known_at`, the latest `published_at` among the four |
 | Adjusted (扣非) profit | One value per quarter | The same derivation on the adjusted series | The same fields |
-| Closing price | One value per trading day | The unadjusted close; no forward adjustment | Date, close, source |
+| Closing price | One value per trading day | The unadjusted close; no forward adjustment | Date, close, source, and its tier |
 | Total shares | One value per disclosure | The cover-page or period-end count of all classes, known on that date | Count, its as-of date, its `published_at` |
 | Total market cap | One value per trading day | Close times total shares on that date, on one share basis | Date, market cap |
 | Trading calendar | Every trading day | The exchange calendar; no interpolation | The calendar used |
@@ -227,7 +251,7 @@ The utility checks the knowledge date only in the price-with-earnings format of 
 - Members: a point-in-time list, the index as it was on each date, or a fixed list, today's members carried back. State which. A fixed list carries survivorship bias and is descriptive.
 - A member is in both sums on a date or in neither. A member whose TTM is not yet known on that date is out of both sums. If the summed profit is at or below zero, the multiple is unavailable.
 - Weights: none. The ratio of sums is not the cap-weighted average of member P/Es that an index provider publishes, which is what `market-regime-monitor` means by `Index PE(TTM)`. The two are different numbers; keep one construction per series.
-- Evidence: member earnings are Tier 1 from filings and member market caps are Tier 2. A vendor's ready-made industry or index P/E is Tier 3 and usually a different construction; use it as a cross-check only.
+- Evidence: member earnings are Tier 1 from filings, and member market caps carry the tier of their closes under the Stage 3 rule. A vendor's ready-made industry or index P/E is Tier 3 and usually a different construction; use it as a cross-check only.
 - The aggregate band is context for the layer that owns the subject. It is not a company T1 and cannot support a company label.
 
 ## 3. Quick start
@@ -576,7 +600,8 @@ Result: current PE 43.55x, lower 36.01x, middle 45.17x, upper 59.63x, percentile
 rising. The multiple sits inside its own band, a little below the rolling middle.
 
 In the case this is not test T1. T1 is `Missing`: the only dated price series is illustrative, so
-there is no Tier 2 unadjusted close to build a point-in-time PE band, and the exhibit's pinned
+there is no unadjusted close from a record, Tier 2 or vendor, to build a point-in-time PE band,
+and the exhibit's pinned
 lower edge and 2.98th-percentile band width would not support a read even if the prices were real.
 T2 is `Missing` (the real 10-year yield is 2.34 percent on 2026-08-27, but the earnings yield needs
 a real price and the denominator is `Unverified`), T3 is `Missing` (no WACC can be built: no equity
@@ -647,6 +672,8 @@ needs the full daily series rather than the chart's twelve dated samples.
 - [ ] Collection density stated: earnings per quarter with disclosure dates, market cap per trading day, or weekly with the window consequence.
 - [ ] Series labelled as known on each date, or period-aligned and descriptive.
 - [ ] TTM denominator reconciled to filings, or conviction bounded at `medium`.
+- [ ] Price record stated: a Tier 2 source, or a vendor close that passed the two-source fidelity
+      check, labelled `vendor-derived` with conviction bounded at `medium`.
 - [ ] Reported versus adjusted convention stated and not mixed.
 - [ ] Total market cap and all share classes; share count changes handled.
 - [ ] For a basket: member rule, the same members in both sums, and no weights.

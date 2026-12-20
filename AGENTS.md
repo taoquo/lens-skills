@@ -81,6 +81,17 @@ python3 scripts/lens_data.py pit \
   --ni-tag us-gaap:NetIncomeLoss \
   --output pe-pit.csv
 
+# A vendor daily close for that rebuild: two local snapshots, compared on dates and closes
+python3 scripts/lens_data.py fetch vendor-eastmoney-kline --allow-disabled \
+  --param secid=105.NVDA --param klt=101 --param fqt=0 --param beg=20210827 --param end=20260827
+python3 scripts/lens_data.py fetch vendor-tencent-kline --allow-disabled \
+  --param symbol=usNVDA.OQ --param beg=2021-08-27 --param end=2026-08-27 --param count=2000
+python3 scripts/price_feed_check.py \
+  --primary data/snapshots/vendor-eastmoney-kline/<snapshot>.json \
+  --secondary data/snapshots/vendor-tencent-kline/<snapshot>.json \
+  --symbol NVDA --start 2021-08-27 --end 2026-08-27 \
+  --output close.csv
+
 # Valuation arithmetic (rates are decimals)
 python3 scripts/lens_calc.py spread --beta 1.2 --erp 0.05 --g 0.02
 python3 scripts/lens_calc.py wacc --input wacc-input.json
@@ -118,7 +129,8 @@ skill, so read its per-skill `ERROR:` lines rather than trying to check one skil
 
 The script tools are standard library only. `scripts/lens_data.py` is the only one that
 opens a connection, and the tests exercise it with a fake opener and a dead proxy, so no
-test reaches a host.
+test reaches a host. `scripts/price_feed_check.py` reads two snapshots and opens no
+connection.
 
 The validator and the checker cover structure and wording, not behavior. The behavioral
 scenario matrix and the append-only round log are in `docs/verification.md`; a `Not run` row
@@ -361,7 +373,12 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   `scripts/lens_data.py health` succeeds and records the date. A fetch writes a snapshot
   and its envelope; `--offline` replays a snapshot and never opens a connection. A
   `user-agent-contact` feed needs `LENS_CONTACT` in the environment: never invent a contact
-  address. No API key is written into the repository or into a snapshot.
+  address. No API key is written into the repository or into a snapshot. The two vendor
+  kline feeds are `disabled`: `health --allow-disabled --feed-id` records a check date and
+  leaves the status as it is, and a fetch needs `--allow-disabled`. A vendor close becomes
+  a band's price only through `scripts/price_feed_check.py`, which writes `date,close` when
+  no check fails; `pit --price-source` records the feed and the snapshot digest in every
+  row's `basis`.
 - **The arithmetic lives in `scripts/lens_calc.py`.** A method file names the function it
   calls, and rates are decimals everywhere. `scripts/pe_band_chart.py` delegates its band
   math to the calculator, so the chart and the CLI cannot drift.
@@ -385,7 +402,11 @@ A rule is added when a real drift was found, not to pad the list. The checker re
   a guessed rate makes T3 `not solvable`. T2's required spread uses the same ERP family as the
   WACC. The band itself uses
   rolling, point-in-time windows; a full-sample band is descriptive only and cannot support a
-  standalone action stance. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
+  standalone action stance. Its price is Tier 2 from an exchange close file or a licensed
+  `price-*` feed; a vendor daily close is Tier 3 and carries the band only when the
+  two-source fidelity check in `references/market-data-feeds.md` passes, and then the price
+  is `vendor-derived`, conviction is bounded at `medium`, and the band cannot by itself
+  support an action stance. The repo utility is `scripts/pe_band_chart.py` (dependency-free, not
   packaged into `dist/`), including the `--real-yield-input` spread; the user guide is
   `docs/valuation-band.md` with a Chinese mirror at `docs/valuation-band.zh-CN.md`. The typeset
   case builds its Folio `line-chart` fixture from `examples/data/chain-nvda-band.csv` and fills

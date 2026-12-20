@@ -285,6 +285,26 @@ class PitTests(unittest.TestCase):
         )
         self.assertEqual(summary["warnings"], [])
 
+    def test_the_price_source_is_written_into_every_row(self):
+        rows, summary = self.build(price_source="vendor-eastmoney-kline@sha256:ab12cd34")
+        self.assertEqual(summary["price_source"], "vendor-eastmoney-kline@sha256:ab12cd34")
+        self.assertEqual(
+            rows["2026-05-15"]["basis"],
+            "price=vendor-eastmoney-kline@sha256:ab12cd34;ni=us-gaap:NetIncomeLoss;shares=dei-cover-page;pe=price*shares/ttm_ni",
+        )
+        self.assertTrue(all(row["basis"].startswith("price=") for row in rows.values()))
+
+    def test_a_price_source_that_would_break_the_basis_column_is_refused(self):
+        for bad in ("a;b", "a b", "", "=x"):
+            with self.subTest(bad):
+                with self.assertRaises(ld.UsageError):
+                    self.build(price_source=bad)
+
+    def test_without_a_price_source_the_basis_is_unchanged(self):
+        rows, summary = self.build()
+        self.assertIsNone(summary["price_source"])
+        self.assertNotIn("price=", rows["2026-05-15"]["basis"])
+
     def test_the_trailing_twelve_months_cross_the_fiscal_year(self):
         rows, _ = self.build()
         identifiers = rows["2026-05-15"]["fact_ids"].split(";")
@@ -725,6 +745,21 @@ class PitCommandTests(TempCase):
         self.assertEqual(rows[1]["ttm_eps"], "0.44")
         self.assertEqual(rows[1]["pe"], "50")
 
+    def test_the_price_source_reaches_the_summary_and_the_rows(self):
+        out = self.dir / "pit.csv"
+        result = self.run_pit(
+            "--facts", str(self.facts),
+            "--prices", str(self.prices),
+            "--ni-tag", NI,
+            "--price-source", "vendor-eastmoney-kline@sha256:ab12cd34",
+            "--output", str(out),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["price_source"], "vendor-eastmoney-kline@sha256:ab12cd34")
+        with out.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertTrue(all(row["basis"].startswith("price=vendor-eastmoney-kline@sha256:ab12cd34;") for row in rows))
+
     def test_usage_errors_exit_two(self):
         out = str(self.dir / "pit.csv")
         base = ["--facts", str(self.facts), "--prices", str(self.prices), "--output", out]
@@ -732,6 +767,7 @@ class PitCommandTests(TempCase):
             "tag without taxonomy": base + ["--ni-tag", "NetIncomeLoss"],
             "bad as-of": base + ["--ni-tag", NI, "--as-of", "2026/06/15"],
             "wrong cik": base + ["--ni-tag", NI, "--cik", "2"],
+            "price source with a semicolon": base + ["--ni-tag", NI, "--price-source", "a;b"],
         }
         for name, args in cases.items():
             with self.subTest(name):

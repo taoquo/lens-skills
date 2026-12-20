@@ -183,6 +183,108 @@ scenario has been run against the gate, and the scenarios that would exercise it
 
 ## Rounds
 
+### Round 2026-12-20 — the vendor daily close: two kline feeds, the two-source fidelity check, and the first band built on a checked price
+
+**Goal.** Give the point-in-time band a price input that can be produced on this machine, and
+say what it is worth. A band could be built only from a Tier 2 exchange close file or a
+licensed `price-*` feed, and neither was reachable from here. The method amendment this round
+carries: a vendor daily close is Tier 3 and may carry a band only when a second source, on
+another host, reproduces its dates and closes; then the price is `vendor-derived`, conviction
+is bounded at `medium`, and the band cannot by itself support an action stance. `VERSION` stays
+0.19 and the change sits under `Unreleased`.
+
+**Method.**
+
+- `scripts/feeds.json` and the registry tables in `references/market-data-feeds.md` gained
+  `vendor-eastmoney-kline` and `vendor-tencent-kline` (25 feeds). Both are Tier 3, need no
+  auth, and stay `disabled` with licence `unknown; local snapshot only`: a fetch needs
+  `--allow-disabled`, and `health --allow-disabled --feed-id` records a check date without
+  changing the status.
+- `scripts/lens_data.py` gained per-feed readers for the two payloads, a declared payload
+  kind, `health --allow-disabled`, and `pit --price-source`, which writes the price record
+  into every row's `basis`.
+- `scripts/price_feed_check.py` (new) runs the eight checks on two local snapshots, opens no
+  connection, and writes `date,close` only when no check fails.
+- `references/market-data-feeds.md` gained the Two-Source Fidelity Check section, the
+  vendor-close rule under Point-In-Time Rules, six Known Traps rows, and the rule that a
+  `200` carrying a business code is unrecognized.
+- `equity-research/references/valuation-band.md`, `docs/valuation-band.md`,
+  `docs/valuation-band.zh-CN.md`, and the five skill reference files that name the price's
+  tier carry the two-branch rule.
+- Tests: `scripts/test_price_feed_check.py` (new, 30 tests); `scripts/test_lens_data.py`
+  86 → 100; `scripts/test_pit.py` 89 → 93.
+
+**Checks run.**
+
+| Check | Method | Result |
+|---|---|---|
+| Feed health | `python3 scripts/lens_data.py health --feed-id vendor-eastmoney-kline --feed-id vendor-tencent-kline --allow-disabled` | `checked 2, ok 2, recorded 2`; both rows carry `last_checked` 2026-12-20 and stay `disabled` |
+| Fetch, primary | `python3 scripts/lens_data.py fetch vendor-eastmoney-kline --allow-disabled --param secid=105.NVDA --param klt=101 --param fqt=0 --param beg=20210827 --param end=20260827`, twice | both `ok`, 1,255 bars, as_of 2026-08-27; the two bodies differ |
+| Fetch, secondary | `python3 scripts/lens_data.py fetch vendor-tencent-kline --allow-disabled --param symbol=usNVDA.OQ --param beg=2021-08-27 --param end=2026-08-27 --param count=2000`, twice | both `ok`, 1,255 bars; the two bodies are byte-identical |
+| Two-source fidelity | `python3 -I scripts/price_feed_check.py` on the four snapshots, with `--splits 2024-06-10:10` | 8 pass, 0 fail, 0 not run; `data/price-checks/nvda-close.csv` written, 1,255 rows, 2021-08-27 226.36 to 2026-08-27 227.98 |
+| Point-in-time rebuild | `python3 scripts/lens_data.py pit` on that file, the local NVDA companyfacts snapshot, and `--price-source vendor-eastmoney-kline@sha256:f491fbf03162` | 1,255 ok, 0 missing TTM, 0 missing shares, 0 non-positive earnings, 0 basis unverified; the 2024-06-10 split, ratio 10.0, found from the price gap |
+| Band | `python3 scripts/pe_band_chart.py` on the rebuilt series, window 750 | latest 2026-08-27: PE 28.49, band 40.12 / 53.18 / 72.36, percentile 0.27, slope falling |
+| Band diagnostics | the same command with `--diagnostics` | effective sample 745 of 750; pinned segment; the upper band held 109.4532 for 316 observations, 2024-11-14 to 2026-02-20; band width at its 4.08th percentile |
+| Script tests | `bash scripts/test.sh` | 791 tests in 9 suites, all pass |
+| Packages | `bash scripts/build-skills.sh` | 6 packages rebuilt |
+| Structural validation | `REQUIRE_DIST=1 bash scripts/validate-skills.sh` | Pass — 6 skills |
+| Wording | `bash scripts/check-consistency.sh` | `0 drift across 20 rules; 109 files scanned` |
+| English edition against its card | `python3 scripts/validate_output.py --companion examples/lens-v019-chain-nvda.audit.md examples/data/chain-nvda-state.json examples/lens-v019-chain-nvda.html` | `0 failed of 47 checks` |
+| Chinese edition against its card | the same command with `--lang zh-CN`, the Chinese companion, and the Chinese edition | `0 failed of 47 checks` |
+| Card as a log record | `python3 scripts/lens_log.py validate examples/data/chain-nvda-state.json` | exit 0 |
+
+The pinned upper band is the 2023 earnings trough: PE stood above 100 on 192 sessions between
+2021-11-04 and 2023-11-20 and peaked at 244.75 on 2023-07-18, so the 80th percentile of a
+750-session window held one value while that block sat at the top of the window.
+
+**Bugs found by testing, not by reading.**
+
+1. **The generic parser read both kline payloads as one period with no date.** `periods` was
+   1 and `as_of` was absent, because the count came from the top-level object. Per-feed
+   readers now count bars and take the last bar's date.
+2. **A business error inside a `200` was `ok`.** `{"rc": 100, "data": null}` parsed without
+   complaint. It is now unrecognized, with the code quoted.
+3. **The Tencent body was not recognized as JSON.** The host labels it `text/html`; a feed
+   may now declare its payload kind.
+4. **`health` could not probe a disabled feed, and wrote `status: verified` for every feed it
+   probed.** It now takes `--allow-disabled --feed-id` and records a check date without
+   changing the status.
+5. **The determinism check failed on a real repeat.** The first definition held every cell
+   equal; a repeat Eastmoney fetch moved the 2022-01-07 open from 281.410 to 281.580 and the
+   high from 284.220 to 284.210. Determinism is now held on the dates and the closes, the
+   cells the price file carries. Across the two fetches 54 bars differ in open, high, low, or
+   volume, by at most 0.17, and one bar's amount differs; the closes and the volumes are
+   identical. The moved cells are reported, not failed, and the trap is in the Known Traps
+   table.
+6. **The checker's own tests failed on the first run.** A split outside the series was
+   reported as a failure rather than `not run`; `--symbol` normalization stripped a market
+   prefix from a bare ticker such as `SHW`; a close of `200.2` did not equal `200.200`; and
+   the text-report test split on whitespace. All four were fixed in the checker.
+
+**Review findings.**
+
+1. **The fidelity condition was first written as "bar for bar"**, in
+   `references/market-data-feeds.md`, `docs/valuation-band.md`, both READMEs, and `AGENTS.md`.
+   The check compares dates and closes, not open, high, low, or volume. The five places now
+   say so.
+
+**Not verified.**
+
+- No exchange close file was compared with the vendor close. The check shows that one mirror
+  reproduces another; it does not show that the close is the exchange's official close, and
+  the price stays Tier 3.
+- The two vendor feeds stay `disabled`. The licence is not established, so no snapshot leaves
+  this machine and no run may depend on them as a source of record.
+- One symbol and one market went through the eight checks: NVDA on Nasdaq, 2021-08-27 to
+  2026-08-27. The A-share and HK identifier forms were probed by hand, not through
+  `scripts/lens_data.py fetch`, and no other symbol was checked.
+- The band built here was not carried into a skill run. The example
+  `examples/lens-v019-chain-nvda` is unchanged, and its price path is still a seeded random
+  walk.
+- The pinned upper band and the narrow width are reported as diagnostics. Nothing in the
+  method says what a reader should do with them.
+- No behavioral scenario was run.
+
 ### Round 2026-12-19b — the reader layer: four structure checks, the comprehension dimension, the audit companions, the length budget, and the case rebuilt on them
 
 **Goal.** Finish the reader layer the round above defined. The diagnosis named five gaps
@@ -2820,9 +2922,11 @@ file changed format.
 
 - No automated model-behavior harness runs the scenario matrix. A `Not run` row is a gap,
   not a pass.
-- No live equity price series is used. The chain case's filings, Treasury yields, and VIX
-  close are dated records, point-in-time as of 2026-08-27; its equity price path is a seeded
-  random walk, so its valuation band is illustrative and carries treatment `Exclude`.
+- No live equity price series is used in an example. The chain case's filings, Treasury
+  yields, and VIX close are dated records, point-in-time as of 2026-08-27; its equity price
+  path is a seeded random walk, so its valuation band is illustrative and carries treatment
+  `Exclude`. A vendor daily close for NVDA was fetched and checked in round 2026-12-20; it is
+  Tier 3, it stays on this machine, and it is not in the case.
 - The seven pre-v0.15 cases, their builders, and the illustrative PE series were deleted in
   round 2026-12-06h. The English and Chinese editions of `examples/lens-v019-chain-nvda`
   are the only cases; their PDF and PNG are renders of the HTML the builder exports.

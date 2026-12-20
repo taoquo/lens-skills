@@ -22,8 +22,12 @@ Contract
 * A failed field is never filled by estimate. A payload with no retrieval time is
   `Undated`; a value that could not be obtained is `Unavailable`.
 * `periods` counts the periods the payload carries: data rows for a list or a CSV,
-  distinct period ends for an XBRL fact set, one for a single record, zero for an
-  empty payload.
+  distinct period ends for an XBRL fact set, bars for a vendor kline that declares a
+  reader, one for a single record, zero for an empty payload.
+* A feed whose payload nests its rows in a shape of its own, or whose host labels its
+  JSON `text/html`, declares a reader and a kind in this file. The generic parser counts
+  such a payload as one record and reads a vendor's error payload as a success, so the
+  declared reader is what makes the envelope tell the truth.
 * Downloading and parsing are separate: the fetcher writes bytes, the parser reads the
   file. A command that reads a snapshot runs Python in isolated mode (`-I`), which this
   script starts for itself.
@@ -110,6 +114,9 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ACCESSION_RE = re.compile(r"^\d{10}-?\d{2}-?\d{6}$")
 DOCUMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:htm|html|txt|xml)$", re.IGNORECASE)
 STAMP_RE = re.compile(r"^\d{8}T\d{6}Z")
+# The record a price series came from, as written into a row's basis: a feed id and a
+# snapshot digest, with nothing that could break the `;`-separated column or the CSV.
+PRICE_SOURCE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:@/+-]*$")
 SIDECAR_SUFFIX = ".envelope.json"
 FEED_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9.*-]*)`\s*\|(.+)\|\s*$")
 JSON_TYPES = frozenset({"application/json", "text/json", "application/x-json", "application/vnd.api+json"})
@@ -175,8 +182,14 @@ PROBES = {
     "treasury-nominal-yield": {"year": "{year}"},
     "cboe-vix-history": {},
     "fred-series": {"series": "DGS10"},
+    # Vendor klines: a fixed past window, so the probe is small and answers the same way twice.
+    "vendor-eastmoney-kline": {"secid": "105.NVDA", "klt": "101", "fqt": "0", "beg": "20240101", "end": "20241231"},
+    "vendor-tencent-kline": {"symbol": "usNVDA.OQ", "beg": "2024-01-01", "end": "2024-12-31", "count": "300"},
 }
 ENABLED_STATUSES = ("candidate", "verified")
+# Feeds whose host labels the payload as something it is not. The declared kind wins for
+# that feed only; every other feed is sniffed.
+FEED_KINDS = {"vendor-tencent-kline": "json"}
 
 # Point-in-time stitching.
 QUARTER_MIN_DAYS = 80
@@ -610,6 +623,102 @@ def parse_json(raw: bytes) -> Parsed:
     return Parsed("json", 1 if data else 0, market_time_of([data]), None)
 
 
+class VendorBars(NamedTuple):
+    """What a vendor kline reader returns: the symbol the payload echoes, its bars as
+    lists of string cells (date, open, close, high, low, volume, then the vendor's own),
+    and the problem that makes the payload unusable, when there is one."""
+
+    symbol: Optional[str]
+    bars: List[List[str]]
+    problem: Optional[str]
+
+
+def eastmoney_kline(data: Any) -> VendorBars:
+    """push2his: `{"rc": 0, "data": {"code": "NVDA", "klines": ["2024-01-02,492.44,...", ...]}}`.
+
+    An identifier the host does not resolve answers `rc: 100` with `data: null` inside an
+    HTTP 200, and a request with no date range answers `rc: 102`.
+    """
+    if not isinstance(data, dict):
+        return VendorBars(None, [], "the top-level JSON value is not an object")
+    code = data.get("rc")
+    if code is not None and str(code) != "0":
+        return VendorBars(None, [], f"the payload carries business code {code!r} and no series")
+    payload = data.get("data")
+    if not isinstance(payload, dict):
+        return VendorBars(None, [], "the payload carries no data object; the identifier was not resolved by this source")
+    symbol = payload.get("code") if isinstance(payload.get("code"), str) else None
+    klines = payload.get("klines")
+    if not isinstance(klines, list):
+        return VendorBars(symbol, [], "the data object carries no klines list")
+    return VendorBars(symbol, [row.split(",") for row in klines if isinstance(row, str)], None)
+
+
+def tencent_kline(data: Any) -> VendorBars:
+    """ifzq: `{"code": 0, "msg": "", "data": {"usNVDA.OQ": {"day": [["2024-01-02", ...], ...]}}}`.
+
+    The host answers `code: 0` with an empty `day` list for an identifier it does not
+    resolve, and says why a request was malformed in `msg`. The adjustment decides which
+    array holds the bars; this registry's endpoint asks for the unadjusted `day`.
+    """
+    if not isinstance(data, dict):
+        return VendorBars(None, [], "the top-level JSON value is not an object")
+    message = data.get("msg")
+    if message:
+        return VendorBars(None, [], "the payload carries msg: " + quote_message(message))
+    payload = data.get("data")
+    if not isinstance(payload, dict):
+        return VendorBars(None, [], "the payload carries no data object; a malformed request answers an empty list")
+    bars: List[List[str]] = []
+    symbol: Optional[str] = None
+    for key, series in payload.items():
+        if not isinstance(series, dict):
+            continue
+        for name in ("day", "qfqday", "hfqday"):
+            rows = series.get(name)
+            if isinstance(rows, list):
+                symbol = symbol or key
+                bars.extend(row for row in rows if isinstance(row, list))
+    return VendorBars(symbol, bars, None)
+
+
+# Feeds whose payload nests its rows in a shape the generic parser cannot see. Without a
+# reader such a payload counts as one record with no market time, and an error payload
+# counts as a success.
+FEED_PARSERS: Dict[str, Callable[[Any], VendorBars]] = {
+    "vendor-eastmoney-kline": eastmoney_kline,
+    "vendor-tencent-kline": tencent_kline,
+}
+
+
+def parse_feed_json(feed_id: Optional[str], raw: bytes) -> Parsed:
+    """Parse a JSON snapshot, by the feed's own reader when it declares one."""
+    reader = FEED_PARSERS.get(feed_id or "")
+    if reader is None:
+        return parse_json(raw)
+    try:
+        data = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return Parsed("json", 0, None, f"not valid JSON: {exc}")
+    problem = json_problem(data)
+    if problem:
+        return Parsed("json", 0, None, problem)
+    result = reader(data)
+    if result.problem:
+        return Parsed("json", 0, None, result.problem)
+    dates = [bar[0].strip() for bar in result.bars if bar and isinstance(bar[0], str)]
+    return Parsed("json", len(result.bars), latest_market_time(dates), None)
+
+
+def payload_kind(feed: Dict[str, Any], body: bytes, content_type: str) -> Optional[str]:
+    """The kind of a payload. A feed whose host mislabels its body declares the kind itself."""
+    feed_id = feed.get("feed_id", "")
+    if feed_id in DOCUMENT_FEEDS:
+        return sniff_kind(body, content_type, allow_html=True)
+    declared = FEED_KINDS.get(feed_id)
+    return declared if declared else sniff_kind(body, content_type)
+
+
 def decode_text(raw: bytes) -> str:
     for encoding in ("utf-8-sig", "gb18030", "latin-1"):
         try:
@@ -637,7 +746,7 @@ def parse_csv(raw: bytes) -> Parsed:
     return Parsed("csv", len(data_rows), latest_market_time(times), None)
 
 
-def parse_payload(path: Path, kind: str) -> Parsed:
+def parse_payload(path: Path, kind: str, feed_id: Optional[str] = None) -> Parsed:
     """Read a snapshot file. The file is data: it is parsed, never executed.
 
     A document is not parsed here. Its bytes are counted, and reading its text is a
@@ -646,7 +755,7 @@ def parse_payload(path: Path, kind: str) -> Parsed:
     raw = path.read_bytes()
     if kind == "html":
         return Parsed("html", 1 if raw.strip() else 0, None, None)
-    return parse_json(raw) if kind == "json" else parse_csv(raw)
+    return parse_feed_json(feed_id, raw) if kind == "json" else parse_csv(raw)
 
 
 # --------------------------------------------------------------------------------------
@@ -805,11 +914,11 @@ def fetch_offline(
         "tier": feed.get("tier"),
     }
     document = feed_id in DOCUMENT_FEEDS
-    kind = sniff_kind(raw, "", allow_html=document)
+    kind = payload_kind(feed, raw, "")
     if kind is None:
         envelope["error"] = "the snapshot is not an HTML document" if document else "the snapshot is neither JSON nor CSV"
         return finish(envelope, "unrecognized", EXIT_UNRECOGNIZED)
-    parsed = parse_payload(snapshot, kind)
+    parsed = parse_payload(snapshot, kind, feed_id)
     envelope["periods"] = parsed.periods
     if not as_of:
         envelope["as_of"] = parsed.market_time
@@ -947,7 +1056,7 @@ def command_fetch(
     moment = now()
     content_type = response.headers.get("content-type", "")
     document = feed["feed_id"] in DOCUMENT_FEEDS
-    kind = sniff_kind(response.body, content_type, allow_html=document)
+    kind = payload_kind(feed, response.body, content_type)
     snapshot = write_snapshot(snapshot_root, feed["feed_id"], params, moment, kind, response.body)
     envelope["snapshot"] = display_path(snapshot)
     envelope["sha256"] = hashlib.sha256(response.body).hexdigest()
@@ -958,7 +1067,7 @@ def command_fetch(
         )
         result = finish(envelope, "unrecognized", EXIT_UNRECOGNIZED)
     else:
-        parsed = parse_payload(snapshot, kind)
+        parsed = parse_payload(snapshot, kind, feed["feed_id"])
         envelope["periods"] = parsed.periods
         if not args.as_of:
             envelope["as_of"] = parsed.market_time
@@ -993,9 +1102,16 @@ def command_health(
     sleeper: Callable[[float], None] = time.sleep,
     now: Callable[[], datetime] = now_utc,
 ) -> Tuple[Dict[str, Any], int]:
-    """Check the enabled feeds. A feed that answers is marked verified with today's date."""
+    """Check the enabled feeds. A feed that answers is marked verified with today's date.
+
+    A disabled feed is checked only when it is named and `--allow-disabled` is passed. Its
+    check date is recorded and its status is left as it is: a vendor endpoint stays off
+    until its licence is established.
+    """
     if args.offline:
         raise UsageError("health needs the network; --offline cannot check a feed")
+    if args.allow_disabled and not args.feed_id:
+        raise UsageError("--allow-disabled checks the feeds named by --feed-id")
     environ = os.environ if environ is None else environ
     limiter = RateLimiter() if limiter is None else limiter
     known = feeds_by_id(registry)
@@ -1010,6 +1126,7 @@ def command_health(
     moment = now()
     results = []
     verified: Dict[str, Dict[str, Any]] = {}
+    recorded: Dict[str, Dict[str, Any]] = {}
     for feed in selected:
         feed_id = feed["feed_id"]
         entry: Dict[str, Any] = {"feed_id": feed_id, "checked_at": iso(now()), "state": "failed", "http_status": None, "url": None, "error": None}
@@ -1019,7 +1136,7 @@ def command_health(
             if params is None:
                 raise RefusedError(f"{feed_id} has no known-positive probe in this tool")
             url = build_url(feed.get("endpoint", ""), feed_params(feed_id, params))
-            headers = check_policy(feed, environ)
+            headers = check_policy(feed, environ, args.allow_disabled)
         except LensDataError as exc:
             entry["state"] = "refused" if isinstance(exc, RefusedError) else "unconfigured"
             entry["error"] = str(exc)
@@ -1039,19 +1156,28 @@ def command_health(
             entry["error"] = "HTTP 404: the probe identifier was not resolved"
         elif response.status != 200:
             entry["error"] = f"HTTP {response.status}: {body_snippet(response.body)}".rstrip(": ")
-        elif sniff_kind(response.body, response.headers.get("content-type", ""), allow_html=feed_id in DOCUMENT_FEEDS) is None:
+        elif payload_kind(feed, response.body, response.headers.get("content-type", "")) is None:
             entry["state"] = "unrecognized"
             entry["error"] = (
                 "the response is not an HTML document" if feed_id in DOCUMENT_FEEDS else "the response is neither JSON nor CSV"
             )
         else:
-            entry["state"] = "ok"
-            verified[feed_id] = {"last_checked": moment.date().isoformat(), "status": "verified"}
+            parsed = parse_feed_json(feed_id, response.body) if feed_id in FEED_PARSERS else None
+            if parsed is not None and (parsed.problem or not parsed.periods):
+                entry["state"] = "unrecognized" if parsed.problem else "empty"
+                entry["error"] = parsed.problem or "the probe returned no rows"
+            else:
+                entry["state"] = "ok"
+                if feed.get("status") == "disabled":
+                    recorded[feed_id] = {"last_checked": moment.date().isoformat()}
+                else:
+                    verified[feed_id] = {"last_checked": moment.date().isoformat(), "status": "verified"}
 
-    if verified:
-        update_registry_rows(registry_path, verified)
+    updates = {**verified, **recorded}
+    if updates:
+        update_registry_rows(registry_path, updates)
         if catalogue_path is not None and catalogue_path.is_file():
-            update_catalogue_rows(catalogue_path, verified, list(registry.get("columns", [])))
+            update_catalogue_rows(catalogue_path, updates, list(registry.get("columns", [])))
         else:
             sys.stderr.write(f"{TOOL}: no catalogue to sync; update the registry tables by hand\n")
     report = {
@@ -1059,6 +1185,7 @@ def command_health(
         "checked": len(results),
         "ok": sum(1 for entry in results if entry["state"] == "ok"),
         "verified": sorted(verified),
+        "recorded": sorted(recorded),
         "feeds": results,
     }
     health_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1445,6 +1572,7 @@ def build_pit(
     pe_method: str = "market-cap",
     price_basis: str = "unadjusted",
     declared_splits: Optional[List[Tuple[date, float]]] = None,
+    price_source: Optional[str] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Pair every price date with the earnings and the share count known on that date.
 
@@ -1458,11 +1586,19 @@ def build_pit(
     the count are on one basis. A count jump no price move confirms, and a halved price
     on a day the snapshot has no later count for, leave the rows that use the older
     figures `basis_unverified` with no multiple.
+
+    `price_source` names the record the prices came from, such as
+    `vendor-eastmoney-kline@sha256:ab12cd34`, and is written into every row's basis.
     """
     if pe_method not in ("market-cap", "eps"):
         raise UsageError(f"unknown --pe-method {pe_method!r}")
     if price_basis not in ("unadjusted", "adjusted"):
         raise UsageError(f"unknown --price-basis {price_basis!r}")
+    if price_source is not None and not PRICE_SOURCE_RE.match(price_source):
+        raise UsageError(
+            "--price-source expects a record name such as vendor-eastmoney-kline@sha256:ab12cd34, "
+            "with no spaces or semicolons"
+        )
     facts_by_tag = {tag: concept_facts(payload, tag) for tag in ni_tags}
     eps_facts = concept_facts(payload, EPS_TAG) if pe_method == "eps" else []
     visible = [(day, price) for day, price in prices if as_of is None or day <= as_of]
@@ -1487,7 +1623,7 @@ def build_pit(
         identifiers: List[str] = []
         basis_identifiers: List[str] = []
         known: Optional[date] = None
-        basis: List[str] = []
+        basis: List[str] = ["price=" + price_source] if price_source else []
         active = splits if price_basis == "adjusted" else [split for split in splits if split.date <= day]
         ttm = None
         tag_used = None
@@ -1605,6 +1741,7 @@ def build_pit(
         "ni_tags": ni_tags,
         "pe_method": pe_method,
         "price_basis": price_basis,
+        "price_source": price_source,
         "splits": [split_record(split) for split in splits],
         "price_dates": len(rows),
         "ok": counts.get("ok", 0),
@@ -1682,6 +1819,7 @@ def command_pit(args: argparse.Namespace) -> Tuple[Dict[str, Any], int]:
         args.pe_method,
         args.price_basis,
         declared,
+        args.price_source,
     )
     with Path(args.output).open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=PIT_COLUMNS, lineterminator="\n")
@@ -1717,6 +1855,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     health = sub.add_parser("health", parents=[common], help="check the enabled feeds")
     health.add_argument("--feed-id", action="append", help="check this feed only; repeatable")
+    health.add_argument("--allow-disabled", action="store_true", help="check the disabled feeds named by --feed-id for a local run; records the check date and leaves the status as it is")
     health.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
     health.add_argument("--probe-bytes", type=int, default=DEFAULT_PROBE_BYTES)
 
@@ -1737,6 +1876,7 @@ def build_parser() -> argparse.ArgumentParser:
     pit.add_argument("--as-of", help="last date to rebuild, YYYY-MM-DD")
     pit.add_argument("--pe-method", choices=("market-cap", "eps"), default="market-cap")
     pit.add_argument("--price-basis", choices=("unadjusted", "adjusted"), default="unadjusted", help="adjusted: the prices are already restated for every split in the snapshot")
+    pit.add_argument("--price-source", help="the record the price file came from, for example vendor-eastmoney-kline@sha256:ab12cd34; written into every row's basis column")
     pit.add_argument("--splits", action="append", metavar="DATE:RATIO", help="state a split, for example 2024-06-10:10 or 2024-06-10=10:1; repeatable; `none` states there is none. Stated splits replace detection")
     pit.add_argument("--output", required=True, type=Path, help="CSV for the band chart: date,price,ttm_ni,shares,ttm_eps,pe,known_at,status,basis,fact_ids")
     return parser
