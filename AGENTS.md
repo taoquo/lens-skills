@@ -178,7 +178,7 @@ The shared layer is not optional prose — it is the product's consistency mecha
   satisfy, the payload envelope a fetching script writes, the freshness floors, and the
   absent, empty, and unrecognized response states.
 - `references/review-and-calibration.md` — the pre-publication content review gate (`PASS` /
-  `REVISE`, seven blocking conditions, separated author/reviewer/reviser/publisher passes,
+  `REVISE`, eight blocking conditions, separated author/reviewer/reviser/publisher passes,
   the red-team pass, and bounded revision rounds).
 - `references/calibration.md` — review cadence, the `research-log/` convention (gitignored,
   on by default, with a `disabled` switch), the `calibration.jsonl` schema, the quarterly
@@ -293,7 +293,7 @@ Python, and HTML outside `dist/`, `reports/`, and `tmp/`, and exits non-zero wit
     table exist, and every on-demand shared reference has a trigger row.
 17. **Core size budget** — the five always-on shared files stay inside their budgets:
     `skill-contract.md` 9 KB, `scoring-standard.md` 16 KB, `data-discipline.md` 12 KB,
-    `skill-routing.md` 12 KB, `review-and-calibration.md` 8 KB, and 55 KB in total. A file
+    `skill-routing.md` 12 KB, `review-and-calibration.md` 8 KB, and 56 KB in total. A file
     that grows past its budget gives something back.
 18. **Bilingual parity** — `README.md` and `README.zh-CN.md` carry the same coverage rows,
     the same `examples/` links, and the same `scripts/` and `tools/` commands. The English

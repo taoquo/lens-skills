@@ -674,7 +674,7 @@ class CoreSizeBudgetTest(TreeCase):
             self.core_files(**cc.CORE_FILE_BUDGETS),
         )
         self.assertEqual(len(findings), 1, findings)
-        self.assertIn("total 57000 bytes, over the budget of 55000", findings[0])
+        self.assertIn("total 57000 bytes, over the budget of 56000", findings[0])
 
     def test_flags_a_missing_core_file(self):
         files = self.core_files()

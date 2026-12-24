@@ -32,7 +32,7 @@ conclusion in more than one layer. Load them by trigger rather than by skill.
 | `references/market-data-feeds.md` | Any price, quote, OHLCV series, valuation percentile, flow, or macro series comes from a vendor endpoint; a historical multiple is rebuilt from a series; a payload written by a fetching script is read as evidence; or an empty, failed, or unrecognized response has to be classified before it is reported |
 | `references/consensus-record.md` | A consensus estimate, forward multiple, implied growth rate, estimate revision, or beat/miss comparison enters the analysis |
 | `references/label-migration.md` | An output, log entry, or example written before v0.15 is being read, or a retired label has to be interpreted |
-| `references/calibration.md` | A run produces a research label and writes its state card to the research log, a review is due, a thesis is being decayed, or a calibration entry or quarterly report is written |
+| `references/calibration.md` | A run produces a research label (the review cadence sets its review date), a review is due, a thesis is being decayed, or a calibration entry or quarterly report is written |
 
 ## Routing Rules
 
@@ -49,7 +49,8 @@ conclusion in more than one layer. Load them by trigger rather than by skill.
 
 ## Research Desk Modes
 
-Use these modes when a request spans more than one skill. The mode selects the layers; it
+Use these modes for every request: `quick` when one skill owns the question, the others
+when it spans more than one. The mode selects the layers; it
 does not add a new owner, a new skill, or a new output contract.
 
 | Mode | Use when | Layer order |
@@ -67,7 +68,7 @@ a required layer costs. `scripts/validate_output.py` checks C1-C3 against it.
 | Mode | Required layers | Optional layers | When a required layer is `gap` |
 |---|---|---|---|
 | `quick` | The layer the question is about: `company` or `valuation` for equity-research | — | That layer's evidence is `gap` |
-| `full` | `regime`, `sector`, `company`, `valuation`, `catalyst`, `portfolio` | `trade_plan` | `evidence = gap`; a constructive stance has `conviction = low` |
+| `full` | `regime`, `sector`, `company`, `valuation`, `catalyst`, `portfolio` | `trade_plan` | `evidence = gap`; `add-candidate` is not available and conviction is `low` |
 | `event` | `regime` (context level), `company`, `valuation`, `catalyst` | `sector`, `portfolio`, `trade_plan` | Same |
 | `portfolio` | `portfolio`, `regime`, `company` | `sector`, `catalyst` | Same |
 

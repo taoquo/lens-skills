@@ -47,9 +47,9 @@ between layers, and pass it forward. It is a JSON object that follows
 
 Rules:
 
-- Create the card before the first layer and update it after each layer. A layer that was
-  not researched has `status` `gap` or `skipped` and `read` `null`, never filled by
-  assumption. An assumed layer has `provenance` `assumed`, and CC-21 applies.
+- Create the card before the first layer and update it after each layer. A layer the mode
+  does not name is `skipped`; a layer the mode names and the run could not complete is `gap`.
+  Either has `read` `null`, never filled by assumption. An assumed layer has `provenance` `assumed`, and CC-21 applies.
 - Each layer records where its read came from: `this-run`, `prior-lens-output`,
   `user-provided`, or `assumed`.
 - Each bound a layer contributes appears in that layer's `bounds` and in the top-level
@@ -100,20 +100,21 @@ Every output uses one of two profiles, recorded in the state card.
 | Profile | When | Must contain |
 |---|---|---|
 | `full` | Default in `full`, `event`, and `portfolio` modes | The skill's own output template, with the six required blocks |
-| `condensed` | Default in `quick` mode; on request in any mode | The label line; a layer read table (read, status, provenance, bounds); the four-test table when valuation is involved (verdict and status per test); the WACC component line when T3 is not `Missing` (risk-free rate and date, ERP family and date, beta and source, cost of debt, tax rate, weights); the denominator grade and bridge summary when the grade is not `Clean`; the breach count and its detail; the core figure check with `Cross-check` and `Treatment`; the source pool (ID, tier, locator, used in); 2-4 triggers; the six required blocks |
+| `condensed` | Default in `quick` mode; on request in any mode | The label line; a `## Layer Reads` table (read, status, provenance, bounds); the four-test table when valuation is involved (verdict and status per test); the WACC component line when T3 is not `Missing` (risk-free rate and date, ERP family and date, beta and source, cost of debt, tax rate, weights); the denominator grade and bridge summary when the grade is not `Clean`; the breach count and its detail, or the statement that none is computable and why; the core figure check with `Cross-check` and `Treatment`; the source pool (ID, tier, locator, used in); 2-4 triggers; the six required blocks |
 
 A condensed output is shorter, not looser: every gate, bound, and required block still applies.
 
 Every output opens with its template's `## Conclusion` block, the summary: the label line,
 then three to six sentences for a reader new to this method. The first states the
 conclusion in ordinary words; the next two give the strongest reasons, each with one
-number, its unit, and its date; the last gives the review date and the evidence that would
+number, its unit, and its date, or the statement that no dated figure exists and what is
+missing; the last gives the review date and the evidence that would
 change the view. The sentences carry no rule ID, test ID, or screen ID.
 
 A closed-vocabulary token (label value, domain read, freshness grade, test status,
 treatment) is written in code marks. The first time it appears in prose, outside the label
-line, a gloss in the reader's language follows in parentheses; a rule ID is glossed the same
-way, in words. Later uses carry the token alone.
+line, a gloss in the reader's language follows it immediately in parentheses, with no word
+between; a rule ID is glossed the same way, in words. Later uses carry the token alone.
 
 When the card holds more than twelve core figures, freshness rows, or pool entries, the body
 prints at most twelve decisive rows of each and names a companion file beside the output
@@ -133,7 +134,8 @@ Every output must end with these blocks, in this order:
 
 Include `## Score Summary` before `## Red Flags` with a 0-3 scorecard. A skill that
 judges quality without a numeric scorecard may substitute a named read table, such as
-`## Setup Quality`. A second 0-3 table that records process rather than the read, such as
+`## Setup Quality`. When no dimension could be scored, the block says so in one line and
+carries no rating. A second 0-3 table that records process rather than the read, such as
 a post-trade `Process Score`, is not a second `## Score Summary`.
 
 `## Evidence Sources` lists the source-pool IDs and locators that carry the conclusion,

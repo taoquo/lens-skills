@@ -105,7 +105,7 @@
       "rate_limit": "unknown; one file per year",
       "licence": "US government public record",
       "traps": "The real curve starts in 2003, so a long window does not exist; the CSV column order is not stable",
-      "last_checked": "2026-12-06",
+      "last_checked": "2026-12-24",
       "status": "verified"
     },
     {
@@ -118,7 +118,7 @@
       "rate_limit": "unknown; one file per year",
       "licence": "US government public record",
       "traps": "A par yield is not the on-the-run bond's yield; the CSV column order is not stable",
-      "last_checked": "2026-12-06",
+      "last_checked": "2026-12-24",
       "status": "verified"
     },
     {
@@ -131,7 +131,7 @@
       "rate_limit": "unknown; one file",
       "licence": "CBOE terms",
       "traps": "The file gained open, high, and low columns in 2021, so a parser must read the header",
-      "last_checked": "2026-12-06",
+      "last_checked": "2026-12-24",
       "status": "verified"
     },
     {

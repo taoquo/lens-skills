@@ -31,7 +31,9 @@ WACC = E/V * Re + D/V * Rd * (1 - t)
 `scripts/lens_calc.py` builds the three points. `wacc_build` takes the components with
 their sources and the ERP family, and returns the low, base, and high WACC, the component
 table, and the two rate sanity checks below. A component without a source, or an ERP
-without a family, returns `not solvable` with no numbers. The functions take rates as
+without a family, returns `not solvable` with no numbers; a component the user states is
+`user-provided`, which is not a source, so a rate built only from user-stated components is
+`not solvable` too. The functions take rates as
 decimals: 0.09 is 9 percent.
 
 ## Building A Range

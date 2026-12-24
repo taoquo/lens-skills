@@ -251,6 +251,11 @@ class SchemaValidatorTests(unittest.TestCase):
         card["bounds"][0]["rule"] = "GATE:two-method"
         self.assertEqual(mini_schema.validate(card, REPO.schema), [])
 
+    def test_the_shipped_schema_accepts_a_gate_id_with_spaces(self):
+        card = load_card(FULL)
+        card["bounds"][0]["rule"] = "GATE:price and market cap cross-check"
+        self.assertEqual(mini_schema.validate(card, REPO.schema), [])
+
     def test_the_shipped_schema_rejects_a_bare_none_rule_id(self):
         card = load_card(FULL)
         card["bounds"][0]["rule"] = "NONE"
@@ -441,6 +446,17 @@ class StructureTests(CheckCase):
         self.assertFalse(result.ok)
         self.assertIn("CC-13", result.message)
 
+    def test_s5_fails_when_a_sentence_names_a_gate_id_in_code_marks(self):
+        card, text = self.full()
+        paragraph = self.summary_paragraph(text)
+        named = paragraph.replace(
+            "The review is due",
+            "The gate is `GATE:price and market cap cross-check`. The review is due",
+        )
+        result = self.result_for("STR-5", card, text.replace(paragraph, named))
+        self.assertFalse(result.ok)
+        self.assertIn("GATE:price and market cap cross-check", result.message)
+
     def test_s5_allows_the_binding_constraint_on_the_label_line(self):
         card, text = self.full()
         self.assertPasses(
@@ -497,6 +513,23 @@ class StructureTests(CheckCase):
         glossed = text.replace(
             "## Layer Reads\n\n",
             "## Layer Reads\n\nThe bound is `CC-07` (a missing required layer caps the evidence at gap) here.\n\n",
+            1,
+        )
+        self.assertPasses("STR-6", card, glossed)
+
+    def test_s6_reads_a_gate_id_with_spaces_in_prose(self):
+        card, text = self.full()
+        bare = text.replace(
+            "## Layer Reads\n\n",
+            "## Layer Reads\n\nThe gate is `GATE:price and market cap cross-check` here.\n\n",
+            1,
+        )
+        result = self.result_for("STR-6", card, bare)
+        self.assertFalse(result.ok)
+        self.assertIn("`GATE:price and market cap cross-check`", result.message)
+        glossed = text.replace(
+            "## Layer Reads\n\n",
+            "## Layer Reads\n\nThe gate is `GATE:price and market cap cross-check` (the price and the market cap each need a second source) here.\n\n",
             1,
         )
         self.assertPasses("STR-6", card, glossed)
@@ -942,6 +975,22 @@ class EvidenceTests(CheckCase):
         figure["provenance"] = "estimated"
         figure["source_ids"] = ["S2"]
         self.assertPasses("E4", card, text)
+
+    def test_e4_passes_for_a_vendor_derived_figure_with_a_cross_check(self):
+        card, text = self.full()
+        figure = card["core_figures"][0]
+        figure["treatment"] = "Use with caveat"
+        figure["provenance"] = "vendor-derived"
+        figure["source_ids"] = ["S2"]
+        self.assertPasses("E4", card, text)
+
+    def test_e4_fails_for_a_vendor_derived_figure_treated_as_use(self):
+        card, text = self.full()
+        figure = card["core_figures"][0]
+        figure["treatment"] = "Use"
+        figure["provenance"] = "vendor-derived"
+        figure["source_ids"] = ["S2"]
+        self.assertFails("E4", card, text)
 
     def test_e5_passes(self):
         card, text = self.full()
@@ -1486,6 +1535,15 @@ class ChainTests(CheckCase):
         card, text = self.full()
         card["layers"]["sector"]["status"] = "gap"
         self.assertFails("C3", card, text)
+
+    def test_c3_fails_for_add_candidate_with_low_conviction_under_a_gap(self):
+        card, text = self.full()
+        card["layers"]["sector"]["status"] = "gap"
+        card["label"]["evidence"] = "gap"
+        card["label"]["stance"] = "add-candidate"
+        card["label"]["conviction"] = "low"
+        self.assertFails("C3", card, text)
+        self.assertIn("cannot be add-candidate", self.result_for("C3", card, text).message)
 
     def test_c6_passes_for_the_gap_fixture(self):
         card, text = self.gap()

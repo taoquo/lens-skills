@@ -182,8 +182,6 @@ def read_rows(
                 skipped += 1
                 continue
             points.append(Point(day, pe, price, eps, published, (row.get("basis") or "").strip() or None))
-    if not points:
-        raise SystemExit("no positive PE observations found")
     points.sort(key=lambda p: p.day)
     if skipped:
         print(f"skipped {skipped} row(s) with missing, non-numeric, or non-positive values", file=sys.stderr)
@@ -194,6 +192,8 @@ def read_rows(
         )
     if not_ok:
         print(f"skipped {not_ok} row(s) whose status is not ok", file=sys.stderr)
+    if not points:
+        raise SystemExit("no positive PE observations found")
     return points, {"mode": mode, "skipped": skipped, "lookahead": lookahead, "not_ok": not_ok}
 
 
@@ -337,7 +337,8 @@ def spread_summary(
         "percentile": None,
         "window": args.window,
         "min_obs": args.min_obs,
-        "observations": len(rows),
+        "observations": len(sample),
+        "joined_observations": len(rows),
         "missing_rate_dates": missing,
         "status": "Partial",
     }

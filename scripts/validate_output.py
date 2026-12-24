@@ -378,9 +378,10 @@ COMPANION_NAME_RE = re.compile(r"[\w.\-]+\.audit\.(?:md|html)")
 # Chinese. The full-chain case is the longest output a run produces, so it sets the scale.
 LENGTH_BUDGET = {"en": 3_000, "zh-CN": 7_000}
 # A rule, test, or screen id: a red flag, gate, or gap id; a hyphenated id such as CC-15 or
-# F1-5; a grammar id; a valuation test id.
+# F1-5; a grammar id; a valuation test id. A red-flag or gate name may be a phrase, as the
+# state-card schema allows.
 RULE_ID_RE = re.compile(
-    r"^(?:(?:RED-FLAG|GATE|GAP):[A-Za-z0-9_-]+|[A-Z]{1,4}-\d{1,3}|G[1-7]|T[1-4])$"
+    r"^(?:(?:RED-FLAG|GATE):[A-Za-z0-9 _.-]+|GAP:[A-Za-z0-9_-]+|[A-Z]{1,4}-\d{1,3}|G[1-7]|T[1-4])$"
 )
 RULE_ID_IN_TEXT_RE = re.compile(
     r"(?<![A-Za-z0-9-])(?:(?:RED-FLAG|GATE|GAP):[A-Za-z0-9_-]+|[A-Z]{1,4}-\d{1,3}|G[1-7]|T[1-4])(?![A-Za-z0-9-])"
@@ -1191,7 +1192,9 @@ def check_str5(ctx: Context) -> List[str]:
             + str(count)
             + " sentences; it needs three to six"
         )
-    ids = sorted(set(RULE_ID_IN_TEXT_RE.findall(body)))
+    ids = set(RULE_ID_IN_TEXT_RE.findall(body))
+    ids.update(token for _, _, token in _code_spans(body) if RULE_ID_RE.match(token))
+    ids = sorted(ids)
     if ids:
         problems.append(
             "the summary sentences name "
@@ -1953,13 +1956,18 @@ def check_e4(ctx: Context) -> List[str]:
         estimated = figure.get("provenance") in ("estimated", "derived") and _non_empty_text(
             figure.get("estimate_method")
         )
-        if not (supported or estimated):
+        vendor = (
+            figure.get("treatment") == "Use with caveat"
+            and figure.get("provenance") == "vendor-derived"
+            and _non_empty_text(figure.get("cross_check"))
+        )
+        if not (supported or estimated or vendor):
             problems.append(
                 "core_figures["
                 + str(index)
                 + "] is treated as "
                 + str(figure.get("treatment"))
-                + " but has no Tier 1 or Tier 2 source and no estimated or derived provenance with an estimate_method"
+                + " but has no Tier 1 or Tier 2 source, no estimated or derived provenance with an estimate_method, and no vendor-derived provenance with a cross-check, which is accepted for Use with caveat only"
             )
     return problems
 
@@ -2433,8 +2441,10 @@ def check_c3(ctx: Context) -> List[str]:
         problems.append(
             "required layer " + ", ".join(gapped) + " is a gap, so label.evidence must be gap, not " + repr(label.get("evidence"))
         )
-    if label.get("stance") == "add-candidate" and label.get("conviction") != "low":
-        problems.append("a required layer is a gap, so an add-candidate stance needs conviction low")
+    if label.get("stance") == "add-candidate":
+        problems.append(
+            "required layer " + ", ".join(gapped) + " is a gap, so the stance cannot be add-candidate (G2)"
+        )
     return problems
 
 

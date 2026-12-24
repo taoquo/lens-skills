@@ -2,6 +2,9 @@
 
 Use this file when analyzing non-US stocks or when market-specific rules affect the thesis.
 
+A run that cannot ask records the region and the currency as not stated, carries the question in
+the card's `open_questions`, and applies no regional rule.
+
 ## US Equities
 
 - Primary filings: 10-K, 10-Q, 8-K, DEF 14A, S-3/S-8, Form 4, 13F.

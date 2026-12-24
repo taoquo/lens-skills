@@ -51,7 +51,7 @@ Use when the user asks whether the current valuation is high or low, expensive o
 
 ## `valuation-band`
 
-Use when the user asks where the current multiple sits against the company's own history, or asks for a PE/PB percentile or historical band. This is test T1 of `valuation-read`: a valuation-layer cross-check, not a standalone research mode.
+Use when the user asks where the current multiple sits against the company's own history, or asks for a PE/PB percentile or historical band. This is test T1 of `valuation-read`, and the mode `SKILL.md` selects when the question is the band itself or when `valuation-read`'s own minimum input is unavailable.
 
 - Load `references/valuation-band.md` and follow `Historical Valuation Band`.
 - Require positive, comparable TTM earnings and at least 750 daily observations of history (about three years of trading days); prefer 1,250 or one full cycle.

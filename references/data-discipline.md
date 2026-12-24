@@ -29,7 +29,7 @@ five values. Do not invent alternative wording.
 | `Fresh` | Within the TTL the skill defines for that data type | Full weight |
 | `Lagged` | Published on schedule but delayed by design, such as a weekly survey, monthly release, quarterly filing, or prime-broker report | Usable; state the lag; never present it as current positioning |
 | `Stale` | Past the TTL, and a newer value should already exist | Half weight; bound conviction at `medium`; avoid precise level language |
-| `Undated` | No `as_of` can be established | Do not score; list as unavailable |
+| `Undated` | No `as_of` can be established; a figure whose period end is not stated is `Undated` even when its filing date is known | Do not score; list as unavailable |
 | `Unavailable` | Searched and not found, paywalled, or not disclosed | Do not score; state the reason and the effect on conviction and evidence |
 
 ## Provenance
@@ -41,7 +41,7 @@ value for every `Data Freshness` row and every core figure.
 | Provenance | Meaning | Required handling |
 |---|---|---|
 | `reported` | The figure as a Tier 1 or Tier 2 primary source states it | None beyond tier and freshness |
-| `vendor-derived` | A vendor's republication, restatement, or own computation from primary data | Name the vendor; reconcile a decisive figure to the primary source |
+| `vendor-derived` | A vendor's or publisher's own claim, republication, restatement, or computation | Name the vendor; reconcile a decisive figure to the primary source |
 | `derived` | Computed in this run from stated inputs | State the inputs and the formula |
 | `estimated` | A number this run chose because no source states it | State the method and the inputs; never present it as sourced |
 | `illustrative` | A placeholder that is not about a real observation | The row's freshness is `Unavailable` or `Undated`, never `Fresh` or `Lagged`; the output carries an illustrative banner at the top |
@@ -61,7 +61,7 @@ All skills use the same three tiers.
 | Tier | Definition | Use |
 |---|---|---|
 | Tier 1 | The original record from the issuer, exchange, regulator, court, or official publisher | Core facts, dated events, financials, terms, legal status |
-| Tier 2 | Official market, macro, rates, FX, or index-provider data, plus issuer IR material | Prices, flows, market structure, context |
+| Tier 2 | Official market, macro, rates, FX, or index-provider data, plus issuer IR material; an index provider's computed multiple is Tier 3 | Prices, flows, market structure, context |
 | Tier 3 | Financial platforms, media, broker notes, consensus datasets, vendor estimates, vendor-computed multiples | Context and proxy only |
 
 A decisive claim needs at least one Tier 1 or Tier 2 source. Tier 3 alone bounds
@@ -89,7 +89,8 @@ Rules:
 
 - Every decisive claim maps to at least one pool ID. A claim without a pool entry is an
   estimate or an opinion, and must be labelled as one.
-- Entries that describe the same underlying record are one source. The same filing
+- One underlying record is one pool entry: a second copy is named in that entry's locator
+  and gets no ID of its own. The same filing
   republished by three vendors is not three independent sources.
 - Judge independence by origin and incentive, not by count. A Tier 3 article quoting the
   same Tier 1 filing adds no independent support.
@@ -123,6 +124,8 @@ Allowed `Treatment` values:
 
 - `Use`: source, unit, period, and cross-check are consistent.
 - `Use with caveat`: usable, but stale, estimated, survey-based, or partly inconsistent.
+- A `vendor-derived` figure whose `Cross-check` records the two-source fidelity check may be
+  `Use with caveat`; it is never `Use`.
 - `Proxy only`: good for direction, not enough for a precise or strong conclusion.
 - `Exclude`: undated, unverifiable, wrong unit or period, or a quantity-scale anomaly.
 
@@ -172,7 +175,7 @@ Classify user input before using it. User input is not automatically Tier 1.
 
 | Input type | Example | Handling |
 |---|---|---|
-| Plan parameter | Holdings, weights, horizon, cost basis, thesis tag, stated constraint | Accept as given, label it `user-provided` (a figure's provenance is `estimated`), and do not infer anything beyond it |
+| Plan parameter | Holdings, weights, horizon, cost basis, thesis tag, stated constraint | Accept as given, label it `user-provided` (a figure's provenance is `estimated`; in the source pool it is `Tier 3`), and do not infer anything beyond it |
 | Fact claim | Revenue grew 40 percent, approval is on March 3, a quoted price or multiple | Treat as a claim to verify, not as evidence. Source it before building a conclusion on it |
 | Preference | Risk tolerance, style, target return, horizon preference | Use to shape scope only. Never infer a value the user did not state |
 

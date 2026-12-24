@@ -90,7 +90,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 | CC-04 | Company valuation is rich against the fair value range | `stance ≠ add-candidate`; use `hold` or `trim-review` |
 | CC-05 | The catalyst is fully priced, crowded, or has a demanding implied move | That catalyst cannot support `add-candidate`; `contingency = event-dated` |
 | CC-06 | The portfolio already holds the same risk driver at high concentration | A new name in the same cluster: `stance ≠ add-candidate`, overlap stated, and `conviction ≤ low` or `evidence = gap` |
-| CC-07 | Any required layer is `gap` | `evidence = gap`; a constructive stance has `conviction = low`; name the layer as `Unavailable` in `Data Freshness` or `Confidence And Limits`; naming only its missing inputs does not count |
+| CC-07 | Any required layer is `gap` | `evidence = gap`; `add-candidate` is not available and conviction is `low` (G2); name the layer as `Unavailable` in `Data Freshness` or `Confidence And Limits`; naming only its missing inputs does not count |
 | CC-08 | A maturity, covenant test, or cash-runway limit falls inside the horizon | `conviction ≤ low` until the funding path is sourced. See `credit-and-cross-asset.md` |
 | CC-09 | Credit is weakening while the equity holds | Red flag; `conviction ≤ medium`; name the divergence |
 | CC-10 | A probability is stated without a reference class | Replace the number with directional language; `conviction ≤ medium` |
@@ -108,7 +108,7 @@ These constraints are binding. Each names the upstream evidence that bounds the 
 
 ### Adjudication
 
-- The label names its binding constraint: the chain row, valuation test, red flag, evidence gap, or skill gate that set the tightest bound. A label without one is incomplete. When rules bind different dimensions, name the one that bounds the most dimensions. A label the grammar alone bound names the constraint that rule rests on; a label no rule bound writes `NONE`.
+- The label names its binding constraint: the chain row, valuation test, red flag, evidence gap, or skill gate that set the tightest bound. A label without one is incomplete. When rules bind different dimensions, name the one that bounds the most dimensions; when two rules bound the same number of dimensions and set the same bound on the same dimension, name the one whose layer is further upstream. A label the grammar alone bound names the constraint that rule rests on; a label no rule bound writes `NONE`.
 - When layers point in different directions, take the tighter bound on each dimension. Do not average scores, split the difference, or default to the middle.
 - `hold` is a substantive read: state what remains intact, what is missing, and the single dated evidence that would move the label.
 - If the strongest support and the binding constraint cannot be reconciled on the available evidence, set evidence to `gap` and name the missing input.

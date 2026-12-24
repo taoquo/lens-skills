@@ -189,8 +189,9 @@ PROVENANCE_VALUES = ["reported", "vendor-derived", "derived", "estimated", "illu
 # reason. Both numbers are recorded in docs/verification.md.
 # skill-contract.md is 9 KB rather than 8 KB: the reader layer (the opening summary, the
 # first-use gloss, the audit companion, the length budget) added 0.5 KB to a file that was
-# already at 7.9 KB, and the total is 55 KB for the same reason. Both numbers are recorded
-# in docs/verification.md.
+# already at 7.9 KB, and the total is 56 KB for the same reason: the wording fixes the
+# 2026-12-24 matrix re-run required added about 0.7 KB to the five files. Both numbers are
+# recorded in docs/verification.md.
 CORE_FILE_BUDGETS = {
     "skill-contract.md": 9_000,
     "scoring-standard.md": 16_000,
@@ -198,7 +199,7 @@ CORE_FILE_BUDGETS = {
     "skill-routing.md": 12_000,
     "review-and-calibration.md": 8_000,
 }
-CORE_TOTAL_BUDGET = 55_000
+CORE_TOTAL_BUDGET = 56_000
 
 # the shared files every skill loads; every other references/*.md is loaded by trigger
 ALWAYS_LOADED_REFERENCES = {

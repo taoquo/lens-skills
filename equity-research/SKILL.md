@@ -121,7 +121,7 @@ Degrade conclusions as follows:
 
 ## Workflow
 
-1. Identify company, ticker, region, reporting period, user intent, and current date. Infer the region from ticker, exchange, name, or wording; if unclear, ask once and use `references/regional-market-guide.md`.
+1. Identify company, ticker, region, reporting period, user intent, and current date. Infer the region from ticker, exchange, name, or wording; if unclear, ask once and use `references/regional-market-guide.md`; a run that cannot ask follows the guide's fallback.
 2. Collect the latest price, market cap, recent filing/report, and 3-5 years of key financials when available, with freshness timestamps.
 3. Identify 1-3 Key Forces that determine future value over the next 3-5 years.
 4. Run only the needed mode(s), loading the relevant reference files for valuation, sector adjustments, and red flags.

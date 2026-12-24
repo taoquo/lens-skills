@@ -616,7 +616,7 @@ def build(c, band_rows):
             f"{money(abs(c.v('capital.financing_residual_untagged')))} has no tagged line in the filings. "
             f"On 2026-05-18 the board approved an additional {money(c.v('capital.authorization_added'))} USD million of "
             f"repurchase authorization, of which {money(c.v('capital.authorization_remaining'))} remained at the quarter end, "
-            f"and raised the quarterly dividend to {c.f('capital.dividend_per_share_q2')} per share. "
+            f"and raised the quarterly dividend to USD {c.f('capital.dividend_per_share_q2')} per share. "
             f"{c.f('capital.promise_screens_computed')} of the seven promise screens could be computed: the incentive plan's "
             f"capital-efficiency metric is {c.s('capital.promise_compensation_metric')}. "
             f"The aggregate read is {c.s('capital.aggregate_read_status')}: {c.x('capital.aggregate_read_status')}."
@@ -1429,6 +1429,9 @@ def _gloss_text(text, table, opener, closer, seen, lang):
         if token not in table:
             raise SystemExit(f"no {lang} gloss for the token {token!r}")
         parts.append(opener + table[token] + closer)
+        if lang != "en" and text[position : position + 1] == " ":
+            # a full-width closing parenthesis already separates the gloss from the next word
+            position += 1
     parts.append(text[position:])
     return "".join(parts)
 

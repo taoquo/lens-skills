@@ -65,7 +65,8 @@ rate; it has an established rate.
 ## Recording The Base Rate
 
 When probabilities appear in an output, or a comparison with history carries a
-conclusion, add this table:
+conclusion, add this table. A record of past reactions is such a comparison, even when the
+output disclaims any forecast:
 
 | Claim | Reference class | Window | Observed rate | Sample | Regime note | Source | Adjusted estimate |
 |---|---|---|---|---|---|---|---|

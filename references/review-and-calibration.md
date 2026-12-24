@@ -78,7 +78,8 @@ Blocking conditions are limited to:
 - `## What Would Change The View` has no measurable trigger, or no trigger tests the binding
   constraint.
 - The opening summary does not let a reader new to this method restate the conclusion, or a
-  closed-vocabulary term is used without an explanation.
+  closed-vocabulary term is used without an explanation, or any structure check (STR-1 to
+  STR-8) fails.
 
 Allow at most one revision round for a single-skill output and two for a multi-skill report.
 If blocking issues remain after the limit, publish only with evidence `gap` and conviction `low`
@@ -93,20 +94,20 @@ stylistic preference when the evidence and structure hold.
 ## Red-Team Pass
 
 Run this pass as part of the pre-publication review when the `Red-Team Trigger` in
-`scoring-standard.md` applies. A negative stance runs the symmetric bull case; a capped `hold`
-runs the strongest case for a different stance.
+`scoring-standard.md` applies. A constructive stance runs the bear case, a negative stance
+the symmetric bull case; a capped `hold` runs the strongest case for a different stance.
 
 1. Write 3-5 numbered objections to the conclusion. Each names the mechanism, the layer it
    attacks (regime, sector, company, valuation, catalyst, or portfolio), and the source-pool
    ID or locator that supports it.
 2. Rank them. Name the single strongest objection and state whether it defeats the binding
    constraint named in the label.
-3. If it does, take the tighter bound in `scoring-standard.md`, or set evidence to `gap`; do
-   not keep the label because the
+3. If it does, record the tighter bound `scoring-standard.md` requires, or evidence `gap`, as
+   a blocking item for the reviser to apply; do not keep the label because the
    rest of the evidence is supportive. If it does not, state why it fails, is already priced,
    or is covered by a named trigger.
-4. Promote the strongest surviving objection into `## What Would Change The View` or
-   `## Red Flags`.
+4. Require the strongest surviving objection to appear in `## What Would Change The View`
+   or `## Red Flags`; the reviser adds it.
 5. Keep the result to a short paragraph. Do not add a new mandatory output block.
 
 The pass is deliberately adversarial. It is not a request for a balanced summary, and it is

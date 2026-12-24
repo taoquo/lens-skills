@@ -50,7 +50,7 @@ stated materiality threshold, usually 5 percent of reported net income.
 | Line | Treatment | Reason |
 |---|---|---|
 | Net income attributable to parent | Starting point, reported basis | The PE denominator is attributable profit, not total net income |
-| SBC | Deduct as a cash-equivalent cost; do not add back | It is compensation, paid in dilution. Show the reported-basis figure beside it only as a sensitivity |
+| SBC | Leave it in reported profit; do not add it back and do not deduct it again | It is compensation, paid in dilution, and reported profit already carries it as an expense. A reported-basis figure that adds it back is a sensitivity beside the bridge, never a line in it |
 | Acquired-intangible amortization | Show both with and without; use the without figure only when the acquired asset still earns its cost of capital | The charge is non-cash, but the capital it amortizes was real. Do not remove it by default |
 | Restructuring and impairment | Remove only the non-recurring portion; keep a routine run-rate | Serial restructuring is an operating cost |
 | Capitalized development or software | Treat only the excess over a maintenance level as an investment and amortize it: where the company expenses development, add back the excess and deduct its amortization; where it capitalizes, deduct the excess capitalized in the period and add back the amortization of that excess | Capitalization raises current profit and lowers future profit; the add-back is never permanent |
@@ -66,6 +66,11 @@ Rules:
   normalized current PE with a reported historical band without saying so.
 - State the materiality threshold and every item above it.
 - Never net an add-back against a cost without showing both lines.
+- When a bridge line would add back an excess whose matching amortization the filing does not
+  disclose, the line cannot be built: do not add back the excess gross. The denominator is then
+  `Unverified`, the read is `not solvable`, and the missing line is named. A company that
+  expenses its development proposes no such line, so this does not make its denominator
+  `Unverified`.
 
 ## Cyclicals: Normalized Earnings From The Cycle
 

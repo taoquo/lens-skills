@@ -19,6 +19,11 @@ bounded at `medium`, and the band cannot by itself support an action stance. An 
 close file or a licensed `price-*` feed stays Tier 2 and carries no such bound. No skill
 was added or removed and the version is unchanged.
 
+Every behavioural scenario was re-run against the reader layer, one real-data run was written
+to the research log, and the Chinese edition was read by a second reader. The runs exposed
+defects in the method files, the validator, the example's data, and the translation memory;
+this section fixes them. No skill was added or removed and the version is unchanged.
+
 - `references/skill-contract.md`: the template's `## Conclusion` block is the output's
   summary — the label line, then three to six sentences for a reader new to the method: the
   conclusion in ordinary words, the two strongest reasons each with one number, its unit,
@@ -108,6 +113,61 @@ was added or removed and the version is unchanged.
   lists follow the same rule.
 - `AGENTS.md`, `README.md`, `README.zh-CN.md`: the commands, the feed count, and the
   checker.
+- `docs/verification.md`: round 2026-12-24 re-runs the thirty scenarios, adds V-31 for the
+  Comprehension dimension, records the first real-data run, and lists what the runs exposed.
+  V-21's expectation is restated (`Undated` for an undated estimate; `Unverified` is a
+  denominator grade) and V-27's clarified (CC-13 applies as a bound).
+- `references/skill-contract.md`: a first-use gloss follows its token immediately; a layer the
+  mode does not name is `skipped` and a layer it names and the run could not complete is `gap`;
+  the `condensed` profile names the `## Layer Reads` heading, accepts the statement that no
+  screen is computable, and prints an unscored `## Score Summary` in one line; a summary reason
+  may state that no dated figure exists.
+- `references/data-discipline.md`: one underlying record is one pool entry, with a second copy
+  named in its locator; a figure whose period end is not stated is `Undated` even when its
+  filing date is known; a user-provided plan parameter enters the pool as `Tier 3`;
+  `vendor-derived` covers a publisher's own claim; an index provider's computed multiple is
+  Tier 3.
+- `references/skill-routing.md`: the research desk modes apply to every request, `quick` being
+  the single-skill case; `calibration.md` is triggered by any run that produces a label, since
+  the review cadence sets the review date.
+- `references/scoring-standard.md`: CC-07 and the mode matrix state G2's rule (`add-candidate`
+  is not available under a gap); adjudication names the upstream rule when two rules set the
+  same bound.
+- `references/review-and-calibration.md`: the eighth blocking condition covers any failed
+  structure check; the red-team pass records the tighter bound for the reviser to apply
+  instead of taking it as the reviewer; a constructive stance runs the bear case.
+- `references/cost-of-capital.md`, `references/base-rates.md`, `equity-research/SKILL.md`,
+  `equity-research/references/earnings-normalization.md`: a user-stated component is not a
+  source; a record of past reactions is a history comparison that needs a base-rate row; a
+  run that cannot ask records the region and currency as not stated; share-based compensation
+  stays in reported profit and is not deducted again; an undisclosed amortization of excess
+  capitalized development makes the denominator `Unverified`.
+- `scripts/validate_output.py`, `scripts/test_validate_output.py`: C3 refuses `add-candidate`
+  under a required-layer gap whatever the conviction; a red-flag or gate id may be a phrase,
+  as the state-card schema allows, and STR-5 and STR-6 read it; three tests added.
+- `scripts/pe_band_chart.py`: the skipped-row counts print before the tool exits on a series
+  with no positive PE.
+- `scripts/check_consistency.py`, `scripts/test_check_consistency.py`, `AGENTS.md`: the five
+  always-on files' total budget is 56 KB (55,680 bytes in use), and the review gate's blocking
+  conditions are eight.
+- `examples/data/chain-nvda-state.json`: the off-balance-sheet screen row reads the filing's
+  additional-commitments table correctly — AI cloud agreements 36,000 and data center leases
+  not commenced for third party 20,000, 56,000 in total, where the row previously called
+  56,000 the AI cloud agreements.
+- `tools/examples/build_chain_case.py`: the dividend sentence carries its currency, and a
+  gloss in the Chinese edition no longer leaves a space after its closing parenthesis.
+- `tools/examples/chain_case_zh.py`: the memory holds one entry per string the builder prints
+  (593). A second `STRINGS` dictionary shadowed the first, which left 706 dead entries, and 117
+  more were unused; all were removed. The second reader's findings were applied in 69
+  replacements and checked against the rebuilt edition.
+- `examples/lens-v019-chain-nvda.*`: rebuilt and re-rendered from the corrected card and
+  memory; 24 pages in English and 26 in Chinese.
+- `README.md`, `README.zh-CN.md`: the review gate's seven dimensions and eight blocking
+  conditions; the Chinese README follows the edition's 基础概率 and 复核.
+- `site/public/index.html`, `site/public/index-zh.html`: the case's page counts are 24 and 26.
+  The live site is not redeployed in this round.
+- `scripts/feeds.json`, `references/market-data-feeds.md`: `treasury-real-yield`,
+  `treasury-nominal-yield`, and `cboe-vix-history` were checked on 2026-12-24.
 
 ## v0.19 The Band Production Process And The Case's Chinese Edition
 

@@ -117,9 +117,9 @@ Use $trade-plan-risk-manager 复盘一笔交易属于 thesis 错误、时机错�
 
 `references/market-data-feeds.md` 是运行可以访问的公开数据源 registry，`scripts/feeds.json` 是它的机器可读副本。registry 列出 25 个数据源，覆盖美股、港股、A股和全球宏观，每一行记录 tier、鉴权方式、限频、许可、陷阱、最近一次 health 检查成功的日期和状态；只有在 `python3 scripts/lens_data.py health` 成功并记录日期之后，一行才是 `verified`。可用性矩阵在运行开始前就说明每种方法在各市场能拿到什么——港股和 A 股没有实际利率曲线，因此 T2 走名义替代——以及拿不到时的回退读数。`scripts/lens_data.py` 把一个数据源抓成快照并写出 envelope，用 `--offline` 重放快照且不打开任何连接，并从 companyfacts 快照与未复权价格序列重建时点 PE 序列，并按价格序列确认的拆股重述股本与 EPS。`scripts/price_feed_check.py` 比对两份厂商快照的日期与收盘价，只有在没有任何检查失败时才写出价格文件；用这种价格构建的带是 Tier 3，标注 provenance `vendor-derived`，确信度封顶 `medium`。`scripts/lens_calc.py` 把估值算术做成带已知答案测试的纯函数，方法文件逐步指明所调用的函数。三个工具都只用标准库，任何测试都不会访问外部主机。
 
-skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定义了默认开启的 `research-log/`：每次产出研究标签的运行，在给出输出之前先把状态卡写入 `research-log/runs/<run_id>.json`，1 周 / 1 个月 / 3 个月的复盘节奏才能真正闭环。状态卡是唯一事实来源，不再维护按公司分的叙述文件；需要人读时用 `scripts/lens_log.py render <run_id>` 生成 Markdown 视图。该目录已 gitignore，首次创建时在输出里用一句话说明；用户可以只跳过某一次运行；存在 `research-log/disabled` 文件则整个日志关闭。日志只存标的代码、日期、问题、模式、层读数、标签、边界、触发器、来源池、核心数字，以及组合层的聚合暴露（前三大权重、簇数量、最大簇），不存权重明细、成本基础、账户信息或个人数据。`scripts/lens_log.py` 用 `init`、`write`、`validate`、`append`、`close`、`due`、`report`、`render` 维护它：派生的校准行写入 `research-log/calibration.jsonl`，季度报告给出按 stance 的命中率、conviction 单调性、证据缺口闭合率、contingency 结果、错误归因、衰减动作和规则变更提案。
+skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定义了默认开启的 `research-log/`：每次产出研究标签的运行，在给出输出之前先把状态卡写入 `research-log/runs/<run_id>.json`，1 周 / 1 个月 / 3 个月的复核节奏才能真正闭环。状态卡是唯一事实来源，不再维护按公司分的叙述文件；需要人读时用 `scripts/lens_log.py render <run_id>` 生成 Markdown 视图。该目录已 gitignore，首次创建时在输出里用一句话说明；用户可以只跳过某一次运行；存在 `research-log/disabled` 文件则整个日志关闭。日志只存标的代码、日期、问题、模式、层读数、标签、边界、触发器、来源池、核心数字，以及组合层的聚合暴露（前三大权重、簇数量、最大簇），不存权重明细、成本基础、账户信息或个人数据。`scripts/lens_log.py` 用 `init`、`write`、`validate`、`append`、`close`、`due`、`report`、`render` 维护它：派生的校准行写入 `research-log/calibration.jsonl`，季度报告给出按 stance 的命中率、conviction 单调性、证据缺口闭合率、contingency 结果、错误归因、衰减动作和规则变更提案。
 
-同一份文件还定义了 `Thesis Decay`（论点衰减）：未重新确认的标签不默认仍然成立；价格向论点方向运动但基本面证据没有跟上时，应该降低而不是提高确信度。`references/review-and-calibration.md` 保留发布前审稿闸门：六个内容维度、`PASS` 或 `REVISE`、七条阻塞条件、作者/审稿人/修订人/发布人的职责分离、满足红队触发条件时的红队检查，以及输出定稿前的有限轮修订。
+同一份文件还定义了 `Thesis Decay`（论点衰减）：未重新确认的标签不默认仍然成立；价格向论点方向运动但基本面证据没有跟上时，应该降低而不是提高确信度。`references/review-and-calibration.md` 保留发布前审稿闸门：七个内容维度、`PASS` 或 `REVISE`、八条阻塞条件、作者/审稿人/修订人/发布人的职责分离、满足红队触发条件时的红队检查，以及输出定稿前的有限轮修订。
 
 ## 跨层覆盖
 
@@ -129,7 +129,7 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 - `references/cost-of-capital.md`：贴现率是搭出来的，不是选出来的。无风险利率、股权风险溢价的口径、自下而上并在目标资本结构上再加杠杆的 beta、国别风险、债务成本、租赁与少数股东权益、市值权重，共同给出低/中/高三点 WACC，每个分量都标明来源与日期。文件同时给出商业模式替换（银行与保险用股权成本、REIT 用资本化率、公用事业用准许回报、未盈利公司不用 beta 推 WACC）、拒绝不合理贴现率的合理性检查，以及让 T2 的要求利差与 WACC 使用同一口径 ERP 的规则。
 - `references/earnings-quality-screens.md`：把定性的红旗清单转成可计算的比率和阈值。现金转化、应计比率、营运资金与收入增速差、成本资本化、资产负债表完整性，全部只需一份财报加上年同期数据即可算出，不依赖数据供应商。阈值突破数量直接映射到确信度上限与 stance 上限；行业替换表说明哪些筛子不适用、换成什么。
 - `references/credit-and-cross-asset.md`：股权是次级索偿权。市场层面的信用利差、实际利率、通胀预期、期限溢价、美元互换基差进入市场环境判断；到期债阶梯、契约安全垫、评级轨迹进入个股分析。地产、金融、重资产、未盈利成长行业，缺信用读数不是“精度略低”，而是直接封顶标签。
-- `references/base-rates.md`：任何概率、可能性用词、情景权重或历史比较之前，必须先给出参照类和历史基准率。八列表格要求未调整基准率与调整后估值并列；少于大约 20 个案例的比率只是轶事；需要这张表却没有的 claim 不带数字，并把 conviction 封顶在 `medium`。
+- `references/base-rates.md`：任何概率、可能性用词、情景权重或历史比较之前，必须先给出参照类和历史基础概率。八列表格要求未调整的基础概率与调整后估值并列；少于大约 20 个案例的比率只能作个案参考；需要这张表却没有的 claim 不带数字，并把 conviction 封顶在 `medium`。
 - `references/short-and-relative-value.md`：把空头视角和相对价值配对升为一等研究对象，已确认的红旗不再只能用来扣确信度。使用空头语言前必须有已核实的借券、自由流通、拥挤度数据；拿不到就只能停在 `avoid only`。
 - `references/capital-allocation-record.md`：衡量管理层把现金花到哪里去了。先做五年来源与使用账本，两侧必须配平，才允许对记录下判断；再用 12 条回报筛子衡量每条路径挣回了多少，包括含商誉与剔除商誉双口径、三年与五年双窗口的 ROIIC，累计减值对累计并购对价，大额并购前后三年 ROIC 变化，回购均价在公司自身股价区间的分位数，回购金额对 SBC，以及净稀释。另有 7 条筛子衡量说过的话兑现了几次，从指引兑现率到薪酬 KPI 里究竟有没有资本效率指标。聚合读数决定估值允许给出多少再投资信用：`disciplined` 按历史 ROIIC 计，`adequate` 封顶在 WACC，`value-leaking` 低于 WACC，`destructive` 直接切换到零增长锚。
 
@@ -209,9 +209,9 @@ skill 在不同会话之间没有记忆，所以 `references/calibration.md` 定
 
 ### 输出与覆盖
 
-案例把六个强制输出块作为收尾一章的六个小节：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。三张审计表在正文里只列决定性的 12 行，并点名输出旁边的附件文件，由它承载全部行：`examples/lens-v019-chain-nvda.audit.md` 和 `examples/lens-v019-chain-nvda.zh-CN.audit.md`；开头的总结先于第一张表给出结论、最强的理由和复盘日期，每个封闭词表术语首次出现时都附带解释。`Data Freshness` 表记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此确信度上限能追溯到具体某一项缺失或滞后的输入。核心数字核对表列出决定性数字的发布方、定位链接、交叉核对和处理方式。带评分的层额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。中文版把同样六个块印成 风险信号 / 决策影响 / 什么会改变观点 / 数据时效性 / 证据来源 / 免责声明，免责声明为 本报告为公开市场研究，仅供参考，不构成投资建议。 `scripts/validate_output.py --lang zh-CN` 按这套措辞读取；不带该参数时它会去找英文块并失败。案例只用于展示输出预览，不构成投资建议。
+案例把六个强制输出块作为收尾一章的六个小节：`Red Flags`、`Decision Impact`、`What Would Change The View`、`Data Freshness`、`Evidence Sources` 和 `Disclaimer`。三张审计表在正文里只列决定性的 12 行，并点名输出旁边的附件文件，由它承载全部行：`examples/lens-v019-chain-nvda.audit.md` 和 `examples/lens-v019-chain-nvda.zh-CN.audit.md`；开头的总结先于第一张表给出结论、最强的理由和复核日期，每个封闭词表术语首次出现时都附带解释。`Data Freshness` 表记录 `references/data-discipline.md` 定义的三个时间戳，并用五个封闭枚举值 `Fresh` / `Lagged` / `Stale` / `Undated` / `Unavailable` 给每一项输入定级，因此确信度上限能追溯到具体某一项缺失或滞后的输入。核心数字核对表列出决定性数字的发布方、定位链接、交叉核对和处理方式。带评分的层额外包含 `Score Summary` 表；`trade-plan-risk-manager` 按 `references/scoring-standard.md` 的例外规则改用 `Setup Quality`。中文版把同样六个块印成 风险信号 / 决策影响 / 什么会改变观点 / 数据时效性 / 证据来源 / 免责声明，免责声明为 本报告为公开市场研究，仅供参考，不构成投资建议。 `scripts/validate_output.py --lang zh-CN` 按这套措辞读取；不带该参数时它会去找英文块并失败。案例只用于展示输出预览，不构成投资建议。
 
-v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器、T2 名义替代和基准率表要求；v0.17 用全链条案例替换了此前的 7 个案例，新案例由研究状态卡生成，并把案例的数字与发布标签纳入 CI，还在案例的状态卡上演示了校准闭环；v0.18 关闭了 v0.17 全量复跑留下的修正项，并重命名了案例。v0.19 把估值带整理成七阶段制作流程，按它重建了案例，并增加了案例的中文版。
+v0.9 重建了英文案例；v0.10 增加了历史估值带方法和第 7 个案例；v0.11 增加研究质量层；v0.12 增加对抗式审稿、可证伪触发器、静默失败检查和行为验证记录；v0.13 增加四检验估值判读，并围绕它重建估值案例；v0.14 增加盈利正常化与资本成本的构造步骤、标签阶梯、同业组协议、一致预期记录、校准日志和数据源到字段的操作手册；v0.15 用四维研究标签替换了标签阶梯，并增加研究状态卡、输出校验器和研究日志；v0.16 增加数据源 registry、抓取工具、时点拼接、估值计算器、T2 名义替代和基础概率表要求；v0.17 用全链条案例替换了此前的 7 个案例，新案例由研究状态卡生成，并把案例的数字与发布标签纳入 CI，还在案例的状态卡上演示了校准闭环；v0.18 关闭了 v0.17 全量复跑留下的修正项，并重命名了案例。v0.19 把估值带整理成七阶段制作流程，按它重建了案例，并增加了案例的中文版。
 
 ### 重新生成案例
 
